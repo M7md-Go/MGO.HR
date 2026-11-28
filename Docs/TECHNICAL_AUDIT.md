@@ -136,5 +136,5 @@
 | 4 | قاعدة البيانات والأداء (DATABASE_REFACTORING.md) | DbInitializer + Schema.sql |
 | 5 | محرك الحضور E-02 + استيراد Excel (معطَّل افتراضيًا) — ✓ منجز (FingerprintImportBLL + FrmFingerprintImport، إعداد `Fp.ExcelImportEnabled` + صلاحية `Fingerprint.Import`، القيود موثقة في ATTENDANCE_ENGINE §6) | AttendanceEngine + FingerprintImportBLL + FrmFingerprintImport |
 | 6 | UI/UX — ◐ جزئي (U-01 حالة انشغال موحَّدة `Theme.RunBusy` على 7 معالجات ثقيلة في 5 نوافذ + U-02 توحيد مُحدِّد الموظف في نوافذ التصفية: 9 نسخ مكررة → `EmployeeResolve.ToId` الصارم؛ بقية الواجهة موحَّدة أصلًا عبر Theme — التفاصيل في CHANGELOG) | UI |
-| 7 | اختبارات — ✓ منفَّذة (مشروع `HR.Tests`: 22 اختبار محرك + 7 اختبار PBKDF2 بمنطق صافٍ، تُبنى وتُنفَّذ كخطوة CI إلزامية؛ كشف وأصلح خطأ ExtraPunch off-by-one في `CountGaps` — راجع TEST_REPORT §6) | HR.Tests + AttendanceEngine + build.yml |
+| 7 | اختبارات — ✓ منفَّذة (مشروع `HR.Tests`: 23 اختبار محرك + 7 اختبار PBKDF2 بمنطق صافٍ، تُبنى وتُنفَّذ كخطوة CI إلزامية؛ كشف وأصلح خطأ ExtraPunch off-by-one في `CountGaps` — راجع TEST_REPORT §6) | HR.Tests + AttendanceEngine + build.yml |
 | 8 | PBKDF2 (S-02) — ✓ منجز (صيغة `PBKDF2$<iterations>$<hashHex>` + ترقية تدريجية + `Sec.Pbkdf2Iterations`، راجع SECURITY_REVIEW §3) + إصدار 2.0 | PasswordHasher/UserBLL |

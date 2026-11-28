@@ -529,12 +529,14 @@ namespace HR.Services
             return found;
         }
 
-        /// <summary>Counts punch clusters beyond the normal arrival/exit pair inside the
-        /// [inIndex, outIndex] span (duplicate taps): a plain in/out day has exactly two
-        /// clusters and must yield 0, while any third cluster raises one ExtraPunch.</summary>
+        /// <summary>Counts ExtraPunch-worthy punches inside the [inIndex, outIndex] span:
+        /// duplicate taps that merge into an existing cluster plus clusters beyond the
+        /// normal arrival/exit pair. A plain in/out day yields 0, one duplicate tap
+        /// yields 1 (TEST_SCENARIOS case 1 vs case 8).</summary>
         private static int CountGaps(List<FingerprintLog> punches, int inIndex, int outIndex, int dupWindowMinutes)
         {
             int clusters = 0;
+            int duplicates = 0;
             DateTime previous = DateTime.MinValue;
             for (int i = inIndex; i <= outIndex; i++)
             {
@@ -543,9 +545,14 @@ namespace HR.Services
                 {
                     clusters++;
                 }
+                else
+                {
+                    duplicates++;
+                }
                 previous = time;
             }
-            return clusters > 2 ? clusters - 2 : 0;
+            int extraClusters = clusters > 2 ? clusters - 2 : 0;
+            return duplicates + extraClusters;
         }
 
         private static bool IsRestShift(Shift shift)
