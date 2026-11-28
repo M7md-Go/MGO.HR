@@ -186,6 +186,8 @@ namespace HR.UI.UI
                 new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fplogs", "سجلات البصمات",
                 new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
+            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fpimport", "استيراد بصمات من Excel",
+                new string[] { "Fingerprint.Import" }), null));
             miAttendance.DropDownItems.Add(new ToolStripSeparator());
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("holidays", "العطل الرسمية",
                 new string[] { "Attendance.Holidays", "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
@@ -411,6 +413,7 @@ namespace HR.UI.UI
                 case "attengine": form = new FrmAttendanceCalc(); break;
                 case "devices": form = new FrmDevices(); break;
                 case "fplogs": form = new FrmFingerprintLogs(); break;
+                case "fpimport": form = new FrmFingerprintImport(); break;
                 case "leaves": form = new FrmLeaves(); break;
                 case "longleaves": form = new FrmLongLeaves(); break;
                 case "missions": form = new FrmMissions(); break;

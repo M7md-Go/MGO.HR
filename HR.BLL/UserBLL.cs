@@ -57,6 +57,18 @@ namespace HR.BLL
             UserDAL.RecordSuccessfulLogin(user.UserId);
             RecordLogin(user.UserId, true);
 
+            // S-02 gradual upgrade: legacy SHA-256 (v1) hashes are re-hashed
+            // with PBKDF2 right after a successful login — same password, new
+            // salt-preserving format, no forced reset, no audit noise (this
+            // is a hash-format migration, not a password change).
+            if (PasswordHasher.IsLegacyHash(user.PwdHash))
+            {
+                string upgradedHash = PasswordHasher.Hash(password, user.Salt);
+                UserDAL.ChangePassword(user.UserId, upgradedHash, user.Salt);
+                user.PwdHash = upgradedHash;
+                Logger.LogInfo("UserBLL.Login", "PBKDF2 hash upgrade for user=" + username);
+            }
+
             // S-01: forced password change — either the stored flag is set
             // (bootstrap admin / admin reset) or the login password still is
             // the known bootstrap default (covers databases upgraded before

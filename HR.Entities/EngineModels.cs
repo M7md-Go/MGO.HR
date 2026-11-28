@@ -27,6 +27,15 @@ namespace HR.Entities
         public double MaxContinuousWorkHours { get; set; }
         /// <summary>Sch.RestDays — configured weekly rest days (BR-03); never empty.</summary>
         public List<DayOfWeek> RestDays { get; set; }
+        /// <summary>
+        /// Att.RestCrossMidnightHours (E-02, Phase 5): post-midnight punches
+        /// within this many hours after a rest day extend that rest day's
+        /// worked span instead of being silently lost (they are outside the
+        /// next workday's pairing window). Only applies when the next day has
+        /// a work shift; a punch explicitly flagged as IN ends the span and
+        /// stays with the next day. 0 = legacy behavior (window ends at
+        /// midnight).</summary>
+        public int RestCrossMidnightHours { get; set; }
     }
 
     /// <summary>Everything the engine needs for one recalculation pass (rule 10).</summary>

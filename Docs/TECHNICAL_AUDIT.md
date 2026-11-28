@@ -134,7 +134,7 @@
 | 2 (فورية) | A-01 ✓ (منجز)، S-01 إجبار تغيير كلمة المرور، B-01 تحقق ما بعد النسخ، E-01 قرار موثق | AttendanceBLL/EngineModels/AttendanceEngine، UserBLL/DbInitializer/DbSchema/FrmLogin، BackupBLL |
 | 3 | R-01..R-04 التكرار، تقسيم الأكبر الكلاسات حيث يثبت الحاجة | UI + BLL |
 | 4 | قاعدة البيانات والأداء (DATABASE_REFACTORING.md) | DbInitializer + Schema.sql |
-| 5 | محرك الحضور E-02 + استيراد Excel (معطَّل افتراضيًا) | AttendanceEngine + وحدة جديدة في BLL |
+| 5 | محرك الحضور E-02 + استيراد Excel (معطَّل افتراضيًا) — ✓ منجز (FingerprintImportBLL + FrmFingerprintImport، إعداد `Fp.ExcelImportEnabled` + صلاحية `Fingerprint.Import`، القيود موثقة في ATTENDANCE_ENGINE §6) | AttendanceEngine + FingerprintImportBLL + FrmFingerprintImport |
 | 6 | UI/UX موحد | UI |
 | 7 | اختبارات (TEST_REPORT.md) — قيد بيئي موثق | مشروع اختبار جديد |
-| 8 | PBKDF2 (S-02) + إصدار 2.0 | PasswordHasher/UserBLL |
+| 8 | PBKDF2 (S-02) — ✓ منجز (صيغة `PBKDF2$<iterations>$<hashHex>` + ترقية تدريجية + `Sec.Pbkdf2Iterations`، راجع SECURITY_REVIEW §3) + إصدار 2.0 | PasswordHasher/UserBLL |

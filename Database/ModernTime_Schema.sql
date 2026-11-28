@@ -617,6 +617,8 @@ VALUES ('Fingerprint.Download', 'البصمات: تنزيل بيانات الح�
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Fingerprint.ReadUsers', 'البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Fingerprint.Import', 'البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.View', 'الموظفون: عرض الموظفين والبحث دون تعديل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.Files', 'الموظفون: إدارة ملفات ومرفقات الموظفين');
@@ -657,6 +659,8 @@ VALUES ('Att.HolidayOTRate', '2.0', 'معامل إضافي العطلة الرس
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.DuplicatePunchWindowMin','1', 'فترة إهمال البصمة المكررة (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.RestCrossMidnightHours', '4', 'ساعات تمديد عمل يوم الراحة بعد منتصف الليل (E-02): البصمات خلالها تُحسب ليوم الراحة السابق إذا كان اليوم التالي يوم عمل. 0 = تعطيل', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sch.MinWeeklyHours', '36', 'الحد الأدنى الأسبوعي', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sch.MaxWeeklyHours', '42', 'الحد الأقصى الأسبوعي', Now());
@@ -684,6 +688,10 @@ INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sec.MaxFailedLogins', '5', 'أقصى محاولات دخول فاشلة', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sec.LockoutMinutes', '15', 'مدة قفل الحساب (دقيقة)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Sec.Pbkdf2Iterations', '10000', 'عدد دورات PBKDF2 لتجزئة كلمات المرور الجديدة (لا تخفّضه دون تبرير أمني)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ExcelImportEnabled', 'NO', 'استيراد البصمات من ملفات Excel/CVL — معطّل افتراضيًا؛ التفعيل من مسؤول النظام فقط وكل تغيير يُسجّل في سجل العمليات', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Backup.AutoEnabled', 'YES', 'تفعيل النسخ الاحتياطي التلقائي', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)

@@ -276,8 +276,45 @@ namespace HR.Services
             int last = FindLastPunch(punches, first, (punches[first].LogTime ?? date.Date).AddMinutes(1), dayEnd);
             DateTime inTime = punches[first].LogTime ?? date.Date;
             DateTime outTime = last < 0 ? inTime : (punches[last].LogTime ?? inTime);
+            int nextCursor = (last < 0 ? first : last) + 1;
+
+            // E-02 (Phase 5): a rest-day session can legitimately run past
+            // midnight (Friday event ending 02:00 Saturday). Those punches sit
+            // outside the next workday's pairing window and used to be lost.
+            // When the next day carries a work shift and the setting allows it,
+            // post-midnight punches extend this rest day's span — until the
+            // first punch explicitly flagged IN, which belongs to the next
+            // day. Unflagged punches cannot be told apart, so they extend the
+            // span (documented limitation in ATTENDANCE_ENGINE.md).
+            if (last >= 0 && input.Rules.RestCrossMidnightHours > 0 &&
+                NextDayHasWorkShift(input, employeeId, date))
+            {
+                DateTime continuationEnd = dayEnd.AddHours(input.Rules.RestCrossMidnightHours);
+                int scanIndex = last + 1;
+                int consumed = -1;
+                while (scanIndex < punches.Count)
+                {
+                    DateTime time = punches[scanIndex].LogTime ?? DateTime.MinValue;
+                    if (time <= dayEnd || time > continuationEnd)
+                    {
+                        break;
+                    }
+                    int? flag = punches[scanIndex].InOutFlag;
+                    if (flag != null && flag.Value == 0)
+                    {
+                        break;
+                    }
+                    consumed = scanIndex;
+                    outTime = time;
+                    scanIndex++;
+                }
+                if (consumed >= 0)
+                {
+                    nextCursor = consumed + 1;
+                }
+            }
+            punchCursor = nextCursor;
             int workedMinutes = (int)(outTime - inTime).TotalMinutes;
-            punchCursor = (last < 0 ? first : last) + 1;
             if (workedMinutes <= 0)
             {
                 AddAttendance(output, employeeId, date, shiftId, inTime, outTime, status, null, 0, 0, 0);
@@ -289,6 +326,31 @@ namespace HR.Services
             }
             AddOvertimeRow(output, employeeId, date, workedMinutes, input.Rules.HolidayOvertimeRate);
             AddAttendance(output, employeeId, date, shiftId, inTime, outTime, status, workedMinutes, workedMinutes, 0, 0);
+        }
+
+        /// <summary>E-02 guard: the continuation only applies when the following day is a scheduled work day.</summary>
+        private static bool NextDayHasWorkShift(EngineCalculationInput input, int employeeId, DateTime date)
+        {
+            if (input.ScheduleCells == null)
+            {
+                return false;
+            }
+            Dictionary<long, int> cells;
+            if (!input.ScheduleCells.TryGetValue(employeeId, out cells))
+            {
+                return false;
+            }
+            int shiftId;
+            if (!cells.TryGetValue(date.Date.AddDays(1).Ticks, out shiftId))
+            {
+                return false;
+            }
+            Shift shift;
+            if (input.ShiftIndex == null || !input.ShiftIndex.TryGetValue(shiftId, out shift))
+            {
+                return false;
+            }
+            return !IsRestShift(shift);
         }
 
         private static void AddAttendance(EngineCalculationOutput output, int employeeId, DateTime date,

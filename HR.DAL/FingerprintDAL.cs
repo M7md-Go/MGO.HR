@@ -53,13 +53,31 @@ namespace HR.DAL
             return keys;
         }
 
+        public static int InsertLogs(int deviceId, List<FingerprintLog> logs)
+        {
+            return InsertLogsCore(logs, deviceId);
+        }
+
+        /// <summary>
+        /// Insert path for file imports: rows carry DeviceId = NULL (the
+        /// source is the file named in SourceFile, not a device) and are
+        /// pre-filtered against UQ_Log keys, so the same race-safe rollback
+        /// + per-row retry applies.
+        /// </summary>
+        public static int InsertImportedLogs(List<FingerprintLog> logs)
+        {
+            return InsertLogsCore(logs, null);
+        }
+
         /// <summary>
         /// Inserts new logs inside one transaction (bulk path). When the batch
         /// fails (typically a duplicate that raced another workstation), the
         /// transaction is rolled back and every row is retried after an exact
         /// existence check, so one bad row never loses the rest of the batch.
+        /// Rows with their own DeviceId keep it; otherwise fallbackDeviceId
+        /// applies, and a null fallback stores DeviceId = NULL (file import).
         /// </summary>
-        public static int InsertLogs(int deviceId, List<FingerprintLog> logs)
+        private static int InsertLogsCore(List<FingerprintLog> logs, int? fallbackDeviceId)
         {
             int inserted = 0;
             using (OleDbConnection connection = Db.CreateConnection())
@@ -73,7 +91,7 @@ namespace HR.DAL
                         command.CommandText =
                             "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
                             "VALUES (?, ?, ?, ?, ?, ?, Now())";
-                        OleDbParameter deviceParameter = command.Parameters.Add(Db.P(deviceId));
+                        OleDbParameter deviceParameter = command.Parameters.Add(Db.P(fallbackDeviceId ?? 0));
                         OleDbParameter employeeParameter = command.Parameters.Add(Db.PNullableId(null));
                         OleDbParameter enrollParameter = command.Parameters.Add(Db.P("x"));
                         OleDbParameter timeParameter = command.Parameters.Add(Db.PDate(DateTime.Now));
@@ -81,7 +99,18 @@ namespace HR.DAL
                         OleDbParameter sourceParameter = command.Parameters.Add(Db.P("x"));
                         foreach (FingerprintLog logEntry in logs)
                         {
-                            deviceParameter.Value = deviceId;
+                            if (logEntry.DeviceId != null)
+                            {
+                                deviceParameter.Value = logEntry.DeviceId.Value;
+                            }
+                            else if (fallbackDeviceId != null)
+                            {
+                                deviceParameter.Value = fallbackDeviceId.Value;
+                            }
+                            else
+                            {
+                                deviceParameter.Value = DBNull.Value;
+                            }
                             employeeParameter.Value = logEntry.EmployeeId != null
                                 ? (object)logEntry.EmployeeId.Value
                                 : DBNull.Value;
@@ -107,7 +136,7 @@ namespace HR.DAL
                 {
                     continue;
                 }
-                inserted += RowInsert(deviceId, logEntry);
+                inserted += RowInsert(logEntry, fallbackDeviceId);
             }
             return inserted;
         }
@@ -126,12 +155,12 @@ namespace HR.DAL
             return count > 0;
         }
 
-        private static int RowInsert(int deviceId, FingerprintLog logEntry)
+        private static int RowInsert(FingerprintLog logEntry, int? fallbackDeviceId)
         {
             Db.ExecuteNonQuery(
                 "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, Now())",
-                Db.P(deviceId),
+                Db.PNullableId(logEntry.DeviceId != null ? (int?)logEntry.DeviceId.Value : fallbackDeviceId),
                 Db.PNullableId(logEntry.EmployeeId),
                 Db.P(logEntry.EmpDevCode ?? string.Empty),
                 Db.PDateRequired(logEntry.LogTime),

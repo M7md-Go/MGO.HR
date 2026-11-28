@@ -206,6 +206,7 @@ namespace HR.BLL
             rules.HolidayOvertimeRate = SettingsBLL.GetDouble("Att.HolidayOTRate", 2.0);
             rules.MaxContinuousWorkHours = SettingsBLL.GetDouble("Att.MaxContinuousWorkHours", 24);
             rules.RestDays = WeekRestDays.Parse(SettingsBLL.GetString(WeekRestDays.SettingKey, WeekRestDays.DefaultDays));
+            rules.RestCrossMidnightHours = SettingsBLL.GetInt("Att.RestCrossMidnightHours", 4);
             return rules;
         }
     }

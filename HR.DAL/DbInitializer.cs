@@ -160,6 +160,42 @@ namespace HR.DAL
                             "', Now())");
                     }
                 }
+                using (OleDbCommand excelImportCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ExcelImportEnabled'", connection))
+                {
+                    if (Convert.ToInt32(excelImportCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Fp.ExcelImportEnabled', 'NO', '" +
+                            "استيراد البصمات من ملفات Excel/CVL — معطّل افتراضيًا؛ التفعيل من مسؤول النظام فقط وكل تغيير يُسجّل في سجل العمليات" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand pbkdf2Count = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Sec.Pbkdf2Iterations'", connection))
+                {
+                    if (Convert.ToInt32(pbkdf2Count.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Sec.Pbkdf2Iterations', '10000', '" +
+                            "عدد دورات PBKDF2 لتجزئة كلمات المرور الجديدة (لا تخفّضه دون تبرير أمني)" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand crossMidnightCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Att.RestCrossMidnightHours'", connection))
+                {
+                    if (Convert.ToInt32(crossMidnightCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Att.RestCrossMidnightHours', '4', '" +
+                            "ساعات تمديد عمل يوم الراحة بعد منتصف الليل (E-02): البصمات خلالها تُحسب ليوم الراحة السابق إذا كان اليوم التالي يوم عمل. 0 = تعطيل" +
+                            "', Now())");
+                    }
+                }
                 // Fine-grained permission matrix upgrade: seeds every newly
                 // introduced permission key (idempotent count-checked loop).
                 string[][] newPermissions = new string[][]
@@ -174,6 +210,7 @@ namespace HR.DAL
                     new string[] { "Attendance.Holidays", "الحضور: إدارة العطل الرسمية" },
                     new string[] { "Attendance.Overtime", "الحضور: إدارة العمل الإضافي واعتماده" },
                     new string[] { "Fingerprint.Download", "البصمات: تنزيل بيانات الحضور من الأجهزة" },
+                    new string[] { "Fingerprint.Import", "البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)" },
                     new string[] { "Fingerprint.ReadUsers", "البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)" },
                     new string[] { "Employees.View", "الموظفون: عرض الموظفين والبحث دون تعديل" },
                     new string[] { "Employees.Files", "الموظفون: إدارة ملفات ومرفقات الموظفين" },
