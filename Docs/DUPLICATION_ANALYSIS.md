@@ -12,7 +12,7 @@
 
 | المعرّف | نوع التكرار | الملفات | الخطورة | القرار |
 |---------|-------------|---------|---------|--------|
-| R-01 | تحديد الموظف من نص حر | FrmEmployeeSchedule.cs:200، FrmScheduleChanges.cs:647 مقابل EmployeeResolve.cs (المُوحَّد المستخدم في 6 نوافذ) | P2 (خطر اختيار موظف خاطئ بصمت) | نُفِّذ في Phase 3: النافذتان تُفوِّضان إلى EmployeeResolve.FromText (مع فحص المؤرشف في FrmScheduleChanges) |
+| R-01 | تحديد الموظف من نص حر | FrmEmployeeSchedule.cs:200، FrmScheduleChanges.cs:647 مقابل EmployeeResolve.cs (المُوحَّد المستخدم في 6 نوافذ) | P2 (خطر اختيار موظف خاطئ بصمت) | نُفِّذ في Phase 3 (النافذتان تُفوِّضان إلى EmployeeResolve.FromText مع فحص المؤرشف في FrmScheduleChanges) وأُكمل في Phase 6 (U-02): النسخ التسع الضعيفة «أول مطابقة تفوز» في نوافذ التصفية تُفوَّض إلى EmployeeResolve.ToId الصارم |
 | R-02 | حلقة تلوين العطل الرسمية | FrmMonthlySchedule.cs:453–470، FrmEmployeeSchedule.cs:262–285 (متطابقة حرفيًا تقريبًا) | P3 | نُفِّذ في Phase 3: `PublicHolidayBLL.HolidayDays(year, month)` + استبدال الحلقتين |
 | R-03 | أسماء الأشهر/الأيام العربية | FrmMonthlySchedule.cs:22، FrmEmployeeSchedule.cs:185+193، ReportEngine.cs:1353 | P3 | نُفِّذ في Phase 3: `HR.Helpers/ArabicDates.cs` + حذف النسخ الثلاث + مرجع HR.Services→HR.Helpers |
 | R-04 | نافذة «سبب إلزامي» | ReasonDialog (FrmMonthlySchedule.cs:1638، ولها overload معمم :1705) مقابل DecideDialog (FrmScheduleChanges.cs:391) | P3 | نُفِّذ في Phase 3: ReasonDialog رُفع لمكوّن مشترك HR.UI/UI/ReasonDialog.cs وحُذف DecideDialog |
