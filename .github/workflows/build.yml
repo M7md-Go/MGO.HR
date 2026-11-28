@@ -29,6 +29,12 @@ jobs:
       - name: Build solution (Release, x86, full 4.0 profile)
         run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release /p:TargetFrameworkProfile= "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net40\build\.NETFramework\v4.0"
 
+      - name: Run QA tests (pure logic, no database)
+        shell: pwsh
+        run: |
+          & "HR.Tests\bin\Release\HR.Tests.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Collect output
         shell: pwsh
         run: |

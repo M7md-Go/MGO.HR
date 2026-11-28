@@ -529,7 +529,9 @@ namespace HR.Services
             return found;
         }
 
-        /// <summary>Counts punch clusters beyond the first inside the [inIndex, outIndex] span (duplicate taps).</summary>
+        /// <summary>Counts punch clusters beyond the normal arrival/exit pair inside the
+        /// [inIndex, outIndex] span (duplicate taps): a plain in/out day has exactly two
+        /// clusters and must yield 0, while any third cluster raises one ExtraPunch.</summary>
         private static int CountGaps(List<FingerprintLog> punches, int inIndex, int outIndex, int dupWindowMinutes)
         {
             int clusters = 0;
@@ -543,7 +545,7 @@ namespace HR.Services
                 }
                 previous = time;
             }
-            return clusters - 1;
+            return clusters > 2 ? clusters - 2 : 0;
         }
 
         private static bool IsRestShift(Shift shift)
