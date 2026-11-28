@@ -135,6 +135,6 @@
 | 3 | R-01..R-04 التكرار، تقسيم الأكبر الكلاسات حيث يثبت الحاجة | UI + BLL |
 | 4 | قاعدة البيانات والأداء (DATABASE_REFACTORING.md) | DbInitializer + Schema.sql |
 | 5 | محرك الحضور E-02 + استيراد Excel (معطَّل افتراضيًا) — ✓ منجز (FingerprintImportBLL + FrmFingerprintImport، إعداد `Fp.ExcelImportEnabled` + صلاحية `Fingerprint.Import`، القيود موثقة في ATTENDANCE_ENGINE §6) | AttendanceEngine + FingerprintImportBLL + FrmFingerprintImport |
-| 6 | UI/UX موحد | UI |
+| 6 | UI/UX — ◐ جزئي (U-01 حالة انشغال موحَّدة `Theme.RunBusy` على 7 معالجات ثقيلة في 5 نوافذ؛ بقية الواجهة موحَّدة أصلًا عبر Theme — الفحص بالدليل في CHANGELOG) | UI |
 | 7 | اختبارات (TEST_REPORT.md) — قيد بيئي موثق | مشروع اختبار جديد |
 | 8 | PBKDF2 (S-02) — ✓ منجز (صيغة `PBKDF2$<iterations>$<hashHex>` + ترقية تدريجية + `Sec.Pbkdf2Iterations`، راجع SECURITY_REVIEW §3) + إصدار 2.0 | PasswordHasher/UserBLL |

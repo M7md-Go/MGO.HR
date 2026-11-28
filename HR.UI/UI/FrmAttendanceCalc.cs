@@ -78,7 +78,7 @@ namespace HR.UI.UI
             _btnRun.Text = "إعادة احتساب الفترة";
             _btnRun.Height = 28;
             _btnRun.Margin = new Padding(10, 5, 3, 0);
-            _btnRun.Click += delegate { OnRunClick(); };
+            _btnRun.Click += delegate { Theme.RunBusy(_btnRun, OnRunClick); };
 
             _lblRunResult = new Label();
             _lblRunResult.Text = "";
@@ -179,16 +179,7 @@ namespace HR.UI.UI
                 {
                     return;
                 }
-                UseWaitCursor = true;
-                RecalcSummary summary;
-                try
-                {
-                    summary = AttendanceBLL.Recalculate(fromDate, toDate);
-                }
-                finally
-                {
-                    UseWaitCursor = false;
-                }
+                RecalcSummary summary = AttendanceBLL.Recalculate(fromDate, toDate);
                 _lblRunResult.Text = "آخر تشغيل: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 Theme.ShowInfo(
                     "اكتملت إعادة الاحتساب:\n" +

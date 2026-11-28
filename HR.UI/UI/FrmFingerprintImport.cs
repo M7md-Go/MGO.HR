@@ -237,9 +237,13 @@ namespace HR.UI.UI
                     return;
                 }
                 ImportColumnMap map = ReadMapFromUi();
-                ImportPreviewResult preview = FingerprintImportBLL.Preview(_txtFile.Text, map);
-                RenderPreview(preview);
-                _btnImport.Enabled = preview.NewCount > 0;
+                ImportPreviewResult preview = null;
+                Theme.RunBusy(_btnParse, delegate
+                {
+                    preview = FingerprintImportBLL.Preview(_txtFile.Text, map);
+                    RenderPreview(preview);
+                });
+                _btnImport.Enabled = preview != null && preview.NewCount > 0;
             }
             catch (BusinessException expected)
             {
@@ -317,7 +321,11 @@ namespace HR.UI.UI
             try
             {
                 ImportColumnMap map = ReadMapFromUi();
-                ImportCommitResult result = FingerprintImportBLL.Commit(_txtFile.Text, map);
+                ImportCommitResult result = null;
+                Theme.RunBusy(_btnImport, delegate
+                {
+                    result = FingerprintImportBLL.Commit(_txtFile.Text, map);
+                });
                 Theme.ShowInfo("تم الاستيراد.\n\nأُدرج: " + result.Inserted +
                     "\nمكرر (تُرك كما هو): " + result.Duplicates +
                     "\nبلا موظف: " + result.Unmapped +
