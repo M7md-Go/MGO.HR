@@ -241,10 +241,9 @@ namespace HR.BLL
             start.CreateNoWindow = true;
             start.RedirectStandardOutput = true;
             start.RedirectStandardError = true;
-            foreach (string argument in arguments)
-            {
-                start.ArgumentList.Add(argument);
-            }
+            // ProcessStartInfo.ArgumentList does not exist on .NET Framework;
+            // the command line is joined with Windows quoting rules instead.
+            start.Arguments = JoinArguments(arguments);
             if (passwordPlain != null)
             {
                 start.EnvironmentVariables["PGPASSWORD"] = passwordPlain;
@@ -266,6 +265,29 @@ namespace HR.BLL
                 output = receiver.ToString();
                 return process.ExitCode;
             }
+        }
+
+        /// <summary>Windows command-line joining: quotes only arguments that need it.</summary>
+        private static string JoinArguments(string[] arguments)
+        {
+            StringBuilder line = new System.Text.StringBuilder();
+            for (int index = 0; index < arguments.Length; index++)
+            {
+                if (index > 0)
+                {
+                    line.Append(' ');
+                }
+                string argument = arguments[index];
+                if (argument.Length > 0 && argument.IndexOfAny(new char[] { ' ', '\t', '"' }) < 0)
+                {
+                    line.Append(argument);
+                }
+                else
+                {
+                    line.Append('"').Append(argument.Replace("\"", "\\\"")).Append('"');
+                }
+            }
+            return line.ToString();
         }
 
         private static string Summarize(string toolOutput)
