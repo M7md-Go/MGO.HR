@@ -91,12 +91,12 @@ namespace HR.DAL
                         command.CommandText =
                             "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
                             "VALUES (?, ?, ?, ?, ?, ?, Now())";
-                        DbParameter  deviceParameter = Db.Add(command, Db.P(fallbackDeviceId ?? 0));
-                        DbParameter  employeeParameter = Db.Add(command, Db.PNullableId(null));
-                        DbParameter  enrollParameter = Db.Add(command, Db.P("x"));
-                        DbParameter  timeParameter = Db.Add(command, Db.PDate(DateTime.Now));
-                        DbParameter  flagParameter = Db.Add(command, Db.P(0));
-                        DbParameter  sourceParameter = Db.Add(command, Db.P("x"));
+                        DbParameter deviceParameter = Db.Add(command, Db.P(fallbackDeviceId ?? 0));
+                        DbParameter employeeParameter = Db.Add(command, Db.PNullableId(null));
+                        DbParameter enrollParameter = Db.Add(command, Db.P("x"));
+                        DbParameter timeParameter = Db.Add(command, Db.PDate(DateTime.Now));
+                        DbParameter flagParameter = Db.Add(command, Db.P(0));
+                        DbParameter sourceParameter = Db.Add(command, Db.P("x"));
                         foreach (FingerprintLog logEntry in logs)
                         {
                             if (logEntry.DeviceId != null)

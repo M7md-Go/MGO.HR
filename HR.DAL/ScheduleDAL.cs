@@ -114,8 +114,8 @@ namespace HR.DAL
                 DbParameter shiftParameter;
                 insertCommand.Parameters.Add(Db.P(scheduleId));
                 insertCommand.Parameters.Add(Db.P(employeeId));
-                Db.Add(insertCommand, Db.P(1));
-                Db.Add(insertCommand, Db.P(1));
+                dayParameter = Db.Add(insertCommand, Db.P(1));
+                shiftParameter = Db.Add(insertCommand, Db.P(1));
                 foreach (KeyValuePair<int, int> pair in dayShifts)
                 {
                     dayParameter.Value = pair.Key;
