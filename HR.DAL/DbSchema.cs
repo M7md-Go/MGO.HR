@@ -36,7 +36,7 @@ namespace HR.DAL
         /// <summary>Opens a connection and yields it to the work function.</summary>
         private static T WithConnection<T>(Func<OleDbConnection, T> work)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
+            using (OleDbConnection connection = (OleDbConnection)Db.CreateConnection())
             {
                 return work(connection);
             }
@@ -163,7 +163,7 @@ namespace HR.DAL
             try
             {
                 return Db.ReadList("SELECT szRelationship FROM MSysRelationships",
-                    delegate(OleDbDataReader reader) { return reader.GetString(0); });
+                    delegate(DbDataReader reader) { return reader.GetString(0); });
             }
             catch (Exception)
             {

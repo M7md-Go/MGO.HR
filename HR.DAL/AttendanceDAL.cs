@@ -213,9 +213,9 @@ namespace HR.DAL
                     "INSERT INTO AttendanceExceptions (EmployeeId, AttDate, ExcType, ExcValue, Status, CreatedAt) " +
                     "VALUES (?, ?, ?, ?, 'Open', Now())";
                 insertExceptionCommand.Parameters.Add(Db.P(1));
-                DbParameter excDateParameter = insertExceptionCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
-                DbParameter excTypeParameter = insertExceptionCommand.Parameters.Add(Db.P(string.Empty));
-                DbParameter excValueParameter = insertExceptionCommand.Parameters.Add(Db.P(1));
+                DbParameter  excDateParameter = Db.Add(insertExceptionCommand, Db.PDate(DateTime.MinValue));
+                DbParameter  excTypeParameter = Db.Add(insertExceptionCommand, Db.P(string.Empty));
+                DbParameter  excValueParameter = Db.Add(insertExceptionCommand, Db.P(1));
 
                 findCommand.Transaction = transaction;
                 findCommand.CommandText =

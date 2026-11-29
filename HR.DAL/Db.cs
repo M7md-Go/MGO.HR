@@ -209,7 +209,7 @@ namespace HR.DAL
         }
 
         /// <summary>Reads a single row or returns default(T) when not found.</summary>
-        public static T ReadOne<T>(string sql, Func<OleDbDataReader, T> map, params OleDbParameter[] parameters)
+        public static T ReadOne<T>(string sql, Func<DbDataReader, T> map, params DbParameter[] parameters)
         {
             List<T> rows = ReadList(sql, map, parameters);
             if (rows.Count == 0)
@@ -306,9 +306,9 @@ namespace HR.DAL
 
         public static T ExecuteInTransaction<T>(Func<DbConnection, DbTransaction, T> work)
         {
-            using (OleDbConnection connection = CreateConnection())
+            using (DbConnection connection = CreateConnection())
             {
-                OleDbTransaction transaction = connection.BeginTransaction();
+                DbTransaction transaction = connection.BeginTransaction();
                 try
                 {
                     T result = work(connection, transaction);
@@ -381,6 +381,18 @@ namespace HR.DAL
             {
                 return false;
             }
+        }
+
+
+        /// <summary>
+        /// Adds a parameter to a command and returns it. Exists because the
+        /// base DbParameterCollection.Add(object) returns an int index while
+        /// the old OleDbParameterCollection.Add returned the parameter.
+        /// </summary>
+        public static DbParameter Add(DbCommand command, DbParameter parameter)
+        {
+            command.Parameters.Add(parameter);
+            return parameter;
         }
 
         private static void AddParameters(DbCommand command, DbParameter[] parameters)
