@@ -186,7 +186,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | **M1 (هذه الوثيقة)** | تحليل + توافق + تصميم + PostgreSQL Schema كامل | اعتماد المالك لقرار §3.4 |
 | M2 | نواة التجريد: الواجهات + AccessDatabaseProvider (تغليف حرفي) + DatabaseConfiguration/DPAPI + إعادة توجيه Db + ترحيل التوقيعات إلى أنواع ADO.NET الأساسية | CI build + 30/30 + سلوك Access كما هو (لا تغييرات وظيفية) |
 | M3 | PostgreSqlDatabaseProvider + PostgreSQL_Schema + Migration Manager + بذور PG | CI build + اختبارات منطق Dialect/Migration + فحص بنية فعلي على جهاز |
-| M4 | frmDatabaseSetup + frmDatabaseSettings + بوابة أول التشغيل + رسائل الحالات | مراجعة يدوية WinForms على جهاز |
+| M4 (منفَّذة) | frmDatabaseSetup + frmDatabaseSettings + بوابة أول التشغيل + DatabaseSetupBLL + DatabaseSetupPanel + اختبارات DB21–DB25 | CI build + 55/55 + مراجعة يدوية WinForms على جهاز |
 | M5 | النسخ الاحتياطي لـ PG (pg_dump/verify/restore) + أداة نقل البيانات المنفصلة | جهاز فعلي |
 | M6 | Inno Setup + الأدلة الثلاثة + توسيع RealMachineVerification.ps1 (فحوص PG) | الحزمة + التوثيق |
 | M7 | الاختبارات الثلاثة عشر (§6) على جهاز فعلي + مقارنة نتائج المحركين | تقرير نتائج فعلي |

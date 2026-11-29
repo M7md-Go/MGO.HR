@@ -10,6 +10,7 @@ namespace HR.Tests
             AttendanceEngineTests.RunAll();
             PasswordHasherTests.RunAll();
             DatabaseConfigTests.RunAll();
+            DatabaseSetupBllTests.RunAll();
             return TestRunner.Finish();
         }
     }

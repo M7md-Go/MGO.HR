@@ -215,6 +215,9 @@ namespace HR.UI.UI
                 new string[] { "Settings.Manage", "Database.Cleanup" }), null));
             miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("demo", "توليد بيانات تجريبية",
                 new string[] { "Settings.Manage" }), null));
+            ToolStripMenuItem miDbSettings = new ToolStripMenuItem("نوع قاعدة البيانات وإعدادات الاتصال");
+            miDbSettings.Click += OnDatabaseSettingsClick;
+            miDatabase.DropDownItems.Add(miDbSettings);
 
             // Tab 6: عن النظام والمطور.
             ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
@@ -465,6 +468,19 @@ namespace HR.UI.UI
             form.FormClosed += delegate { SyncTabs(); RefreshAlertsCounter(); };
             form.Show();
             SyncTabs();
+        }
+
+        private void OnDatabaseSettingsClick(object sender, EventArgs e)
+        {
+            if (!AppContext.HasAnyPermission(new string[] { "Database.Manage", "Settings.Manage" }))
+            {
+                Theme.ShowError("لا تملك صلاحية تغيير إعدادات قاعدة البيانات.");
+                return;
+            }
+            using (FrmDatabaseSettings dialog = new FrmDatabaseSettings())
+            {
+                dialog.ShowDialog(this);
+            }
         }
 
         // ---------------- about ----------------
