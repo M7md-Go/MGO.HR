@@ -5,6 +5,8 @@ using System.Windows.Forms;
 using HR.BLL;
 using HR.Helpers;
 
+using AppContext = HR.Helpers.AppContext;
+
 namespace HR.UI.UI
 {
     /// <summary>
@@ -60,7 +62,7 @@ namespace HR.UI.UI
             btnBrowse.Location = new Point(532, 78);
             btnBrowse.Size = new Size(88, 30);
             btnBrowse.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnBrowse.Click += OnBrowseClick;
+            btnBrowse.Click += delegate { OnBrowseClick(); };
 
             Label lblNotes = new Label();
             lblNotes.Text = "قواعد النقل:\n"
