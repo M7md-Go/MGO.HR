@@ -132,7 +132,7 @@
 | المرحلة | المحتوى | الملفات |
 |---|---|---|
 | 2 (فورية) | A-01 ✓ (منجز)، S-01 إجبار تغيير كلمة المرور، B-01 تحقق ما بعد النسخ، E-01 قرار موثق | AttendanceBLL/EngineModels/AttendanceEngine، UserBLL/DbInitializer/DbSchema/FrmLogin، BackupBLL |
-| 3 | R-01..R-04 التكرار ✓، تقسيم الأكبر الكلاسات ✓ (A-02: FrmMonthlySchedule → 4 أجزاء partial، ReportEngine → 4 أجزاء partial — نقل حرفي بلا تغيير سلوكي؛ تفصيل أدنى الأسطر للأدنى بالدليل) | UI + BLL |
+| 3 | R-01..R-04 التكرار ✓، تقسيم الأكبر الكلاسات ✓ (A-02: FrmMonthlySchedule → 4 أجزاء partial، ReportEngine → 4 أجزاء partial — نقل حرفي بلا تغيير سلوكي؛ الأكبر أولًا بالدليل) | UI + BLL |
 | 4 | قاعدة البيانات والأداء (DATABASE_REFACTORING.md) | DbInitializer + Schema.sql |
 | 5 | محرك الحضور E-02 + استيراد Excel (معطَّل افتراضيًا) — ✓ منجز (FingerprintImportBLL + FrmFingerprintImport، إعداد `Fp.ExcelImportEnabled` + صلاحية `Fingerprint.Import`، القيود موثقة في ATTENDANCE_ENGINE §6) | AttendanceEngine + FingerprintImportBLL + FrmFingerprintImport |
 | 6 | UI/UX — ◐ جزئي (U-01 حالة انشغال موحَّدة `Theme.RunBusy` على 7 معالجات ثقيلة في 5 نوافذ + U-02 توحيد مُحدِّد الموظف في نوافذ التصفية: 9 نسخ مكررة → `EmployeeResolve.ToId` الصارم؛ بقية الواجهة موحَّدة أصلًا عبر Theme — التفاصيل في CHANGELOG) | UI |
