@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using HR.DAL;
 using HR.Helpers;
 
@@ -270,7 +271,7 @@ namespace HR.BLL
         /// <summary>Windows command-line joining: quotes only arguments that need it.</summary>
         private static string JoinArguments(string[] arguments)
         {
-            StringBuilder line = new System.Text.StringBuilder();
+            StringBuilder line = new StringBuilder();
             for (int index = 0; index < arguments.Length; index++)
             {
                 if (index > 0)
