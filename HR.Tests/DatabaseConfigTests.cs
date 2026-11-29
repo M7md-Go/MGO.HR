@@ -37,9 +37,9 @@ namespace HR.Tests
                 dialect.ApplyLimit("SELECT * FROM Employees", 10),
                 "TOP must follow SELECT");
             Check.Equal(
-                "SELECT TOP 1 * FROM Employees",
+                "SELECT TOP 1   * FROM Employees",
                 dialect.ApplyLimit("  SELECT   * FROM Employees  ", 1),
-                "leading/trailing whitespace trimmed");
+                "leading/trailing whitespace trimmed, SQL body kept verbatim");
         }
 
         private static void TestPgLimit()
