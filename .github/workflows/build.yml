@@ -1,5 +1,5 @@
-# Continuous build for Modern Time (WinForms / .NET Framework 4.0 / x86).
-# Windows runners ship only the .NET 4.8 targeting pack, so .NET 4.0 reference
+# Continuous build for Modern Time (WinForms / .NET Framework 4.8 / x86).
+# Windows runners ship only the .NET 4.8 targeting pack, so .NET 4.8 reference
 # assemblies are installed from NuGet and fed to MSBuild via FrameworkPathOverride.
 name: Build
 
@@ -22,12 +22,12 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install .NET Framework 4.0 reference assemblies
+      - name: Install .NET Framework 4.8 reference assemblies
         shell: pwsh
-        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -NonInteractive -ExcludeVersion -OutputDirectory "$env:GITHUB_WORKSPACE\refs"
+        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net48 -NonInteractive -ExcludeVersion -OutputDirectory "$env:GITHUB_WORKSPACE\refs"
 
-      - name: Build solution (Release, x86, full 4.0 profile)
-        run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release /p:TargetFrameworkProfile= "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net40\build\.NETFramework\v4.0"
+      - name: Build solution (Release, x86, full 4.8 profile)
+        run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net48\build\.NETFramework\v4.8"
 
       - name: Run QA tests (pure logic, no database)
         shell: pwsh
