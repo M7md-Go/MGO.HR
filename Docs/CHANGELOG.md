@@ -134,5 +134,15 @@
 
 
 
+### Multi-Database Workstream — المرحلة M2-core: نواة التجريد مستقلّة عن قرار الإصدار (منفَّذة)
+
+- `HR.DAL`: `IDatabaseDialect` + `AccessDialect` (SELECT @@IDENTITY، حقن SELECT TOP n بما في ذلك SELECT DISTINCT، Now()، اقتباس [المعرّف]) + `PostgreSqlDialect` (LASTVAL()، LIMIT n، now()، اقتباس "معرّف") — بلا أي اعتماد زمن الترجمة على Npgsql (المزوّد يُحمّل زمن التشغيل عبر DbProviderFactories).
+- `DatabaseConfiguration`: نموذج إعدادات المحركات الثلاثة مع تحقق صالحة برسائل عربية لكل وضع، وبناء Connection String لكل محرك (Access عبر Db.BuildConnectionString؛ PG مع Pooling=true وSSL Mode)، وToString مقنع (بلا كلمة مرور أبدًا).
+- `ProtectedConfig`: تشفيرُ/فكُ الكلمات كلمات المرور بـ DPAPI CurrentUser ← Base64 مع مسح النص الصريح من الذاكرة ورسائل أخطاء عربية.
+- `DatabaseConfigurationStore`: حفظ/قراءة XML في AppContext.DataFolder، وكلمة المرور على القرص مشفرة دائمًا.
+- `SchemaMigration` + `SchemaMigrationPlanner`: منطق تخطيط الترحيلات المرتّبة المتكرر آمنًا (Idempotent) مع رفض الإصدارات المكررة وفجوات الترتيب وقاعدة أحدث من التطبيق — تغذي مدير الترحيلات في M3.
+- المراجع: HR.DAL + System.Security/System.Xml؛ HR.Tests + مرجع مشروع HR.DAL.
+- اختبارات QA جديدة DB01–DB13 (13 اختبارًا): حقن TOP/LIMIT، DISTINCT، المعرّف التلقائي، now، TRUE/FALSE، إخفاء كلمة المرور في ToString، التحقق العربي، دورة DPAPI ورفض القيمة التالفة، دورة المخزن مع التأكد من عدم وجود النص الصريح في الملف، ترتيب/تكرار/فجوة/أكثر-جدة للترحيلات، اقتباس المعرّفات، سلسلة Jet. اجمالي الأختبارات: 43 (Run 46276891037: Passed 43, Failed 0).
+
 ### بنود لم تُنفَّذ بعد (بشفافية)
 - اختبارات التكامل مع Jet/WinForms/ZKTeco وسيناريوهات ScheduleBLL 13–15 وقياسات الأداء على جهاز فعلي — أداة القياس جاهزة في `Tools/RealMachineVerification.ps1`؛ قرار الوسم/النشر للإصدار 2.0 (مالك المستودع — CI ينشئ Release تلقائيًا عند الوسم).
