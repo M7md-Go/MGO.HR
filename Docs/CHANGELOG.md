@@ -125,5 +125,14 @@
 - الإصدار التشغيلي (ModernTime.zip) وRelease: ينتجهما CI تلقائيًا عند الوسم (build.yml) — قرار الوسم لِمالك المستودع.
 
 
+### Multi-Database Workstream — المرحلة M1: التحليل والتصميم (منفَّذة)
+
+- إضافة كبرى جديدة: ثلاثة أوضاع قواعد بيانات (Access محلي / PostgreSQL محلي / PostgreSQL شبكة) مع الحفاظ الكامل على وضع Access الحالي.
+- `Docs/MULTI_DB_ANALYSIS.md`: تحليل البنية بأدلة معدّدة (OleDb في 27 ملف DAL + 2 BLL فقط؛ 22 × @@IDENTITY، 36 × Now()، TOP-n في 16 ملفًا، 9 × GetOleDbSchemaTable، ADOX)، متطلبات كل وضع، مصفوفة Npgsql ومعلقة SCRAM (PG14+)، تقرير تأثير ترقية .NET 4.8، تصميم طبقة التجريد (IDatabaseProvider/ConnectionFactory/Initializer/Dialect/MigrationService)، خطة M2–M7 وخريطة شروط القبول.
+- `Database/PostgreSQL_Schema.sql` (738 سطرًا): مُولّد آليًا من مخطط Access المرجعي ومتحقق بمطابقة العدد (42 جدولًا + SchemaVersion، 35 FK، 23 فهرسًا، 97 بذرة مع TRUE/FALSE وnow()) — إنشاء Idempotent بـ IF NOT EXISTS، والأدنى PG 10+ (GENERATED AS IDENTITY).
+- **قرار معلّق للمالك (§3.4):** إصدار الإطار لوضع PostgreSQL — (أ) 4.8 + Npgsql 4.1+ (التوصية أمنيًا) أم (ب) 4.0 + Npgsql 2.2.7 (فشل مع PG14+ الافتراضي). لا كود للمزوّدات قبل الاعتماد تأبعًا لقاعدة «تقرير التأثير قبل التنفيذ».
+
+
+
 ### بنود لم تُنفَّذ بعد (بشفافية)
 - اختبارات التكامل مع Jet/WinForms/ZKTeco وسيناريوهات ScheduleBLL 13–15 وقياسات الأداء على جهاز فعلي — أداة القياس جاهزة في `Tools/RealMachineVerification.ps1`؛ قرار الوسم/النشر للإصدار 2.0 (مالك المستودع — CI ينشئ Release تلقائيًا عند الوسم).
