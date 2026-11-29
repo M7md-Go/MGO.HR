@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Penalties CRUD (rule 17): parameterized; joins employee names for the browser.</summary>

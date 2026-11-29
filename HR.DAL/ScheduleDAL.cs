@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>AppSettings (SystemSettings) table access with a process-level cache.</summary>

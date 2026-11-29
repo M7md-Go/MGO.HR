@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Read access to the Overtime table for reports and approvals.</summary>

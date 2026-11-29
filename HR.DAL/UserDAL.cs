@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Users, Roles, Permissions and LoginHistory access.</summary>

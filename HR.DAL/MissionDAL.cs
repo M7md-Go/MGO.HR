@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Missions CRUD (rule 16): parameterized; searches join employee names; the engine reads approved rows via AttendanceDAL.</summary>
