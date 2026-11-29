@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using HR.Entities;
@@ -45,11 +44,12 @@ namespace HR.UI.UI
             _cboEngine.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboEngine.Location = new Point(0, 22);
             _cboEngine.Size = new Size(300, 24);
-            Dictionary<int, string> engines = new Dictionary<int, string>();
-            engines.Add(0, "Microsoft Access (\u0645\u062d\u0644\u064a)");
-            engines.Add(1, "PostgreSQL \u0645\u062d\u0644\u064a");
-            engines.Add(2, "PostgreSQL \u0634\u0628\u0643\u0629");
-            Theme.BindDictionary(_cboEngine, engines);
+            // Items, not DataSource binding: the panel is built before it joins a
+            // form, so no BindingContext exists yet and a bound combo reports
+            // Items.Count == 0 (SelectedIndex = 0 would throw). Index = EngineCode.
+            _cboEngine.Items.Add("Microsoft Access (\u0645\u062d\u0644\u064a)");
+            _cboEngine.Items.Add("PostgreSQL \u0645\u062d\u0644\u064a");
+            _cboEngine.Items.Add("PostgreSQL \u0634\u0628\u0643\u0629");
             _cboEngine.SelectedIndexChanged += delegate
             {
                 ShowEnginePanels();

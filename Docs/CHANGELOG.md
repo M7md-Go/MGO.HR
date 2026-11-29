@@ -210,5 +210,7 @@
 - دليل CI: تشغيل 46296465858 أخضر بالكامل (1m17s) — 70/70 اختبارات + تجميع Npgsql مؤكّد في السجل (Npgsql.dll و10 تجميعات اعتماد) + تجميع ISCC فعلي: MGO.HR-Setup.exe بحجم 3,241,276 بايت وأرتيفكت MGO.HR-Setup منشور.
 - حد شفاف: التحقق من التجميع والحزمة يحدث في CI (windows-latest: YAML + تجميع ISCC فعلي + Npgsql.dll مؤكَّد في الإخراج)؛ **التثبيت الفعلي من الحزمة والتشغيل على جهاز فعلي من M7** (السيناريوهات 1–3 من الثلاثة عشر). لا اختبارات C# جديدة — لا منطق منتج جديد؛ كل ما أُضيف عبوة وتوزيع وتوثيق.
 
+- إصلاح خلل حرج أبلغ عنه مستخدم في إصدار v2.1.0 (First-Run Gate): DatabaseSetupPanel كان يربط قائمة المحرك عبر DataSource/BindingSource داخل المُنشئ قبل انضمامه إلى النافذة أماميًا، ولا يوجد BindingContext في هذه اللحظة فتبقى القائمة فارغة، والتعيين `SelectedIndex = 0` يرمي ArgumentOutOfRangeException وينهار أول تشغيل كاملًا (Program.Main bootstrap failed — تقرير مستخدم على جهاز فعلي). الإصلاح بالسبب الجذري: تعبئة Items مباشرًا — فهرس الكومبو = EngineCode (0/1/2) لأن ReadModel يقرأ SelectedIndex وليس SelectedValue، فربط BindingSource كان زائدًا وخطرًا خارج سياق الربط — مع إزالة مرجع System.Collections.Generic الغير مستعمل.
+
 ### بنود لم تُنفَّذ بعد (بشفافية)
 - اختبارات التكامل مع Jet/WinForms/ZKTeco وسيناريوهات ScheduleBLL 13–15 وقياسات الأداء على جهاز فعلي — أداة القياس جاهزة في `Tools/RealMachineVerification.ps1`؛ قرار الوسم/النشر للإصدار 2.0 (مالك المستودع — CI ينشئ Release تلقائيًا عند الوسم).
