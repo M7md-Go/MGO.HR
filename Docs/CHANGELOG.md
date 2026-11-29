@@ -134,6 +134,17 @@
 
 
 
+### Multi-Database Workstream — المرحلة M3: المزوّدان ومدير الترحيلات + ترقية .NET 4.8 (منفَّذة)
+
+- **ترقية .NET 4.8 (قرار المالك — الخيار أ):** جميع المشاريع السبعة v4.8 وإزالة Client Profile، `HR.UI/App.config` supportedRuntime sku=v4.8، CI على حزمة التجميع net48. حل تعارض System.AppContext المحدث في 59 ملفًا عبر alias دون أي تغيير سلوكي. C# 5 كما هو. متبقي: إعادة اختبار ZKTeco/Jet على جهاز فعلي.
+- الواجهات `IDatabaseProvider`/`IDatabaseConnectionFactory`/`IDatabaseInitializer`/`IDatabaseMigrationService` + `DatabaseProviderFactory` (الموضع الوحيد لتحويل DatabaseEngine ← مزوّد محدد).
+- `AccessDatabaseProvider`: يغلّف سلوك Db القائم حرفيًا (فحص الجداول عبر GetOleDbSchemaTable، إنشاء الملف عبر ADOX، DDL النسخة SchemaVersion).
+- `PostgreSqlDatabaseProvider`: SQL بوستغريس فقط (pg_database، information_schema، CREATE DATABASE مع ENCODING UTF8 ومعرّف مقتبس)، وتحميل Npgsql زمن التشغيل (DbProviderFactories ثم انعكاس Npgsql.dll) — بلا مرجع ترجمة وبلا إدخال إصدار ثابت في App.config.
+- `SchemaMigrationRunner`: تنفيذ الترحيلات المعلّقة معالجةً كل واحدة في معاملة مع سطر إصدارها في SchemaVersion (Rollback عند الفشل، إعادة التشغيل بلا تكرار، رفض الخطة العربية من المخطّط، تسجيل في Logs).
+- `ConnectionFailureClassifier`: تصنيف أخطاء الاتصال (SQLSTATE 28P01/3D000/08001، SocketException، فشل SCRAM) إلى رسائل عربية تميز: غير مثبّت/موقف، غير قابل للوصول، فشل مصادقة، قاعدة مفقودة، إصدار غير متوافق، مكتبة مفقودة — مع إخفاء الإعداد في اللوج.
+- `ParameterPlaceholder` في IDatabaseDialect: رمز "?" الموضعي لـ Jet مقابل "@pN" لـ PG.
+- اختبارات جديدة DB14–DB20 (7): المواضع، اختيار المزوّد، أساسيات المزوّدين، إرشاد عربي عند غياب Npgsql، تصنيف الأخطاء، المقسّم المشترك للأوامر. اجمالي الأختبارات: 50 (Run 46281617546: Passed 50, Failed 0).
+
 ### Multi-Database Workstream — المرحلة M2-core: نواة التجريد مستقلّة عن قرار الإصدار (منفَّذة)
 
 - `HR.DAL`: `IDatabaseDialect` + `AccessDialect` (SELECT @@IDENTITY، حقن SELECT TOP n بما في ذلك SELECT DISTINCT، Now()، اقتباس [المعرّف]) + `PostgreSqlDialect` (LASTVAL()، LIMIT n، now()، اقتباس "معرّف") — بلا أي اعتماد زمن الترجمة على Npgsql (المزوّد يُحمّل زمن التشغيل عبر DbProviderFactories).
