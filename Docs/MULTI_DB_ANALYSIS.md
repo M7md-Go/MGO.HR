@@ -170,7 +170,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 ### 4.6 الشاشتان
 
 - `frmDatabaseSetup` (أول تشغيل — بوابة إلزامية قبل الدخول): اختيار النوع (Access/PG محلي/PG شبكة)، حقول ديناميكية، Test Connection، Create Database، Initialize، Save، مؤشر حالة، رسائل عربية لكل حالة فشل في §2.
-- `frmDatabaseSettings` (صلاحية `Database.Manage` + تحقق BLL): تغيير النوع/الإعدادات — **لا نقل بيانات تلقائيًا، لا حذف للمحرك القديم، اختبار اتصال قبل التبديل، تحذير صريح بأن تغيير المحرك ≠ ترحيل بيانات**؛ أداة النقل مستقبلًا منفصلة (المرحلة M5، بنسخة احتياطية إلزامية واختبار عدد سجلات بعد النقل).
+- `frmDatabaseSettings` (صلاحية `Database.Manage` + تحقق BLL): تغيير النوع/الإعدادات — **لا نقل بيانات تلقائيًا، لا حذف للمحرك القديم، اختبار اتصال قبل التبديل، تحذير صريح بأن تغيير المحرك ≠ ترحيل بيانات**؛ أداة النقل المنفصلة نُفّذت في المرحلة M5 (نسخة احتياطية إلزامية، رفض الجداول الهدف غير الفارغة، وتحقق عدد السجلات بعد النقل).
 
 ### 4.7 التثبيت والتوزيع
 
@@ -187,7 +187,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | **M2 (منفَّذة بالكامل بما في هذا البند)** | نواة التجريد: الواجهات + AccessDatabaseProvider (تغليف حرفي) + DatabaseConfiguration/DPAPI + إعادة توجيه Db + ترحيل التوقيعات إلى أنواع ADO.NET الأساسية — تنفيذ التوقيعات فعليًا: الـ 24 مستودعًا + DemoDataBLL على DbConnection/DbCommand/DbDataReader/DbParameter/DbTransaction، وOleDb حصريّ بـ 5 ملفات Access خاصة، واختبار انعكاسي DB26 يثبت صفر OleDb في سطح HR.BLL. **حد شفاف:** ترجمة لهجة SQL لكل مستودع (أقواس/IIf/Now()/TOP/@@IDENTITY) مرحلة قادمة — شاشات PG لم تتفعل بعد | CI build + 58/58 (تشمل DB26–DB28) — Run 46290944628 + سلوك Access كما هو |
 | M3 | PostgreSqlDatabaseProvider + PostgreSQL_Schema + Migration Manager + بذور PG | CI build + اختبارات منطق Dialect/Migration + فحص بنية فعلي على جهاز |
 | M4 (منفَّذة) | frmDatabaseSetup + frmDatabaseSettings + بوابة أول التشغيل + DatabaseSetupBLL + DatabaseSetupPanel + اختبارات DB21–DB25 | CI build + 55/55 + مراجعة يدوية WinForms على جهاز |
-| M5 | النسخ الاحتياطي لـ PG (pg_dump/verify/restore) + أداة نقل البيانات المنفصلة | جهاز فعلي |
+| **M5 (منفَّذة)** | النسخ الاحتياطي لـ PG: PostgreSqlBackupRunner (pg_dump مع تحقق pg_restore --list، PGPASSWORD في بيئة العملية فقط، موقع الأداة قابل للضبط) + توجيه BackupBLL بالمحرك + PreRestore قبل pg_restore --clean --if-exists + أداة نقل البيانات (AccessTransferSource + DataTransferBLL + FrmDataTransfer): PreTransfer إلزامية، رفض الجداول غير الفارغة، معاملات لكل جدول مع تحقق الأعداد ومزامنة setval للهوية + إصلاح انحدار M8: [Ident] → "ident" lowercase لمطابقة المخطط المولّد غير المقتبس | CI build + 70/70 (DB36–DB40) — Run 46294850068 + جولة نسخ/استعادة/نقل فعلية ضد سيرفر حقيي (M7) |
 | M6 | Inno Setup + الأدلة الثلاثة + توسيع RealMachineVerification.ps1 (فحوص PG) | الحزمة + التوثيق |
 | M7 | الاختبارات الثلاثة عشر (§6) على جهاز فعلي + مقارنة نتائج المحركين | تقرير نتائج فعلي |
 | **M8 (منفَّذة)** | ترجمة لهجة SQL تلقائيًا عند التشغيل: PostgreSqlSqlTranslator (? → @pN، [x] → "x"، Now() → now()، @@IDENTITY → LASTVAL()، TOP → LIMIT، True/False → TRUE/FALSE) + Db.Activate لتوجيه الواجهة + 213 موقع Parameters.Add و13 إسناد CommandText عبر بوابات المحرك + إتاحة الشاشات على PostgreSQL | CI build + 65/65 (DB29–DB35) — Run 46292735981 + اختبار فعلي ضد سيرفر حقيي (M7) |
@@ -207,6 +207,6 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | لا OleDb متسرب إلى BLL/UI | محقق باختبار DB26 الانعكاسي التلقائي في كل تشغيل CI (58/58 — Run 46290944628) |
 | لا SQL Access داخل PG Provider والعكس | Dialect + PostgreSqlSqlTranslator — الترجمة تُفشل صاريخًا عند أي بند Access لا يُترجم، واختبارات DB29–DB35 تثبت كل قاعدة |
 | لا خسارة بيانات / الوظائف تعمل على المحركين | لا تغيير مخطط Access إطلاقًا؛ PG مخطط مستقل متولد عن المرجعي |
-| نسخ/استعادة لكل محرك بطريقته | Access كما هو + PG pg_dump (M5) |
+| نسخ/استعادة لكل محرك بطريقته | Access كما هو + PG pg_dump/pg_restore مع تحقق الأرشيف (M5 — منفَّذة: 70/70 Run 46294850068)؛ الجولة الفعلية المتبقية ضد سيرفر في M7 |
 | لا كلمات مكشوفة | DPAPI + لا Logs (M2) |
 | اختبارات تثبت كل وضع | §6 + RealMachineVerification الموسع |
