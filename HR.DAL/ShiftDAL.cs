@@ -58,17 +58,17 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(shift.ShiftCode));
-                    command.Parameters.Add(Db.P(shift.ShiftName));
-                    command.Parameters.Add(Db.P(shift.StartTime));
-                    command.Parameters.Add(Db.P(shift.EndTime));
-                    command.Parameters.Add(Db.PBool(shift.CrossDay));
-                    command.Parameters.Add(Db.PSingle(shift.DurationHrs));
-                    command.Parameters.Add(Db.PSingle(shift.NormalHours));
-                    command.Parameters.Add(Db.P(shift.BreakMinutes));
-                    command.Parameters.Add(Db.P(shift.CategoryCode));
-                    command.Parameters.Add(Db.PBool(shift.RequireCheck));
-                    command.Parameters.Add(Db.PBool(shift.IsActive));
+                    Db.Add(command, Db.P(shift.ShiftCode));
+                    Db.Add(command, Db.P(shift.ShiftName));
+                    Db.Add(command, Db.P(shift.StartTime));
+                    Db.Add(command, Db.P(shift.EndTime));
+                    Db.Add(command, Db.PBool(shift.CrossDay));
+                    Db.Add(command, Db.PSingle(shift.DurationHrs));
+                    Db.Add(command, Db.PSingle(shift.NormalHours));
+                    Db.Add(command, Db.P(shift.BreakMinutes));
+                    Db.Add(command, Db.P(shift.CategoryCode));
+                    Db.Add(command, Db.PBool(shift.RequireCheck));
+                    Db.Add(command, Db.PBool(shift.IsActive));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

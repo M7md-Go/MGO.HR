@@ -104,16 +104,16 @@ namespace HR.DAL
             {
                 deleteCommand.Transaction = transaction;
                 insertCommand.Transaction = transaction;
-                deleteCommand.CommandText = "DELETE FROM ScheduleDetails WHERE ScheduleId = ? AND EmployeeId = ?";
-                deleteCommand.Parameters.Add(Db.P(scheduleId));
-                deleteCommand.Parameters.Add(Db.P(employeeId));
+                Db.SetCommandText(deleteCommand, "DELETE FROM ScheduleDetails WHERE ScheduleId = ? AND EmployeeId = ?");
+                Db.Add(deleteCommand, Db.P(scheduleId));
+                Db.Add(deleteCommand, Db.P(employeeId));
                 deleteCommand.ExecuteNonQuery();
 
-                insertCommand.CommandText = "INSERT INTO ScheduleDetails (ScheduleId, EmployeeId, DayNumber, ShiftId) VALUES (?, ?, ?, ?)";
+                Db.SetCommandText(insertCommand, "INSERT INTO ScheduleDetails (ScheduleId, EmployeeId, DayNumber, ShiftId) VALUES (?, ?, ?, ?)");
                 DbParameter dayParameter;
                 DbParameter shiftParameter;
-                insertCommand.Parameters.Add(Db.P(scheduleId));
-                insertCommand.Parameters.Add(Db.P(employeeId));
+                Db.Add(insertCommand, Db.P(scheduleId));
+                Db.Add(insertCommand, Db.P(employeeId));
                 dayParameter = Db.Add(insertCommand, Db.P(1));
                 shiftParameter = Db.Add(insertCommand, Db.P(1));
                 foreach (KeyValuePair<int, int> pair in dayShifts)
@@ -263,11 +263,11 @@ namespace HR.DAL
                 "INSERT INTO ScheduleChangeRequests (YearVal, MonthVal, Status, Reason, RequestedBy, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, Now())", connection))
             {
-                command.Parameters.Add(Db.P(year));
-                command.Parameters.Add(Db.P(month));
-                command.Parameters.Add(Db.P("Pending"));
-                command.Parameters.Add(Db.P(reason ?? string.Empty));
-                command.Parameters.Add(Db.PNullableId(userId));
+                Db.Add(command, Db.P(year));
+                Db.Add(command, Db.P(month));
+                Db.Add(command, Db.P("Pending"));
+                Db.Add(command, Db.P(reason ?? string.Empty));
+                Db.Add(command, Db.PNullableId(userId));
                 command.ExecuteNonQuery();
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection))
                 {

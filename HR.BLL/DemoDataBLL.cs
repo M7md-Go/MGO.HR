@@ -894,7 +894,7 @@ namespace HR.BLL
             {
                 if (parameters != null && parameters.Length > 0)
                 {
-                    command.Parameters.AddRange(parameters);
+                    Db.BindParameters(command, parameters);
                 }
                 return command.ExecuteNonQuery();
             }
@@ -907,11 +907,11 @@ namespace HR.BLL
             {
                 if (parameters != null && parameters.Length > 0)
                 {
-                    command.Parameters.AddRange(parameters);
+                    Db.BindParameters(command, parameters);
                 }
                 command.ExecuteNonQuery();
                 command.Parameters.Clear();
-                command.CommandText = "SELECT @@IDENTITY";
+                Db.SetCommandText(command, "SELECT @@IDENTITY");
                 object id = command.ExecuteScalar();
                 return id == null || id is DBNull ? 0 : Convert.ToInt32(id);
             }

@@ -18,6 +18,33 @@ namespace HR.DAL
     public static class Db
     {
         private static string _connectionString;
+        private static bool _postgreSqlActive;
+        private static IDatabaseProvider _postgreSqlProvider;
+
+        /// <summary>
+        /// Activates the database engine for the static facade from a saved
+        /// configuration (null or Access keeps the legacy Jet path untouched).
+        /// Called once at composition root after the first-run setup gate; on
+        /// PostgreSQL every statement passes through PostgreSqlSqlTranslator
+        /// and parameters are re-hosted on engine-native parameters.
+        /// </summary>
+        public static void Activate(DatabaseConfiguration configuration)
+        {
+            if (configuration == null || configuration.Engine == DatabaseEngine.Access)
+            {
+                _postgreSqlActive = false;
+                _postgreSqlProvider = null;
+                return;
+            }
+            _postgreSqlProvider = DatabaseProviderFactory.Create(configuration);
+            _postgreSqlActive = true;
+        }
+
+        /// <summary>True when the static facade is routed to PostgreSQL.</summary>
+        public static bool IsPostgreSqlActive
+        {
+            get { return _postgreSqlActive; }
+        }
 
         /// <summary>Jet 4.0 connection string built from AppContext.DatabasePath.</summary>
         public static string ConnectionString
@@ -53,12 +80,28 @@ namespace HR.DAL
             return builder.ConnectionString;
         }
 
-        /// <summary>Creates a new open connection (caller is responsible for disposing).</summary>
+        /// <summary>Creates a new open connection on the active engine (caller disposes).</summary>
         public static DbConnection CreateConnection()
         {
+            if (_postgreSqlActive)
+            {
+                return _postgreSqlProvider.CreateOpenConnection();
+            }
             OleDbConnection connection = new OleDbConnection(ConnectionString);
             connection.Open();
             return connection;
+        }
+
+        /// <summary>
+        /// Sets command text with engine translation applied — the single
+        /// entry point for statements assigned after command creation
+        /// (re-pointed commands, loop branches, identity selects).
+        /// </summary>
+        public static void SetCommandText(DbCommand command, string sql)
+        {
+            command.CommandText = _postgreSqlActive
+                ? PostgreSqlSqlTranslator.ToPostgreSql(sql)
+                : sql;
         }
 
         /// <summary>
@@ -68,25 +111,25 @@ namespace HR.DAL
         public static DbCommand CreateCommand(string sql, DbConnection connection)
         {
             DbCommand command = connection.CreateCommand();
-            command.CommandText = sql;
+            command.CommandText = _postgreSqlActive
+                ? PostgreSqlSqlTranslator.ToPostgreSql(sql)
+                : sql;
             return command;
         }
 
         /// <summary>
-        /// Creates a provider command bound to an open transaction. The Jet
-        /// provider only accepts transactions created by one of its own
-        /// connections, so a foreign DbTransaction is rejected explicitly.
+        /// Creates a provider command bound to an open transaction from the
+        /// same connection (both engines reject foreign transactions).
         /// </summary>
         public static DbCommand CreateCommand(string sql, DbConnection connection, DbTransaction transaction)
         {
-            OleDbTransaction jetTransaction = transaction as OleDbTransaction;
-            if (jetTransaction == null)
+            if (transaction == null || !ReferenceEquals(transaction.Connection, connection))
             {
                 throw new InvalidOperationException(
-                    "The Access engine requires a transaction created by its own connection (OleDbTransaction).");
+                    "\u064a\u062c\u0628 \u0623\u0646 \u062a\u0643\u0648\u0646 \u0627\u0644\u0645\u0639\u0627\u0645\u0644\u0629 \u0645\u0646\u0634\u0623\u0629 \u0645\u0646 \u0646\u0641\u0633 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u0644\u0645\u0639\u0637\u0649.");
             }
             DbCommand command = CreateCommand(sql, connection);
-            command.Transaction = jetTransaction;
+            command.Transaction = transaction;
             return command;
         }
 
@@ -294,7 +337,7 @@ namespace HR.DAL
             {
                 if (parameters != null)
                 {
-                    command.Parameters.AddRange(parameters);
+                    BindParameters(command, parameters);
                 }
                 return command.ExecuteScalar();
             }
@@ -308,7 +351,7 @@ namespace HR.DAL
             {
                 if (parameters != null)
                 {
-                    command.Parameters.AddRange(parameters);
+                    BindParameters(command, parameters);
                 }
                 return command.ExecuteNonQuery();
             }
@@ -401,11 +444,17 @@ namespace HR.DAL
         /// </summary>
         public static DbParameter Add(DbCommand command, DbParameter parameter)
         {
-            command.Parameters.Add(parameter);
-            return parameter;
+            DbParameter added = Rehost(command, parameter, command.Parameters.Count);
+            command.Parameters.Add(added);
+            return added;
         }
 
-        private static void AddParameters(DbCommand command, DbParameter[] parameters)
+        /// <summary>
+        /// Binds a base-typed parameter array in order — the engine-native
+        /// binding used by the executors and by callers that hold a command
+        /// across several statements (demo-data seeding).
+        /// </summary>
+        public static void BindParameters(DbCommand command, DbParameter[] parameters)
         {
             if (parameters == null)
             {
@@ -413,8 +462,31 @@ namespace HR.DAL
             }
             foreach (DbParameter parameter in parameters)
             {
-                command.Parameters.Add(parameter);
+                command.Parameters.Add(Rehost(command, parameter, command.Parameters.Count));
             }
+        }
+
+        /// <summary>
+        /// On PostgreSQL, values are re-hosted on engine-native parameters
+        /// named @pN in add order (matching the translated placeholders); the
+        /// returned parameter is the one actually attached, so later Value
+        /// mutations still reach the command. Access adds the parameter as-is.
+        /// </summary>
+        private static DbParameter Rehost(DbCommand command, DbParameter source, int index)
+        {
+            if (!_postgreSqlActive)
+            {
+                return source;
+            }
+            DbParameter converted = command.CreateParameter();
+            converted.ParameterName = "@p" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            converted.Value = source.Value == null ? DBNull.Value : source.Value;
+            return converted;
+        }
+
+        private static void AddParameters(DbCommand command, DbParameter[] parameters)
+        {
+            BindParameters(command, parameters);
         }
     }
 }

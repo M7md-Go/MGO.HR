@@ -78,15 +78,15 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(mission.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.PDateRequired(mission.StartDate));
-                    command.Parameters.Add(Db.P(mission.StartTime ?? string.Empty));
-                    command.Parameters.Add(Db.PDateRequired(mission.EndDate));
-                    command.Parameters.Add(Db.P(mission.EndTime ?? string.Empty));
-                    command.Parameters.Add(Db.P(mission.Location ?? string.Empty));
-                    command.Parameters.Add(Db.P(mission.Purpose ?? string.Empty));
-                    command.Parameters.Add(Db.PBool(mission.IsExemptAtt));
-                    command.Parameters.Add(Db.PNullableId(createdBy));
+                    Db.Add(command, Db.P(mission.EmployeeId ?? 0));
+                    Db.Add(command, Db.PDateRequired(mission.StartDate));
+                    Db.Add(command, Db.P(mission.StartTime ?? string.Empty));
+                    Db.Add(command, Db.PDateRequired(mission.EndDate));
+                    Db.Add(command, Db.P(mission.EndTime ?? string.Empty));
+                    Db.Add(command, Db.P(mission.Location ?? string.Empty));
+                    Db.Add(command, Db.P(mission.Purpose ?? string.Empty));
+                    Db.Add(command, Db.PBool(mission.IsExemptAtt));
+                    Db.Add(command, Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

@@ -46,11 +46,11 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(type.LeaveTypeCode));
-                    command.Parameters.Add(Db.P(type.TypeName));
-                    command.Parameters.Add(Db.P(type.AnnualDays));
-                    command.Parameters.Add(Db.PBool(type.IsPaid));
-                    command.Parameters.Add(Db.PBool(type.RequiresDoc));
+                    Db.Add(command, Db.P(type.LeaveTypeCode));
+                    Db.Add(command, Db.P(type.TypeName));
+                    Db.Add(command, Db.P(type.AnnualDays));
+                    Db.Add(command, Db.PBool(type.IsPaid));
+                    Db.Add(command, Db.PBool(type.RequiresDoc));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

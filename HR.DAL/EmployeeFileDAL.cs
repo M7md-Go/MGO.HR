@@ -24,11 +24,11 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(file.EmployeeId));
-                    command.Parameters.Add(Db.P(file.FilePath ?? string.Empty));
-                    command.Parameters.Add(Db.P(file.Category ?? string.Empty));
-                    command.Parameters.Add(Db.P(file.Notes ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(createdBy));
+                    Db.Add(command, Db.P(file.EmployeeId));
+                    Db.Add(command, Db.P(file.FilePath ?? string.Empty));
+                    Db.Add(command, Db.P(file.Category ?? string.Empty));
+                    Db.Add(command, Db.P(file.Notes ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

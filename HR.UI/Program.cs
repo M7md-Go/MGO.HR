@@ -41,6 +41,7 @@ namespace HR.UI
                     }
                 }
                 HR.Entities.DatabaseSetupModel savedSetup = DatabaseSetupBLL.LoadSavedConfiguration();
+                DatabaseSetupBLL.ActivateSavedEngine();
                 if (savedSetup != null && savedSetup.EngineCode != 0)
                 {
                     DatabaseSetupBLL.SetupResult bootstrap = DatabaseSetupBLL.BootstrapSavedPostgreSql();
@@ -52,10 +53,11 @@ namespace HR.UI
                             + bootstrap.Message);
                         return;
                     }
-                    Theme.ShowInfo("تم إعداد PostgreSQL وتهيئته بنجاح.\n\nملاحظة: تشغيل شاشات النظام على PostgreSQL يتطلب ترجمة أوامر SQL الخاصة بـ Access في المستودعات — يعمل محرّك Access حاليًا بشكل كامل.");
-                    return;
                 }
-                BootstrapBLL.EnsureDatabase();
+                else
+                {
+                    BootstrapBLL.EnsureDatabase();
+                }
                 UserBLL.InitializeFirstAdmin();
                 SettingsBLL.Refresh();
             }

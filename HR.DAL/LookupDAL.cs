@@ -388,15 +388,15 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(code));
-                    command.Parameters.Add(Db.P(name));
+                    Db.Add(command, Db.P(code));
+                    Db.Add(command, Db.P(name));
                     if (hasParent)
                     {
-                        command.Parameters.Add(Db.PNullableId(parentId));
+                        Db.Add(command, Db.PNullableId(parentId));
                     }
                     if (hasActive)
                     {
-                        command.Parameters.Add(Db.PBool(isActive));
+                        Db.Add(command, Db.PBool(isActive));
                     }
                     command.ExecuteNonQuery();
                 }

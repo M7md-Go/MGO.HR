@@ -62,11 +62,11 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.PDateRequired(holiday.HolidayDate));
-                    command.Parameters.Add(Db.P(holiday.HolidayName));
-                    command.Parameters.Add(Db.PBool(holiday.IsRecurring));
-                    command.Parameters.Add(Db.PNullableId(holiday.ShiftId));
-                    command.Parameters.Add(Db.PNullableId(holiday.AppliesTo));
+                    Db.Add(command, Db.PDateRequired(holiday.HolidayDate));
+                    Db.Add(command, Db.P(holiday.HolidayName));
+                    Db.Add(command, Db.PBool(holiday.IsRecurring));
+                    Db.Add(command, Db.PNullableId(holiday.ShiftId));
+                    Db.Add(command, Db.PNullableId(holiday.AppliesTo));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

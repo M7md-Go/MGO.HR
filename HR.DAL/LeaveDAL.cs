@@ -121,13 +121,13 @@ namespace HR.DAL
                     "VALUES (?, ?, ?, ?, ?, ?, 'Pending', Now(), ?)",
                     connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(request.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.P(request.LeaveTypeId ?? 0));
-                    command.Parameters.Add(Db.PDateRequired(request.StartDate));
-                    command.Parameters.Add(Db.PDateRequired(request.EndDate));
-                    command.Parameters.Add(Db.P(request.DaysCount ?? 0));
-                    command.Parameters.Add(Db.P(request.Reason ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(request.CreatedBy));
+                    Db.Add(command, Db.P(request.EmployeeId ?? 0));
+                    Db.Add(command, Db.P(request.LeaveTypeId ?? 0));
+                    Db.Add(command, Db.PDateRequired(request.StartDate));
+                    Db.Add(command, Db.PDateRequired(request.EndDate));
+                    Db.Add(command, Db.P(request.DaysCount ?? 0));
+                    Db.Add(command, Db.P(request.Reason ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(request.CreatedBy));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

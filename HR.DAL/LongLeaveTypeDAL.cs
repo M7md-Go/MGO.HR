@@ -45,12 +45,12 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(type.TypeCode));
-                    command.Parameters.Add(Db.P(type.TypeName));
-                    command.Parameters.Add(Db.PBool(type.IsLimited));
-                    command.Parameters.Add(Db.P(type.MaxMonths));
-                    command.Parameters.Add(Db.PBool(type.IsActive));
-                    command.Parameters.Add(Db.P(type.Notes));
+                    Db.Add(command, Db.P(type.TypeCode));
+                    Db.Add(command, Db.P(type.TypeName));
+                    Db.Add(command, Db.PBool(type.IsLimited));
+                    Db.Add(command, Db.P(type.MaxMonths));
+                    Db.Add(command, Db.PBool(type.IsActive));
+                    Db.Add(command, Db.P(type.Notes));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

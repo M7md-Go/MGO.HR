@@ -55,18 +55,18 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(user.Username));
-                    command.Parameters.Add(Db.P(user.PwdHash));
-                    command.Parameters.Add(Db.P(user.Salt));
-                    command.Parameters.Add(Db.P(user.FullName));
-                    command.Parameters.Add(Db.PNullableId(user.RoleId));
-                    command.Parameters.Add(Db.PNullableId(user.DeptId));
-                    command.Parameters.Add(Db.PBool(user.IsDisabled));
-                    command.Parameters.Add(Db.PBool(user.IsLocked));
-                    command.Parameters.Add(Db.P(0));
-                    command.Parameters.Add(Db.PDateRequired(DateTime.Now));
-                    command.Parameters.Add(Db.PNullableId(user.CreatedBy));
-                    command.Parameters.Add(Db.PBool(user.MustChangePassword));
+                    Db.Add(command, Db.P(user.Username));
+                    Db.Add(command, Db.P(user.PwdHash));
+                    Db.Add(command, Db.P(user.Salt));
+                    Db.Add(command, Db.P(user.FullName));
+                    Db.Add(command, Db.PNullableId(user.RoleId));
+                    Db.Add(command, Db.PNullableId(user.DeptId));
+                    Db.Add(command, Db.PBool(user.IsDisabled));
+                    Db.Add(command, Db.PBool(user.IsLocked));
+                    Db.Add(command, Db.P(0));
+                    Db.Add(command, Db.PDateRequired(DateTime.Now));
+                    Db.Add(command, Db.PNullableId(user.CreatedBy));
+                    Db.Add(command, Db.PBool(user.MustChangePassword));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
@@ -182,8 +182,8 @@ namespace HR.DAL
                 using (DbCommand command = connection.CreateCommand())
                 {
                     command.Transaction = transaction;
-                    command.CommandText = "INSERT INTO Roles (RoleName, IsAdmin) VALUES (?, False)";
-                    command.Parameters.Add(Db.P(roleName));
+                    Db.SetCommandText(command, "INSERT INTO Roles (RoleName, IsAdmin) VALUES (?, False)");
+                    Db.Add(command, Db.P(roleName));
                     command.ExecuteNonQuery();
                     return Convert.ToInt32(Db.ExecuteScalarOn(connection, transaction, "SELECT @@IDENTITY"));
                 }

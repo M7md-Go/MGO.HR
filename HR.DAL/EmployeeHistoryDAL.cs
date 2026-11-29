@@ -14,13 +14,13 @@ namespace HR.DAL
                          "VALUES (?, ?, ?, ?, ?, ?, ?)";
             using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
             {
-                command.Parameters.Add(Db.P(history.EmployeeId));
-                command.Parameters.Add(Db.PDateRequired(history.ChangeDate ?? DateTime.Now));
-                command.Parameters.Add(Db.P(history.ChangeType));
-                command.Parameters.Add(Db.P(history.FieldName));
-                command.Parameters.Add(Db.P(history.OldValue));
-                command.Parameters.Add(Db.P(history.NewValue));
-                command.Parameters.Add(Db.PNullableId(history.ChangedBy));
+                Db.Add(command, Db.P(history.EmployeeId));
+                Db.Add(command, Db.PDateRequired(history.ChangeDate ?? DateTime.Now));
+                Db.Add(command, Db.P(history.ChangeType));
+                Db.Add(command, Db.P(history.FieldName));
+                Db.Add(command, Db.P(history.OldValue));
+                Db.Add(command, Db.P(history.NewValue));
+                Db.Add(command, Db.PNullableId(history.ChangedBy));
                 command.ExecuteNonQuery();
             }
         }

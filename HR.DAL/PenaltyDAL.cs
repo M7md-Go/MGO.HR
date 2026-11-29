@@ -89,13 +89,13 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(penalty.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.PDate(penalty.AttDate));
-                    command.Parameters.Add(Db.PDateRequired(penalty.PenaltyDate));
-                    command.Parameters.Add(Db.P(penalty.TypeCode ?? string.Empty));
-                    command.Parameters.Add(Db.PCurrency(penalty.Amount));
-                    command.Parameters.Add(Db.P(penalty.Reason ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(issuedBy));
+                    Db.Add(command, Db.P(penalty.EmployeeId ?? 0));
+                    Db.Add(command, Db.PDate(penalty.AttDate));
+                    Db.Add(command, Db.PDateRequired(penalty.PenaltyDate));
+                    Db.Add(command, Db.P(penalty.TypeCode ?? string.Empty));
+                    Db.Add(command, Db.PCurrency(penalty.Amount));
+                    Db.Add(command, Db.P(penalty.Reason ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(issuedBy));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

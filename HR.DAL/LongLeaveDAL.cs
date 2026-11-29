@@ -127,13 +127,13 @@ namespace HR.DAL
             {
                 using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(leave.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.P(leave.TypeId ?? 0));
-                    command.Parameters.Add(Db.PDateRequired(leave.FromDate));
-                    command.Parameters.Add(Db.PDate(leave.ToDate));
-                    command.Parameters.Add(Db.P(leave.Reason ?? string.Empty));
-                    command.Parameters.Add(Db.P(leave.Notes ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(createdBy));
+                    Db.Add(command, Db.P(leave.EmployeeId ?? 0));
+                    Db.Add(command, Db.P(leave.TypeId ?? 0));
+                    Db.Add(command, Db.PDateRequired(leave.FromDate));
+                    Db.Add(command, Db.PDate(leave.ToDate));
+                    Db.Add(command, Db.P(leave.Reason ?? string.Empty));
+                    Db.Add(command, Db.P(leave.Notes ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
                 using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))

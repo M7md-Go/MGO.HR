@@ -203,25 +203,22 @@ namespace HR.DAL
             using (DbCommand upsertCommand = connection.CreateCommand())
             {
                 clearCommand.Transaction = transaction;
-                clearCommand.CommandText =
-                    "DELETE FROM AttendanceExceptions WHERE EmployeeId = ? AND AttDate = ? AND CreatedBy IS NULL";
-                clearCommand.Parameters.Add(Db.P(1));
-                clearCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
+                Db.SetCommandText(clearCommand, "DELETE FROM AttendanceExceptions WHERE EmployeeId = ? AND AttDate = ? AND CreatedBy IS NULL");
+                Db.Add(clearCommand, Db.P(1));
+                Db.Add(clearCommand, Db.PDate(DateTime.MinValue));
 
                 insertExceptionCommand.Transaction = transaction;
-                insertExceptionCommand.CommandText =
-                    "INSERT INTO AttendanceExceptions (EmployeeId, AttDate, ExcType, ExcValue, Status, CreatedAt) " +
-                    "VALUES (?, ?, ?, ?, 'Open', Now())";
-                insertExceptionCommand.Parameters.Add(Db.P(1));
+                Db.SetCommandText(insertExceptionCommand, "INSERT INTO AttendanceExceptions (EmployeeId, AttDate, ExcType, ExcValue, Status, CreatedAt) " +
+                    "VALUES (?, ?, ?, ?, 'Open', Now())");
+                Db.Add(insertExceptionCommand, Db.P(1));
                 DbParameter  excDateParameter = Db.Add(insertExceptionCommand, Db.PDate(DateTime.MinValue));
                 DbParameter  excTypeParameter = Db.Add(insertExceptionCommand, Db.P(string.Empty));
                 DbParameter  excValueParameter = Db.Add(insertExceptionCommand, Db.P(1));
 
                 findCommand.Transaction = transaction;
-                findCommand.CommandText =
-                    "SELECT AttendanceId FROM Attendance WHERE EmployeeId = ? AND AttDate = ?";
-                findCommand.Parameters.Add(Db.P(1));
-                findCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
+                Db.SetCommandText(findCommand, "SELECT AttendanceId FROM Attendance WHERE EmployeeId = ? AND AttDate = ?");
+                Db.Add(findCommand, Db.P(1));
+                Db.Add(findCommand, Db.PDate(DateTime.MinValue));
 
                 upsertCommand.Transaction = transaction;
 
@@ -256,22 +253,20 @@ namespace HR.DAL
                     object found = findCommand.ExecuteScalar();
                     if (found == null || found == DBNull.Value)
                     {
-                        upsertCommand.CommandText =
-                            "INSERT INTO Attendance (ShiftId, StartTime, EndTime, Status, IsManuallyChg, MinutesWorked, OvertimeMin, LateMinutes, EarlyLeaveMinutes, ApprovedBy, ApprovedAt, EmployeeId, AttDate) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        Db.SetCommandText(upsertCommand, "INSERT INTO Attendance (ShiftId, StartTime, EndTime, Status, IsManuallyChg, MinutesWorked, OvertimeMin, LateMinutes, EarlyLeaveMinutes, ApprovedBy, ApprovedAt, EmployeeId, AttDate) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                         PrepareAttendanceParameters(upsertCommand, row);
-                        upsertCommand.Parameters.Add(Db.PNullableId(row.EmployeeId));
-                        upsertCommand.Parameters.Add(Db.PDate(row.AttDate));
+                        Db.Add(upsertCommand, Db.PNullableId(row.EmployeeId));
+                        Db.Add(upsertCommand, Db.PDate(row.AttDate));
                         upsertCommand.ExecuteNonQuery();
                     }
                     else
                     {
-                        upsertCommand.CommandText =
-                            "UPDATE Attendance SET ShiftId = ?, StartTime = ?, EndTime = ?, Status = ?, " +
+                        Db.SetCommandText(upsertCommand, "UPDATE Attendance SET ShiftId = ?, StartTime = ?, EndTime = ?, Status = ?, " +
                             "IsManuallyChg = ?, MinutesWorked = ?, OvertimeMin = ?, LateMinutes = ?, EarlyLeaveMinutes = ?, " +
-                            "ApprovedBy = ?, ApprovedAt = ? WHERE AttendanceId = ?";
+                            "ApprovedBy = ?, ApprovedAt = ? WHERE AttendanceId = ?");
                         PrepareAttendanceParameters(upsertCommand, row);
-                        upsertCommand.Parameters.Add(Db.P(Convert.ToInt32(found)));
+                        Db.Add(upsertCommand, Db.P(Convert.ToInt32(found)));
                         upsertCommand.ExecuteNonQuery();
                     }
                 }
@@ -308,17 +303,17 @@ namespace HR.DAL
         private static void PrepareAttendanceParameters(DbCommand command, Attendance row)
         {
             command.Parameters.Clear();
-            command.Parameters.Add(Db.PNullableId(row.ShiftId));
-            command.Parameters.Add(Db.PDate(row.StartTime));
-            command.Parameters.Add(Db.PDate(row.EndTime));
-            command.Parameters.Add(Db.P(row.Status));
-            command.Parameters.Add(Db.PBool(false));
-            command.Parameters.Add(Db.P(row.MinutesWorked ?? 0));
-            command.Parameters.Add(Db.P(row.OvertimeMin ?? 0));
-            command.Parameters.Add(Db.P(row.LateMinutes ?? 0));
-            command.Parameters.Add(Db.P(row.EarlyLeaveMinutes ?? 0));
-            command.Parameters.Add(Db.PNullableId(row.ApprovedBy));
-            command.Parameters.Add(Db.PDate(row.ApprovedAt));
+            Db.Add(command, Db.PNullableId(row.ShiftId));
+            Db.Add(command, Db.PDate(row.StartTime));
+            Db.Add(command, Db.PDate(row.EndTime));
+            Db.Add(command, Db.P(row.Status));
+            Db.Add(command, Db.PBool(false));
+            Db.Add(command, Db.P(row.MinutesWorked ?? 0));
+            Db.Add(command, Db.P(row.OvertimeMin ?? 0));
+            Db.Add(command, Db.P(row.LateMinutes ?? 0));
+            Db.Add(command, Db.P(row.EarlyLeaveMinutes ?? 0));
+            Db.Add(command, Db.PNullableId(row.ApprovedBy));
+            Db.Add(command, Db.PDate(row.ApprovedAt));
         }
     }
 }

@@ -137,6 +137,16 @@ namespace HR.BLL
         /// stored DPAPI cipher is reused as-is, because a model round-trip
         /// loses the password (LoadSavedConfiguration never exposes it).
         /// </summary>
+        /// <summary>
+        /// Routes the static Db facade to the saved engine (Access keeps the
+        /// legacy path; PostgreSQL activates runtime SQL translation). Called
+        /// once from the composition root after the first-run setup gate.
+        /// </summary>
+        public static void ActivateSavedEngine()
+        {
+            Db.Activate(DatabaseConfigurationStore.Load());
+        }
+
         public static SetupResult BootstrapSavedPostgreSql()
         {
             try

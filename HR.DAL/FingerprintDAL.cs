@@ -34,10 +34,9 @@ namespace HR.DAL
             using (DbConnection connection = Db.CreateConnection())
             using (DbCommand command = connection.CreateCommand())
             {
-                command.CommandText =
-                    "SELECT EmployeeId, EmpDevCode, LogTime, InOutFlag FROM FingerprintLogs WHERE LogTime >= ? AND LogTime <= ?";
-                command.Parameters.Add(Db.PDate(fromTime));
-                command.Parameters.Add(Db.PDate(toTime));
+                Db.SetCommandText(command, "SELECT EmployeeId, EmpDevCode, LogTime, InOutFlag FROM FingerprintLogs WHERE LogTime >= ? AND LogTime <= ?");
+                Db.Add(command, Db.PDate(fromTime));
+                Db.Add(command, Db.PDate(toTime));
                 using (DbDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
@@ -88,9 +87,8 @@ namespace HR.DAL
                     using (DbCommand command = connection.CreateCommand())
                     {
                         command.Transaction = transaction;
-                        command.CommandText =
-                            "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, Now())";
+                        Db.SetCommandText(command, "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, Now())");
                         DbParameter deviceParameter = Db.Add(command, Db.P(fallbackDeviceId ?? 0));
                         DbParameter employeeParameter = Db.Add(command, Db.PNullableId(null));
                         DbParameter enrollParameter = Db.Add(command, Db.P("x"));
