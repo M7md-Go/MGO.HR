@@ -188,7 +188,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | M3 | PostgreSqlDatabaseProvider + PostgreSQL_Schema + Migration Manager + بذور PG | CI build + اختبارات منطق Dialect/Migration + فحص بنية فعلي على جهاز |
 | M4 (منفَّذة) | frmDatabaseSetup + frmDatabaseSettings + بوابة أول التشغيل + DatabaseSetupBLL + DatabaseSetupPanel + اختبارات DB21–DB25 | CI build + 55/55 + مراجعة يدوية WinForms على جهاز |
 | **M5 (منفَّذة)** | النسخ الاحتياطي لـ PG: PostgreSqlBackupRunner (pg_dump مع تحقق pg_restore --list، PGPASSWORD في بيئة العملية فقط، موقع الأداة قابل للضبط) + توجيه BackupBLL بالمحرك + PreRestore قبل pg_restore --clean --if-exists + أداة نقل البيانات (AccessTransferSource + DataTransferBLL + FrmDataTransfer): PreTransfer إلزامية، رفض الجداول غير الفارغة، معاملات لكل جدول مع تحقق الأعداد ومزامنة setval للهوية + إصلاح انحدار M8: [Ident] → "ident" lowercase لمطابقة المخطط المولّد غير المقتبس | CI build + 70/70 (DB36–DB40) — Run 46294850068 + جولة نسخ/استعادة/نقل فعلية ضد سيرفر حقيي (M7) |
-| M6 | Inno Setup + الأدلة الثلاثة + توسيع RealMachineVerification.ps1 (فحوص PG) | الحزمة + التوثيق |
+| **M6 (منفَّذة)** | حزمة التوزيع: خطوة CI «Bundle Npgsql 4.1.14 + 6 اعتماديات» إلى جذر الإخراج بجانب ModernTime.exe (تحميل انعكاسي من مجلد البرنامج) + نسخ PostgreSQL_Schema.sql إلى الحزمة (كان غائبًا — تهيئة PG كانت ستفشل بعد التوزيع) + Installer/ModernTimeSetup.iss (فحص .NET 4.8 ≥ 528040 برسالة عربية، مهمة اختيارية لفتح صفحة تنزيل PG بموافقة فقط، بلا تثبيت PG/خدمات، إلغاء يبقي البيانات) تُجمّع في CI عبر ISCC وتُرفق مع Release + الأدلة الثلاثة (تثبيت السيرفر / الشبكة / أجهزة العملاء) + RealMachineVerification.ps1 قسم [2b] PG (أدوات pg بنفس ترتيب البحث، pg_restore --list، TCP اختياري، قائمة تحقق) | CI build مع تجميع ISCC فعلي على windows-latest + جولة تثبيت/تشغيل من الحزمة على جهاز فعلي (M7) |
 | M7 | الاختبارات الثلاثة عشر (§6) على جهاز فعلي + مقارنة نتائج المحركين | تقرير نتائج فعلي |
 | **M8 (منفَّذة)** | ترجمة لهجة SQL تلقائيًا عند التشغيل: PostgreSqlSqlTranslator (? → @pN، [x] → "x"، Now() → now()، @@IDENTITY → LASTVAL()، TOP → LIMIT، True/False → TRUE/FALSE) + Db.Activate لتوجيه الواجهة + 213 موقع Parameters.Add و13 إسناد CommandText عبر بوابات المحرك + إتاحة الشاشات على PostgreSQL | CI build + 65/65 (DB29–DB35) — Run 46292735981 + اختبار فعلي ضد سيرفر حقيي (M7) |
 
@@ -203,7 +203,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | الشرط | أين يتحقق |
 |---|---|
 | Access يعمل بلا PG | M2 — الحزمة لا تشترط PG |
-| PG محلي/شبكة + عميل بلا Server/pgAdmin | M3/M4/M6 |
+| PG محلي/شبكة + عميل بلا Server/pgAdmin | M3/M4 + M6 (منفَّذة: Npgsql مضمّنة في الحزمة بجانب البرنامج) |
 | لا OleDb متسرب إلى BLL/UI | محقق باختبار DB26 الانعكاسي التلقائي في كل تشغيل CI (58/58 — Run 46290944628) |
 | لا SQL Access داخل PG Provider والعكس | Dialect + PostgreSqlSqlTranslator — الترجمة تُفشل صاريخًا عند أي بند Access لا يُترجم، واختبارات DB29–DB35 تثبت كل قاعدة |
 | لا خسارة بيانات / الوظائف تعمل على المحركين | لا تغيير مخطط Access إطلاقًا؛ PG مخطط مستقل متولد عن المرجعي |

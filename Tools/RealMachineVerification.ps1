@@ -13,7 +13,15 @@ param(
     [string]$MdbPath = "",
     [string]$TestsExe = "",
     [switch]$SkipDb,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [string]$PgToolsFolder = "",
+    [string]$PgHost = "",
+    [int]$PgPort = 5432,
+    [string]$PgDatabase = "ModernTime",
+    [string]$PgUser = "",
+    [string]$PgDumpFile = "",
+    [switch]$RequirePg,
+    [switch]$SkipPg
 )
 
 $ErrorActionPreference = 'Stop'
@@ -148,6 +156,100 @@ if (-not $SkipDb) {
     }
 }
 
+# ---------------------------------------------------- [2b] PostgreSQL (additive)
+# Mirrors the search order of HR.BLL/PostgreSqlBackupRunner.LocateTool:
+# Backup.PgToolsFolder setting -> PATH -> Program Files\PostgreSQL\<version>\bin.
+if (-not $SkipPg) {
+    Write-Host ""
+    Write-Host "[2b] PostgreSQL tooling checks..." -ForegroundColor Cyan
+
+    function Find-PgTool([string]$toolName) {
+        if ($script:PgToolsFolder) {
+            $candidate = Join-Path $script:PgToolsFolder $toolName
+            if (Test-Path $candidate) { return $candidate }
+        }
+        foreach ($dir in ($env:PATH -split [IO.Path]::PathSeparator)) {
+            if (-not $dir) { continue }
+            $candidate = Join-Path $dir $toolName
+            if (Test-Path $candidate) { return $candidate }
+        }
+        $roots = @()
+        if (${env:ProgramFiles(x86)}) { $roots += ${env:ProgramFiles(x86)} }
+        if ($env:ProgramFiles) { $roots += $env:ProgramFiles }
+        $versionDirs = @()
+        foreach ($root in $roots) {
+            $pgRoot = Join-Path $root 'PostgreSQL'
+            if (Test-Path $pgRoot) {
+                $versionDirs += @(Get-ChildItem $pgRoot -Directory | ForEach-Object { $_.FullName })
+            }
+        }
+        foreach ($dir in ($versionDirs | Sort-Object { [version]($_ | Split-Path -Leaf) } -Descending -ErrorAction SilentlyContinue)) {
+            $candidate = Join-Path (Join-Path $dir 'bin') $toolName
+            if (Test-Path $candidate) { return $candidate }
+        }
+        return $null
+    }
+
+    $pgDump = Find-PgTool 'pg_dump.exe'
+    $pgRestore = Find-PgTool 'pg_restore.exe'
+    if ($pgDump -and $pgRestore) {
+        Write-Host ("    pg_dump   found: {0}" -f $pgDump)
+        Write-Host ("    pg_restore found: {0}" -f $pgRestore)
+    }
+    else {
+        $message = "pg_dump/pg_restore not found (set Backup.PgToolsFolder in the app, or pass -PgToolsFolder)"
+        if ($RequirePg) { Record-Failure "pg-tools" $message }
+        else { Write-Host ("    [WARN] {0}" -f $message) -ForegroundColor Yellow }
+    }
+
+    if ($PgDumpFile) {
+        if (-not (Test-Path $PgDumpFile)) {
+            Record-Failure "pg-archive" "dump file not found: $PgDumpFile"
+        }
+        elseif ($pgRestore) {
+            $listing = & $pgRestore --list $PgDumpFile 2>&1
+            if ($LASTEXITCODE -ne 0 -or -not $listing) {
+                Record-Failure "pg-archive" "pg_restore --list rejected: $PgDumpFile"
+            }
+            else {
+                Write-Host ("    dump archive verified: {0} ({1} catalog lines)" -f $PgDumpFile, @($listing).Count)
+            }
+        }
+    }
+
+    if ($PgHost -or $PgUser) {
+        $target = if ($PgHost) { $PgHost } else { 'localhost' }
+        $client = New-Object System.Net.Sockets.TcpClient
+        try {
+            $async = $client.BeginConnect($target, $PgPort, $null, $null)
+            if ($async.AsyncWaitHandle.WaitOne(5000) -and $client.Connected) {
+                Write-Host ("    TCP {0}:{1} reachable" -f $target, $PgPort)
+            }
+            else {
+                Record-Failure "pg-server" ("TCP {0}:{1} not reachable (server down / firewall / listen_addresses)" -f $target, $PgPort)
+            }
+        }
+        catch {
+            Record-Failure "pg-server" $_.Exception.Message
+        }
+        finally {
+            $client.Close()
+        }
+        if ($target -ne 'localhost') {
+            Write-Host "    Note: TCP reachability only - credentials/SSL are validated by the app's Test Connection (never stored here)." -ForegroundColor DarkGray
+        }
+    }
+    else {
+        Write-Host "    server connectivity check skipped (pass -PgHost/-PgUser to enable)" -ForegroundColor DarkGray
+    }
+
+    Write-Host "    Three-mode checklist (record results in Docs/TEST_REPORT.md):"
+    Write-Host "     - Access mode runs with PostgreSQL NOT installed (acceptance 1)"
+    Write-Host "     - PG local: install per Docs/INSTALL_POSTGRESQL_SERVER.md, then first-run setup"
+    Write-Host "     - PG network: client WITHOUT server/pgAdmin per Docs/SETUP_POSTGRESQL_NETWORK.md"
+    Write-Host "     - Full scenario list (13 cases): Docs/TEST_SCENARIOS.md"
+}
+
 # ----------------------------------------------- [3] manual checklists (printed)
 Write-Host ""
 Write-Host "[3] Manual checklists (record results in Docs/TEST_REPORT.md):" -ForegroundColor Cyan
@@ -158,6 +260,11 @@ Write-Host "   - Unknown fingerprint (not an employee) lands as unknown, app doe
 Write-Host "  Backup/Restore (rule 9):"
 Write-Host "   - Backup while app holds the MDB open -> verify-after-copy marks status"
 Write-Host "   - Restore from a corrupted file -> rejected with a clear Arabic message"
+Write-Host "  PostgreSQL backup/transfer (multi-database M5/M6):"
+Write-Host "   - Backup on PG -> .dump file created, pg_restore --list verification passes"
+Write-Host "   - Restore on PG -> automatic PreRestore safety dump first, then restore"
+Write-Host "   - Access -> PostgreSQL transfer -> pre-transfer MDB backup, FK-safe order,"
+Write-Host "     identity sequences re-synced, report lists any tables missing in source"
 Write-Host "  WinForms scale (1000 employees, DemoDataBLL on a FRESH database only):"
 Write-Host "   - FrmMonthlySchedule BindGrid, FrmReports largest report, FrmAttendanceLog list"
 Write-Host "   - If any screen exceeds ~2s, that is the VirtualMode trigger documented in"

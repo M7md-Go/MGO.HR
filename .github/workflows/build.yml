@@ -35,14 +35,66 @@ jobs:
           & "HR.Tests\bin\Release\HR.Tests.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Bundle Npgsql 4.1.x (runtime load, no compile-time reference)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @{
+            'Npgsql' = '4.1.14'
+            'System.Threading.Channels' = '4.7.1'
+            'System.Memory' = '4.5.5'
+            'System.Runtime.CompilerServices.Unsafe' = '4.7.1'
+            'System.Buffers' = '4.5.1'
+            'System.Numerics.Vectors' = '4.5.0'
+            'System.Text.Encoding.CodePages' = '4.7.1'
+          }
+          foreach ($entry in $packages.GetEnumerator()) {
+            nuget install $entry.Key -Version $entry.Value -NonInteractive -ExcludeVersion -OutputDirectory packages
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          New-Item -ItemType Directory -Force -Path output | Out-Null
+          Get-ChildItem packages -Directory | ForEach-Object {
+            $dll = $null
+            foreach ($tfm in @('net461','net46','net451','netstandard2.0')) {
+              $candidate = Join-Path $_.FullName ("lib\$tfm\" + $_.Name + '.dll')
+              if (Test-Path $candidate) { $dll = $candidate; break }
+            }
+            if ($dll) {
+              Copy-Item $dll output\ -Force
+              Write-Host ("bundled {0} from {1}" -f $_.Name, $dll)
+            }
+            else {
+              Write-Host ("WARNING: no net461/net46/net451/netstandard2.0 assembly for {0}" -f $_.Name)
+            }
+          }
+          if (-not (Test-Path 'output\Npgsql.dll')) { Write-Host 'ERROR: Npgsql.dll missing from output'; exit 1 }
+
       - name: Collect output
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path output | Out-Null
           New-Item -ItemType Directory -Force -Path output\Database | Out-Null
           Copy-Item HR.UI\bin\Release\* output\ -Force
           Copy-Item Database\ModernTime_Schema.sql output\Database\ -Force
+          Copy-Item Database\PostgreSQL_Schema.sql output\Database\ -Force
           Compress-Archive -Path output\* -Force -DestinationPath ModernTime.zip
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup -y --no-progress
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { Write-Host 'ISCC not found - skipping installer compile (non-fatal)'; exit 0 }
+          & $iscc "Installer\ModernTimeSetup.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path 'dist\MGO.HR-Setup.exe') { Write-Host ("installer built: {0:N0} bytes" -f (Get-Item 'dist\MGO.HR-Setup.exe').Length) }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MGO.HR-Setup
+          path: dist/MGO.HR-Setup.exe
+          if-no-files-found: ignore
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -55,4 +107,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" ModernTime.zip --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
+        run: |
+          $assets = @('ModernTime.zip')
+          if (Test-Path 'dist\MGO.HR-Setup.exe') { $assets += 'dist\MGO.HR-Setup.exe' }
+          gh release create "$env:GITHUB_REF_NAME" @assets --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
