@@ -139,10 +139,19 @@ namespace HR.DAL
             return WithConnection(delegate(OleDbConnection connection)
             {
                 List<IndexInfo> indexes = new List<IndexInfo>();
+                // DBSCHEMA_INDEXES restriction order: CATALOG, SCHEMA, INDEX_NAME,
+                // TYPE, TABLE_NAME (the old 4-element array put the table name in
+                // the TYPE slot, leaving every table's indexes unfiltered).
                 DataTable schema = connection.GetOleDbSchemaTable(OleDbSchemaGuid.Indexes,
-                    new object[] { null, null, null, tableName });
+                    new object[] { null, null, null, null, tableName });
                 foreach (DataRow row in schema.Rows)
                 {
+                    object indexTable = row.Table.Columns.Contains("TABLE_NAME") ? row["TABLE_NAME"] : null;
+                    if (indexTable != null && !(indexTable is DBNull)
+                        && !string.Equals(Convert.ToString(indexTable), tableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
                     IndexInfo index = new IndexInfo();
                     index.IndexName = row.Table.Columns.Contains("INDEX_NAME") &&
                         !(row["INDEX_NAME"] is DBNull) ? row["INDEX_NAME"] as string : "";

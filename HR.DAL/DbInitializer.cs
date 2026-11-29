@@ -452,14 +452,29 @@ namespace HR.DAL
             {
                 return;
             }
+            // DBSCHEMA_INDEXES restriction order is TABLE_CATALOG, TABLE_SCHEMA,
+            // INDEX_NAME, TYPE, TABLE_NAME - the table name belongs in slot five.
+            // Passing it as INDEX_NAME searched for indexes *named* like the
+            // table, so every existing index looked missing and CREATE INDEX
+            // crashed with "already has an index named ..." on the next startup.
             DataTable indexes = connection.GetOleDbSchemaTable(OleDbSchemaGuid.Indexes,
-                new object[] { null, null, tableName, null, null });
+                new object[] { null, null, null, null, tableName });
             if (indexes != null)
             {
                 foreach (DataRow row in indexes.Rows)
                 {
                     object nameValue = row["INDEX_NAME"];
-                    if (nameValue != null && string.Equals(Convert.ToString(nameValue), indexName, StringComparison.OrdinalIgnoreCase))
+                    if (nameValue == null || nameValue is DBNull)
+                    {
+                        continue;
+                    }
+                    object tableValue = row["TABLE_NAME"];
+                    if (tableValue != null && !(tableValue is DBNull)
+                        && !string.Equals(Convert.ToString(tableValue), tableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                    if (string.Equals(Convert.ToString(nameValue), indexName, StringComparison.OrdinalIgnoreCase))
                     {
                         return;
                     }
