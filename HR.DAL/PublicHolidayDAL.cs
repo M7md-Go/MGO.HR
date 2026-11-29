@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -16,7 +15,7 @@ namespace HR.DAL
         {
             string sql = "SELECT HolidayId, HolidayDate, HolidayName, IsRecurring, ShiftId, AppliesTo " +
                 "FROM PublicHolidays WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (fromDate != null)
             {
                 sql += " AND (IsRecurring = False AND HolidayDate >= ?)";
@@ -44,9 +43,9 @@ namespace HR.DAL
         public static bool DateExists(DateTime date, int? excludeHolidayId)
         {
             string sql = "SELECT COUNT(*) FROM PublicHolidays WHERE IsRecurring = False AND HolidayDate = ?";
-            OleDbParameter[] parameters = excludeHolidayId == null
-                ? new OleDbParameter[] { Db.PDate(date.Date) }
-                : new OleDbParameter[] { Db.PDate(date.Date), Db.P(excludeHolidayId.Value) };
+            DbParameter[] parameters = excludeHolidayId == null
+                ? new DbParameter[] { Db.PDate(date.Date) }
+                : new DbParameter[] { Db.PDate(date.Date), Db.P(excludeHolidayId.Value) };
             if (excludeHolidayId != null)
             {
                 sql += " AND HolidayId <> ?";
@@ -58,9 +57,9 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO PublicHolidays (HolidayDate, HolidayName, IsRecurring, ShiftId, AppliesTo) " +
                 "VALUES (?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.PDateRequired(holiday.HolidayDate));
                     command.Parameters.Add(Db.P(holiday.HolidayName));
@@ -69,7 +68,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PNullableId(holiday.AppliesTo));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -90,7 +89,7 @@ namespace HR.DAL
             Db.ExecuteNonQuery("DELETE FROM PublicHolidays WHERE HolidayId = ?", Db.P(holidayId));
         }
 
-        private static PublicHoliday MapHoliday(OleDbDataReader r)
+        private static PublicHoliday MapHoliday(DbDataReader r)
         {
             PublicHoliday row = new PublicHoliday();
             row.HolidayId = r.GetInt32(0);

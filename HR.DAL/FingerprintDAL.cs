@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -31,14 +30,14 @@ namespace HR.DAL
         public static HashSet<string> LoadExistingKeys(DateTime fromTime, DateTime toTime)
         {
             HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbCommand command = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbCommand command = connection.CreateCommand())
             {
                 command.CommandText =
                     "SELECT EmployeeId, EmpDevCode, LogTime, InOutFlag FROM FingerprintLogs WHERE LogTime >= ? AND LogTime <= ?";
                 command.Parameters.Add(Db.PDate(fromTime));
                 command.Parameters.Add(Db.PDate(toTime));
-                using (OleDbDataReader reader = command.ExecuteReader())
+                using (DbDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
@@ -80,23 +79,23 @@ namespace HR.DAL
         private static int InsertLogsCore(List<FingerprintLog> logs, int? fallbackDeviceId)
         {
             int inserted = 0;
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbTransaction transaction = connection.BeginTransaction())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbTransaction transaction = connection.BeginTransaction())
             {
                 try
                 {
-                    using (OleDbCommand command = connection.CreateCommand())
+                    using (DbCommand command = connection.CreateCommand())
                     {
                         command.Transaction = transaction;
                         command.CommandText =
                             "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
                             "VALUES (?, ?, ?, ?, ?, ?, Now())";
-                        OleDbParameter deviceParameter = command.Parameters.Add(Db.P(fallbackDeviceId ?? 0));
-                        OleDbParameter employeeParameter = command.Parameters.Add(Db.PNullableId(null));
-                        OleDbParameter enrollParameter = command.Parameters.Add(Db.P("x"));
-                        OleDbParameter timeParameter = command.Parameters.Add(Db.PDate(DateTime.Now));
-                        OleDbParameter flagParameter = command.Parameters.Add(Db.P(0));
-                        OleDbParameter sourceParameter = command.Parameters.Add(Db.P("x"));
+                        DbParameter deviceParameter = command.Parameters.Add(Db.P(fallbackDeviceId ?? 0));
+                        DbParameter employeeParameter = command.Parameters.Add(Db.PNullableId(null));
+                        DbParameter enrollParameter = command.Parameters.Add(Db.P("x"));
+                        DbParameter timeParameter = command.Parameters.Add(Db.PDate(DateTime.Now));
+                        DbParameter flagParameter = command.Parameters.Add(Db.P(0));
+                        DbParameter sourceParameter = command.Parameters.Add(Db.P("x"));
                         foreach (FingerprintLog logEntry in logs)
                         {
                             if (logEntry.DeviceId != null)
@@ -125,7 +124,7 @@ namespace HR.DAL
                     transaction.Commit();
                     return inserted;
                 }
-                catch (OleDbException)
+                catch (DbException)
                 {
                     transaction.Rollback();
                 }
@@ -179,7 +178,7 @@ namespace HR.DAL
                 "FROM (FingerprintLogs l LEFT JOIN Employees e ON l.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN Devices d ON l.DeviceId = d.DeviceId " +
                 "WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (deviceId != null)
             {
                 sql.Append(" AND l.DeviceId = ?");
@@ -204,7 +203,7 @@ namespace HR.DAL
             return Db.ReadList(sql.ToString(), MapLogView, parameters.ToArray());
         }
 
-        private static FingerprintLogView MapLogView(OleDbDataReader reader)
+        private static FingerprintLogView MapLogView(DbDataReader reader)
         {
             FingerprintLogView view = new FingerprintLogView();
             view.LogId = reader.GetInt32(0);
@@ -228,7 +227,7 @@ namespace HR.DAL
                 "SELECT LogId, DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt " +
                 "FROM FingerprintLogs WHERE EmployeeId IS NOT NULL AND LogTime >= ? AND LogTime <= ? " +
                 "ORDER BY EmployeeId, LogTime",
-                delegate(OleDbDataReader r)
+                delegate(DbDataReader r)
                 {
                     FingerprintLog row = new FingerprintLog();
                     row.LogId = r.GetInt32(0);

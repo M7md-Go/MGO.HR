@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -20,9 +19,9 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO EmployeeFiles (EmployeeId, FilePath, Category, Notes, CreatedAt, CreatedBy) " +
                          "VALUES (?, ?, ?, ?, Now(), ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(file.EmployeeId));
                     command.Parameters.Add(Db.P(file.FilePath ?? string.Empty));
@@ -31,7 +30,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -48,7 +47,7 @@ namespace HR.DAL
             return Db.Count("SELECT COUNT(*) FROM EmployeeFiles WHERE EmployeeId = ?", Db.P(employeeId));
         }
 
-        private static EmployeeFile MapFile(OleDbDataReader reader)
+        private static EmployeeFile MapFile(DbDataReader reader)
         {
             EmployeeFile file = new EmployeeFile();
             file.FileId = reader.GetInt32(0);

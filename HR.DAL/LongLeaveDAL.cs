@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -39,7 +38,7 @@ namespace HR.DAL
             return rows.Count > 0 ? rows[0] : null;
         }
 
-        private static LongLeaveType MapType(OleDbDataReader r)
+        private static LongLeaveType MapType(DbDataReader r)
         {
             LongLeaveType row = new LongLeaveType();
             row.LongLeaveTypeId = r.GetInt32(0);
@@ -71,7 +70,7 @@ namespace HR.DAL
                 "v.FromDate, v.ToDate, v.Status, v.Reason, v.Notes, v.ApprovedBy " +
                 "FROM (LongLeaves v INNER JOIN Employees e ON v.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN LongLeaveTypes t ON v.TypeId = t.LongLeaveTypeId WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND v.Status = ?";
@@ -101,7 +100,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapView, parameters.ToArray());
         }
 
-        private static LongLeaveView MapView(OleDbDataReader r)
+        private static LongLeaveView MapView(DbDataReader r)
         {
             LongLeaveView row = new LongLeaveView();
             row.LongLeaveId = r.GetInt32(0);
@@ -123,9 +122,9 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO LongLeaves (EmployeeId, TypeId, FromDate, ToDate, Status, Reason, Notes, CreatedAt, CreatedBy) " +
                          "VALUES (?, ?, ?, ?, 'Pending', ?, ?, Now(), ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(leave.EmployeeId ?? 0));
                     command.Parameters.Add(Db.P(leave.TypeId ?? 0));
@@ -136,7 +135,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -188,7 +187,7 @@ namespace HR.DAL
                 MapEngineRow, Db.PDate(toDate.Date), Db.PDate(searchFrom));
         }
 
-        private static LeaveRequest MapEngineRow(OleDbDataReader r)
+        private static LeaveRequest MapEngineRow(DbDataReader r)
         {
             LeaveRequest row = new LeaveRequest();
             row.LeaveId = -r.GetInt32(0);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -20,7 +19,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " a.AdjustmentId, a.EmployeeId, e.EmployeeCode, e.FullNameAr, a.AttDate, " +
                 "a.AdjustmentType, a.NewInTime, a.NewOutTime, a.NewStatus, a.Reason, a.Status, a.CreatedAt " +
                 "FROM (AttendanceAdjustments a INNER JOIN Employees e ON a.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND a.Status = ?";
@@ -59,9 +58,9 @@ namespace HR.DAL
             string sql = "INSERT INTO AttendanceAdjustments (EmployeeId, AttDate, AdjustmentType, NewInTime, " +
                 "NewOutTime, NewStatus, Reason, Status, CreatedBy, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?, Now())";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(adjustment.EmployeeId));
                     command.Parameters.Add(Db.PDateRequired(adjustment.AttDate));
@@ -73,7 +72,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -107,10 +106,10 @@ namespace HR.DAL
         public static int ApplyToAttendance(int employeeId, DateTime attDate, DateTime? startTime,
             DateTime? endTime, string newStatus, int? approvedBy)
         {
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
                 int updated;
-                using (OleDbCommand find = new OleDbCommand(
+                using (DbCommand find = Db.CreateCommand(
                     "SELECT AttendanceId FROM Attendance WHERE EmployeeId = ? AND AttDate = ?",
                     connection, transaction))
                 {
@@ -119,7 +118,7 @@ namespace HR.DAL
                     object found = find.ExecuteScalar();
                     if (found != null && found != DBNull.Value)
                     {
-                        using (OleDbCommand update = new OleDbCommand(
+                        using (DbCommand update = Db.CreateCommand(
                             "UPDATE Attendance SET StartTime = ?, EndTime = ?, Status = ?, IsManuallyChg = True, " +
                             "ApprovedBy = ?, ApprovedAt = Now() WHERE EmployeeId = ? AND AttDate = ?",
                             connection, transaction))
@@ -135,7 +134,7 @@ namespace HR.DAL
                         return updated;
                     }
                 }
-                using (OleDbCommand insert = new OleDbCommand(
+                using (DbCommand insert = Db.CreateCommand(
                     "INSERT INTO Attendance (StartTime, EndTime, Status, IsManuallyChg, ApprovedBy, ApprovedAt, EmployeeId, AttDate, CreatedAt) " +
                     "VALUES (?, ?, ?, True, ?, Now(), ?, ?, Now())",
                     connection, transaction))
@@ -152,7 +151,7 @@ namespace HR.DAL
             });
         }
 
-        private static AttendanceAdjustmentView MapView(OleDbDataReader r)
+        private static AttendanceAdjustmentView MapView(DbDataReader r)
         {
             AttendanceAdjustmentView view = new AttendanceAdjustmentView();
             view.AdjustmentId = r.GetInt32(0);
@@ -170,7 +169,7 @@ namespace HR.DAL
             return view;
         }
 
-        private static AttendanceAdjustment MapRow(OleDbDataReader r)
+        private static AttendanceAdjustment MapRow(DbDataReader r)
         {
             AttendanceAdjustment row = new AttendanceAdjustment();
             row.AdjustmentId = r.GetInt32(0);

@@ -182,12 +182,7 @@ namespace HR.BLL
                 {
                     return "الملف ليس قاعدة بيانات Microsoft Access (توقيع ترويسة مختلف).";
                 }
-                using (System.Data.OleDb.OleDbConnection connection =
-                    new System.Data.OleDb.OleDbConnection(Db.BuildConnectionString(info.FullName)))
-                {
-                    connection.Open();
-                    connection.GetOleDbSchemaTable(System.Data.OleDb.OleDbSchemaGuid.Tables, null);
-                }
+                Db.VerifyJetFileOpens(info.FullName);
                 return null;
             }
             catch (Exception verificationFailure)

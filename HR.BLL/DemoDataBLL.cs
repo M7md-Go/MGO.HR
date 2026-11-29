@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.IO;
 using HR.DAL;
 using HR.Entities;
@@ -130,7 +129,7 @@ namespace HR.BLL
         private static OrgIds SeedOrganization(SeedSummary summary)
         {
             OrgIds org = new OrgIds();
-            Db.ExecuteInTransaction<object>(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction<object>(delegate(DbConnection connection, DbTransaction transaction)
             {
                 org.CompanyId = ExecId(connection, transaction,
                     "INSERT INTO Companies (CompanyCode, CompanyNameAr, CompanyNameEn, TaxNumber, Phone, Email, Address, IsActive) " +
@@ -217,9 +216,9 @@ namespace HR.BLL
         private static List<int> SeedEmployees(OrgIds org, int? currentUserId, SeedSummary summary)
         {
             List<int> employeeIds = new List<int>();
-            Db.ExecuteInTransaction<object>(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction<object>(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand lookup = new OleDbCommand(
+                using (DbCommand lookup = Db.CreateCommand(
                     "SELECT TOP 1 EmployeeStatusId FROM EmployeeStatus ORDER BY EmployeeStatusId",
                     connection, transaction))
                 {
@@ -370,7 +369,7 @@ namespace HR.BLL
 
         private static void SeedUsers(OrgIds org, int? currentUserId, SeedSummary summary)
         {
-            Db.ExecuteInTransaction<object>(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction<object>(delegate(DbConnection connection, DbTransaction transaction)
             {
                 int supervisorRoleId = ScalarId(connection, transaction,
                     "SELECT TOP 1 RoleId FROM Roles WHERE RoleName = 'Supervisor'");
@@ -405,7 +404,7 @@ namespace HR.BLL
             });
         }
 
-        private static void InsertDemoUser(OleDbConnection connection, OleDbTransaction transaction,
+        private static void InsertDemoUser(DbConnection connection, DbTransaction transaction,
             string username, string fullName, int roleId, int? deptId, bool disabled, int? currentUserId)
         {
             string salt = PasswordHasher.NewSalt();
@@ -421,7 +420,7 @@ namespace HR.BLL
 
         private static void SeedDevicesAndPunches(OrgIds org, List<int> employeeIds, SeedSummary summary)
         {
-            Db.ExecuteInTransaction<object>(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction<object>(delegate(DbConnection connection, DbTransaction transaction)
             {
                 int deviceMainId = ExecId(connection, transaction,
                     "INSERT INTO Devices (DeviceName, IpAddress, Port, SerialNumber, LastSync, LastStatus, LastPingDelay, IsActive, Location) " +
@@ -472,7 +471,7 @@ namespace HR.BLL
             });
         }
 
-        private static int InsertPunch(OleDbConnection connection, OleDbTransaction transaction,
+        private static int InsertPunch(DbConnection connection, DbTransaction transaction,
             string insertSql, int deviceId, int employeeId, int index, DateTime logTime, int inOutFlag)
         {
             Exec(connection, transaction, insertSql,
@@ -500,7 +499,7 @@ namespace HR.BLL
         ///  11  lunch-style 4 punches         -> ExtraPunch exception
         ///  12  duplicate 30 s inside window  -> repeat ignored by the dedup window, no exception
         /// </summary>
-        private static int SeedScenarioPunches(OleDbConnection connection, OleDbTransaction transaction,
+        private static int SeedScenarioPunches(DbConnection connection, DbTransaction transaction,
             string insertSql, int deviceId, int employeeId, int index, DateTime day, int scenario)
         {
             int jitter = Pseudo(index, day.Day, 5); // realistic 0-4 minute drift
@@ -598,7 +597,7 @@ namespace HR.BLL
             {
                 int closedMonth = month.Month;
                 int closedYear = month.Year;
-                details += Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+                details += Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
                 {
                     int workShiftId = ScalarId(connection, transaction,
                         "SELECT TOP 1 ShiftId FROM Shifts WHERE ShiftCode = 'M2'");
@@ -635,7 +634,7 @@ namespace HR.BLL
         private static void SeedOperations(List<int> employeeIds, OrgIds org, int? currentUserId, SeedSummary summary)
         {
             List<string[]> demoFileRows = new List<string[]>();
-            Db.ExecuteInTransaction<object>(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction<object>(delegate(DbConnection connection, DbTransaction transaction)
             {
                 // ---- public holidays (recurring so they count every matching month-day) ----
                 int year = DateTime.Today.Year;
@@ -784,7 +783,7 @@ namespace HR.BLL
             }
         }
 
-        private static int InsertBalance(OleDbConnection connection, OleDbTransaction transaction,
+        private static int InsertBalance(DbConnection connection, DbTransaction transaction,
             int employeeId, int year, int leaveTypeId, int quota, int used)
         {
             Exec(connection, transaction,
@@ -794,7 +793,7 @@ namespace HR.BLL
             return 1;
         }
 
-        private static int InsertLeave(OleDbConnection connection, OleDbTransaction transaction,
+        private static int InsertLeave(DbConnection connection, DbTransaction transaction,
             int employeeId, int leaveTypeId, int startOffset, int days, string status,
             string reason, string rejectReason, int? currentUserId)
         {
@@ -809,7 +808,7 @@ namespace HR.BLL
             return 1;
         }
 
-        private static int InsertMission(OleDbConnection connection, OleDbTransaction transaction,
+        private static int InsertMission(DbConnection connection, DbTransaction transaction,
             int employeeId, int startOffset, int days, string startTime, string endTime,
             string location, string purpose, bool exempt, string status, int? currentUserId)
         {
@@ -825,7 +824,7 @@ namespace HR.BLL
             return 1;
         }
 
-        private static int InsertOvertime(OleDbConnection connection, OleDbTransaction transaction,
+        private static int InsertOvertime(DbConnection connection, DbTransaction transaction,
             int employeeId, int dayOffset, int planned, int? effective, double rate,
             string source, string status, string notes, int? currentUserId)
         {
@@ -888,9 +887,9 @@ namespace HR.BLL
 
         // ============================ SQL helpers (Jet-safe, same-connection identity) ============================
 
-        private static int Exec(OleDbConnection connection, OleDbTransaction transaction, string sql, params OleDbParameter[] parameters)
+        private static int Exec(DbConnection connection, DbTransaction transaction, string sql, params DbParameter[] parameters)
         {
-            using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+            using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
             {
                 if (parameters != null && parameters.Length > 0)
                 {
@@ -901,9 +900,9 @@ namespace HR.BLL
         }
 
         /// <summary>Runs an INSERT then returns the new identity (same command/connection — Jet requirement).</summary>
-        private static int ExecId(OleDbConnection connection, OleDbTransaction transaction, string sql, params OleDbParameter[] parameters)
+        private static int ExecId(DbConnection connection, DbTransaction transaction, string sql, params DbParameter[] parameters)
         {
-            using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+            using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
             {
                 if (parameters != null && parameters.Length > 0)
                 {
@@ -918,9 +917,9 @@ namespace HR.BLL
         }
 
         /// <summary>Single-value lookup inside the current transaction.</summary>
-        private static int ScalarId(OleDbConnection connection, OleDbTransaction transaction, string sql)
+        private static int ScalarId(DbConnection connection, DbTransaction transaction, string sql)
         {
-            using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+            using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
             {
                 object value = command.ExecuteScalar();
                 return value == null || value is DBNull ? 0 : Convert.ToInt32(value);

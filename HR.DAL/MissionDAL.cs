@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -25,7 +24,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " m.MissionId, m.EmployeeId, e.EmployeeCode, e.FullNameAr, m.StartDate, m.StartTime, " +
                 "m.EndDate, m.EndTime, m.Location, m.Purpose, m.IsExemptAtt, m.Status, m.ApprovedBy " +
                 "FROM (Missions m INNER JOIN Employees e ON m.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND m.Status = ?";
@@ -50,7 +49,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapView, parameters.ToArray());
         }
 
-        private static MissionView MapView(OleDbDataReader r)
+        private static MissionView MapView(DbDataReader r)
         {
             MissionView row = new MissionView();
             row.MissionId = r.GetInt32(0);
@@ -74,9 +73,9 @@ namespace HR.DAL
             string sql =
                 "INSERT INTO Missions (EmployeeId, StartDate, StartTime, EndDate, EndTime, Location, Purpose, IsExemptAtt, Status, CreatedAt, CreatedBy) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', Now(), ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(mission.EmployeeId ?? 0));
                     command.Parameters.Add(Db.PDateRequired(mission.StartDate));
@@ -89,7 +88,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

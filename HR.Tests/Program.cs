@@ -11,6 +11,7 @@ namespace HR.Tests
             PasswordHasherTests.RunAll();
             DatabaseConfigTests.RunAll();
             DatabaseSetupBllTests.RunAll();
+            DalSignatureTests.RunAll();
             return TestRunner.Finish();
         }
     }

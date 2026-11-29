@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -38,7 +37,7 @@ namespace HR.DAL
             return keys;
         }
 
-        private static Attendance MapAttendance(OleDbDataReader r)
+        private static Attendance MapAttendance(DbDataReader r)
         {
             Attendance row = new Attendance();
             row.AttendanceId = r.GetInt32(0);
@@ -69,7 +68,7 @@ namespace HR.DAL
                 "LEFT JOIN Shifts s ON a.ShiftId = s.ShiftId) " +
                 "LEFT JOIN Departments dep ON e.DepartmentId = dep.DepartmentId " +
                 "WHERE a.AttDate >= ? AND a.AttDate <= ?");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             parameters.Add(Db.PDate(fromDate));
             parameters.Add(Db.PDate(toDate));
             if (employeeId != null)
@@ -86,7 +85,7 @@ namespace HR.DAL
             return Db.ReadList(sql.ToString(), MapView, parameters.ToArray());
         }
 
-        private static AttendanceView MapView(OleDbDataReader r)
+        private static AttendanceView MapView(DbDataReader r)
         {
             AttendanceView view = new AttendanceView();
             view.AttendanceId = r.GetInt32(0);
@@ -118,7 +117,7 @@ namespace HR.DAL
                 MapLeave, Db.PDate(toDate.Date), Db.PDate(fromDate.Date));
         }
 
-        private static LeaveRequest MapLeave(OleDbDataReader r)
+        private static LeaveRequest MapLeave(DbDataReader r)
         {
             LeaveRequest row = new LeaveRequest();
             row.LeaveId = r.GetInt32(0);
@@ -144,7 +143,7 @@ namespace HR.DAL
                 MapMission, Db.PDate(toDate.Date), Db.PDate(fromDate.Date));
         }
 
-        private static Mission MapMission(OleDbDataReader r)
+        private static Mission MapMission(DbDataReader r)
         {
             Mission row = new Mission();
             row.MissionId = r.GetInt32(0);
@@ -171,7 +170,7 @@ namespace HR.DAL
                 MapHoliday, Db.PDate(fromDate.Date), Db.PDate(toDate.Date));
         }
 
-        private static PublicHoliday MapHoliday(OleDbDataReader r)
+        private static PublicHoliday MapHoliday(DbDataReader r)
         {
             PublicHoliday row = new PublicHoliday();
             row.HolidayId = r.GetInt32(0);
@@ -195,12 +194,12 @@ namespace HR.DAL
             List<AttendanceException> exceptions, List<Overtime> overtimeRows, List<string> processedKeys,
             HashSet<string> preservedKeys)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbTransaction transaction = connection.BeginTransaction())
-            using (OleDbCommand clearCommand = connection.CreateCommand())
-            using (OleDbCommand insertExceptionCommand = connection.CreateCommand())
-            using (OleDbCommand findCommand = connection.CreateCommand())
-            using (OleDbCommand upsertCommand = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbTransaction transaction = connection.BeginTransaction())
+            using (DbCommand clearCommand = connection.CreateCommand())
+            using (DbCommand insertExceptionCommand = connection.CreateCommand())
+            using (DbCommand findCommand = connection.CreateCommand())
+            using (DbCommand upsertCommand = connection.CreateCommand())
             {
                 clearCommand.Transaction = transaction;
                 clearCommand.CommandText =
@@ -213,9 +212,9 @@ namespace HR.DAL
                     "INSERT INTO AttendanceExceptions (EmployeeId, AttDate, ExcType, ExcValue, Status, CreatedAt) " +
                     "VALUES (?, ?, ?, ?, 'Open', Now())";
                 insertExceptionCommand.Parameters.Add(Db.P(1));
-                OleDbParameter excDateParameter = insertExceptionCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
-                OleDbParameter excTypeParameter = insertExceptionCommand.Parameters.Add(Db.P(string.Empty));
-                OleDbParameter excValueParameter = insertExceptionCommand.Parameters.Add(Db.P(1));
+                DbParameter excDateParameter = insertExceptionCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
+                DbParameter excTypeParameter = insertExceptionCommand.Parameters.Add(Db.P(string.Empty));
+                DbParameter excValueParameter = insertExceptionCommand.Parameters.Add(Db.P(1));
 
                 findCommand.Transaction = transaction;
                 findCommand.CommandText =
@@ -305,7 +304,7 @@ namespace HR.DAL
         }
 
         /// <summary>The nine engine-owned columns, in the exact order of both SQL statements; callers append the key parameters.</summary>
-        private static void PrepareAttendanceParameters(OleDbCommand command, Attendance row)
+        private static void PrepareAttendanceParameters(DbCommand command, Attendance row)
         {
             command.Parameters.Clear();
             command.Parameters.Add(Db.PNullableId(row.ShiftId));

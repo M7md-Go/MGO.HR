@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -41,9 +40,9 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO LongLeaveTypes (TypeCode, TypeName, IsLimited, MaxMonths, IsActive, Notes) " +
                 "VALUES (?, ?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(type.TypeCode));
                     command.Parameters.Add(Db.P(type.TypeName));
@@ -53,7 +52,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.P(type.Notes));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -80,7 +79,7 @@ namespace HR.DAL
             Db.ExecuteNonQuery("DELETE FROM LongLeaveTypes WHERE LongLeaveTypeId = ?", Db.P(longLeaveTypeId));
         }
 
-        private static LongLeaveType MapType(OleDbDataReader r)
+        private static LongLeaveType MapType(DbDataReader r)
         {
             LongLeaveType row = new LongLeaveType();
             row.LongLeaveTypeId = r.GetInt32(0);

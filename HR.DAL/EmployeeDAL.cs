@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -9,7 +8,7 @@ namespace HR.DAL
     /// <summary>All Employees table access. SQL lives here only — never in Forms.</summary>
     public static class EmployeeDAL
     {
-        private static Employee MapRow(OleDbDataReader reader)
+        private static Employee MapRow(DbDataReader reader)
         {
             Employee employee = new Employee();
             employee.EmployeeId = reader.GetInt32(0);
@@ -73,7 +72,7 @@ namespace HR.DAL
         {
             StringBuilder sql = new StringBuilder(
                 "SELECT TOP " + filter.PageSize + " " + SelectColumns + " FROM Employees WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
 
             if (!filter.IncludeArchived)
             {
@@ -129,9 +128,9 @@ namespace HR.DAL
             string sql = "INSERT INTO Employees (EmployeeCode, NationalId, FullNameAr, FullNameEn, Gender, BirthDate, HireDate, EndDate, CompanyId, BranchId, DepartmentId, SectionId, JobTitleId, ActualJobId, EmployeeStatusId, QualificationId, EmploymentType, Phone, Email, Address, PhotoPath, DeviceEnrollNumber, ShiftGroupCode, ContractHours, Salary, Status, IsDeleted, Notes, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, FirstWorkDate, NominalHireDate, JobKeepDate) " +
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             int newId = 0;
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(employee.EmployeeCode));
                     command.Parameters.Add(Db.P(employee.NationalId));
@@ -179,7 +178,7 @@ namespace HR.DAL
         private const string UpdateSql = "UPDATE Employees SET NationalId = ?, FullNameAr = ?, FullNameEn = ?, Gender = ?, BirthDate = ?, HireDate = ?, EndDate = ?, CompanyId = ?, BranchId = ?, DepartmentId = ?, SectionId = ?, JobTitleId = ?, ActualJobId = ?, EmployeeStatusId = ?, QualificationId = ?, EmploymentType = ?, Phone = ?, Email = ?, Address = ?, PhotoPath = ?, DeviceEnrollNumber = ?, ShiftGroupCode = ?, ContractHours = ?, Salary = ?, Status = ?, IsDeleted = ?, Notes = ?, FirstWorkDate = ?, NominalHireDate = ?, JobKeepDate = ?, UpdatedAt = ?, UpdatedBy = ? " +
                                          "WHERE EmployeeId = ?";
 
-        private static void FillUpdateParameters(OleDbCommand command, Employee employee)
+        private static void FillUpdateParameters(DbCommand command, Employee employee)
         {
             command.Parameters.Add(Db.P(employee.NationalId));
             command.Parameters.Add(Db.P(employee.FullNameAr));
@@ -222,9 +221,9 @@ namespace HR.DAL
         /// </summary>
         public static void UpdateWithHistory(Employee employee, Employee oldEmployee, string diffText, int? userId)
         {
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(UpdateSql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(UpdateSql, connection, transaction))
                 {
                     FillUpdateParameters(command, employee);
                     command.ExecuteNonQuery();
@@ -247,9 +246,9 @@ namespace HR.DAL
 
         public static void Update(Employee employee)
         {
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(UpdateSql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(UpdateSql, connection, transaction))
                 {
                     FillUpdateParameters(command, employee);
                     command.ExecuteNonQuery();
@@ -309,9 +308,9 @@ namespace HR.DAL
             Db.ExecuteNonQuery(sql, Db.P(status), Db.PDateRequired(DateTime.Now), Db.PNullableId(userId), Db.P(employeeId));
         }
 
-        private static int GetIdentity(OleDbConnection connection, OleDbTransaction transaction)
+        private static int GetIdentity(DbConnection connection, DbTransaction transaction)
         {
-            using (OleDbCommand identityCommand = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+            using (DbCommand identityCommand = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
             {
                 object result = identityCommand.ExecuteScalar();
                 return Convert.ToInt32(result);
@@ -328,7 +327,7 @@ namespace HR.DAL
                 "FROM (Employees e LEFT JOIN Departments dep ON e.DepartmentId = dep.DepartmentId) " +
                 "WHERE e.IsDeleted = 0 " +
                 "GROUP BY dep.DepartmentName";
-            return Db.ReadList(sql, delegate(OleDbDataReader reader)
+            return Db.ReadList(sql, delegate(DbDataReader reader)
             {
                 DepartmentCount count = new DepartmentCount();
                 count.DepartmentName = reader.IsDBNull(0) ? null : reader.GetString(0);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -44,7 +43,7 @@ namespace HR.DAL
             return Db.ReadList(
                 "SELECT TOP " + maxRows + " BackupId, BackupType, FilePath, FileSize, CreatedAt, CreatedBy, Status, RestorePath " +
                 "FROM BackupLogs ORDER BY CreatedAt DESC, BackupId DESC",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     BackupLog backup = new BackupLog();
                     backup.BackupId = reader.GetInt32(0);

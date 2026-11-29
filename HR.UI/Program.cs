@@ -52,7 +52,7 @@ namespace HR.UI
                             + bootstrap.Message);
                         return;
                     }
-                    Theme.ShowInfo("تم إعداد PostgreSQL وتهيئته بنجاح.\n\nملاحظة: تشغيل شاشات النظام على PostgreSQL يتطلب إكمال مرحلة هجرة طبقة الوصول للبيانات — يعمل محرّك Access حاليًا بشكل كامل.");
+                    Theme.ShowInfo("تم إعداد PostgreSQL وتهيئته بنجاح.\n\nملاحظة: تشغيل شاشات النظام على PostgreSQL يتطلب ترجمة أوامر SQL الخاصة بـ Access في المستودعات — يعمل محرّك Access حاليًا بشكل كامل.");
                     return;
                 }
                 BootstrapBLL.EnsureDatabase();

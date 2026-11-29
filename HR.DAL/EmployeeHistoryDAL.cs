@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -8,11 +7,11 @@ namespace HR.DAL
     /// <summary>EmployeeHistory table access — the historical trail of every employee (BR-02/18).</summary>
     public static class EmployeeHistoryDAL
     {
-        public static void Insert(EmployeeHistory history, OleDbConnection connection, OleDbTransaction transaction)
+        public static void Insert(EmployeeHistory history, DbConnection connection, DbTransaction transaction)
         {
             string sql = "INSERT INTO EmployeeHistory (EmployeeId, ChangeDate, ChangeType, FieldName, OldValue, NewValue, ChangedBy) " +
                          "VALUES (?, ?, ?, ?, ?, ?, ?)";
-            using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+            using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
             {
                 command.Parameters.Add(Db.P(history.EmployeeId));
                 command.Parameters.Add(Db.PDateRequired(history.ChangeDate ?? DateTime.Now));
@@ -28,7 +27,7 @@ namespace HR.DAL
         /// <summary>Records one structural change outside a larger transaction.</summary>
         public static void Insert(EmployeeHistory history)
         {
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
                 Insert(history, connection, transaction);
                 return true;
@@ -40,7 +39,7 @@ namespace HR.DAL
             string sql = "SELECT TOP " + maxRows + " HistoryId, EmployeeId, ChangeDate, ChangeType, FieldName, OldValue, NewValue, ChangedBy " +
                          "FROM EmployeeHistory WHERE EmployeeId = ? ORDER BY ChangeDate DESC, HistoryId DESC";
             List<EmployeeHistory> rows = Db.ReadList(sql,
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     EmployeeHistory history = new EmployeeHistory();
                     history.HistoryId = reader.GetInt32(0);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -17,7 +16,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " o.OvertimeId, o.EmployeeId, e.EmployeeCode, e.FullNameAr, o.OtDate, " +
                 "o.PlannedMinutes, o.ActualMinutes, o.EffectiveMinutes, o.Rate, o.Source, o.Status " +
                 "FROM (Overtime o INNER JOIN Employees e ON o.EmployeeId = e.EmployeeId) WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (fromDate != null)
             {
                 sql.Append(" AND o.OtDate >= ?");
@@ -50,7 +49,7 @@ namespace HR.DAL
                 Db.P(status), Db.PNullableId(approvedBy), Db.P(overtimeId));
         }
 
-        private static OvertimeView MapView(OleDbDataReader r)
+        private static OvertimeView MapView(DbDataReader r)
         {
             OvertimeView view = new OvertimeView();
             view.OvertimeId = r.GetInt32(0);

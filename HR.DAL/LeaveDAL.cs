@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -29,7 +28,7 @@ namespace HR.DAL
             return rows.Count > 0 ? rows[0] : null;
         }
 
-        private static LeaveType MapType(OleDbDataReader r)
+        private static LeaveType MapType(DbDataReader r)
         {
             LeaveType row = new LeaveType();
             row.LeaveTypeId = r.GetInt32(0);
@@ -67,7 +66,7 @@ namespace HR.DAL
                 "v.StartDate, v.EndDate, v.DaysCount, v.Reason, v.RejectReason, v.Status, v.ApprovedBy, v.CreatedAt " +
                 "FROM (LeaveRequests v INNER JOIN Employees e ON v.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN LeaveTypes t ON v.LeaveTypeId = t.LeaveTypeId WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND v.Status = ?";
@@ -92,7 +91,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapRequestView, parameters.ToArray());
         }
 
-        private static LeaveRequestView MapRequestView(OleDbDataReader r)
+        private static LeaveRequestView MapRequestView(DbDataReader r)
         {
             LeaveRequestView row = new LeaveRequestView();
             row.LeaveId = r.GetInt32(0);
@@ -114,9 +113,9 @@ namespace HR.DAL
 
         public static int InsertRequest(LeaveRequest request)
         {
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(
+                using (DbCommand command = Db.CreateCommand(
                     "INSERT INTO LeaveRequests (EmployeeId, LeaveTypeId, StartDate, EndDate, DaysCount, Reason, Status, CreatedAt, CreatedBy) " +
                     "VALUES (?, ?, ?, ?, ?, ?, 'Pending', Now(), ?)",
                     connection, transaction))
@@ -130,7 +129,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PNullableId(request.CreatedBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -214,7 +213,7 @@ namespace HR.DAL
             return rows.Count > 0 ? rows[0] : null;
         }
 
-        private static LeaveBalance MapBalance(OleDbDataReader r)
+        private static LeaveBalance MapBalance(DbDataReader r)
         {
             LeaveBalance row = new LeaveBalance();
             row.BalanceId = r.GetInt32(0);
@@ -298,7 +297,7 @@ namespace HR.DAL
                 "b.LeaveTypeId, t.LeaveTypeCode, t.TypeName, b.QuotaDays, b.UsedDays, b.Remaining " +
                 "FROM ((LeaveBalances b INNER JOIN Employees e ON b.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN LeaveTypes t ON b.LeaveTypeId = t.LeaveTypeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (year != null)
             {
                 sql += " AND b.YearVal = ?";
@@ -313,7 +312,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapBalanceLedger, parameters.ToArray());
         }
 
-        private static LeaveBalanceLedgerView MapBalanceLedger(OleDbDataReader r)
+        private static LeaveBalanceLedgerView MapBalanceLedger(DbDataReader r)
         {
             LeaveBalanceLedgerView row = new LeaveBalanceLedgerView();
             row.BalanceId = Convert.ToInt32(r.GetValue(0));

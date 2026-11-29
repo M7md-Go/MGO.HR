@@ -53,15 +53,48 @@ namespace HR.DAL
         }
 
         /// <summary>Creates a new open connection (caller is responsible for disposing).</summary>
-        public static OleDbConnection CreateConnection()
+        public static DbConnection CreateConnection()
         {
             OleDbConnection connection = new OleDbConnection(ConnectionString);
             connection.Open();
             return connection;
         }
 
+        /// <summary>
+        /// Creates a provider command on an open connection (the ADO.NET base
+        /// type all repositories use instead of constructing OleDbCommand).
+        /// </summary>
+        public static DbCommand CreateCommand(string sql, DbConnection connection)
+        {
+            DbCommand command = connection.CreateCommand();
+            command.CommandText = sql;
+            return command;
+        }
+
+        /// <summary>Creates a provider command bound to an open transaction.</summary>
+        public static DbCommand CreateCommand(string sql, DbConnection connection, DbTransaction transaction)
+        {
+            DbCommand command = CreateCommand(sql, connection);
+            command.Transaction = transaction;
+            return command;
+        }
+
+        /// <summary>
+        /// Opens an arbitrary Jet MDB file and reads its catalog — used to
+        /// verify backup copies are genuine, openable Access databases. The
+        /// OleDb catalog introspection is confined to this Access facade.
+        /// </summary>
+        public static void VerifyJetFileOpens(string databasePath)
+        {
+            using (OleDbConnection connection = new OleDbConnection(BuildConnectionString(databasePath)))
+            {
+                connection.Open();
+                connection.GetOleDbSchemaTable(OleDbSchemaGuid.Tables, null);
+            }
+        }
+
         /// <summary>Creates an OleDbType parameter; null values are converted to DBNull.</summary>
-        public static OleDbParameter P(object value)
+        public static DbParameter P(object value)
         {
             if (value == null)
             {
@@ -99,7 +132,7 @@ namespace HR.DAL
         }
 
         /// <summary>Packs nullable int (foreign key) into a parameter.</summary>
-        public static OleDbParameter PNullableId(int? value)
+        public static DbParameter PNullableId(int? value)
         {
             if (value == null)
             {
@@ -109,13 +142,13 @@ namespace HR.DAL
         }
 
         /// <summary>Executes a parameterized statement and returns affected rows.</summary>
-        public static int ExecuteNonQuery(string sql, params OleDbParameter[] parameters)
+        public static int ExecuteNonQuery(string sql, params DbParameter[] parameters)
         {
             System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                using (OleDbConnection connection = CreateConnection())
-                using (OleDbCommand command = new OleDbCommand(sql, connection))
+                using (DbConnection connection = CreateConnection())
+                using (DbCommand command = CreateCommand(sql, connection))
                 {
                     AddParameters(command, parameters);
                     return command.ExecuteNonQuery();
@@ -128,13 +161,13 @@ namespace HR.DAL
         }
 
         /// <summary>Executes a scalar query and returns the object value or null.</summary>
-        public static object ExecuteScalar(string sql, params OleDbParameter[] parameters)
+        public static object ExecuteScalar(string sql, params DbParameter[] parameters)
         {
             System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                using (OleDbConnection connection = CreateConnection())
-                using (OleDbCommand command = new OleDbCommand(sql, connection))
+                using (DbConnection connection = CreateConnection())
+                using (DbCommand command = CreateCommand(sql, connection))
                 {
                     AddParameters(command, parameters);
                     object result = command.ExecuteScalar();
@@ -148,17 +181,17 @@ namespace HR.DAL
         }
 
         /// <summary>Executes a SELECT and maps each row with the supplied mapper.</summary>
-        public static List<T> ReadList<T>(string sql, Func<OleDbDataReader, T> map, params OleDbParameter[] parameters)
+        public static List<T> ReadList<T>(string sql, Func<DbDataReader, T> map, params DbParameter[] parameters)
         {
             System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 List<T> results = new List<T>();
-                using (OleDbConnection connection = CreateConnection())
-                using (OleDbCommand command = new OleDbCommand(sql, connection))
+                using (DbConnection connection = CreateConnection())
+                using (DbCommand command = CreateCommand(sql, connection))
                 {
                     AddParameters(command, parameters);
-                    using (OleDbDataReader reader = command.ExecuteReader())
+                    using (DbDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
                         {
@@ -186,14 +219,14 @@ namespace HR.DAL
         }
 
         /// <summary>Counts rows of a filtered query.</summary>
-        public static long Count(string sql, params OleDbParameter[] parameters)
+        public static long Count(string sql, params DbParameter[] parameters)
         {
             object result = ExecuteScalar(sql, parameters);
             return result == null ? 0 : Convert.ToInt64(result);
         }
 
         /// <summary>Typed nullable DATE parameter (Jet DATETIME columns).</summary>
-        public static OleDbParameter PDate(DateTime? value)
+        public static DbParameter PDate(DateTime? value)
         {
             if (value == null)
             {
@@ -203,7 +236,7 @@ namespace HR.DAL
         }
 
         /// <summary>Typed required DATE parameter; throws when null (a NOT NULL column).</summary>
-        public static OleDbParameter PDateRequired(DateTime? value)
+        public static DbParameter PDateRequired(DateTime? value)
         {
             if (value == null)
             {
@@ -213,7 +246,7 @@ namespace HR.DAL
         }
 
         /// <summary>Typed nullable SINGLE parameter (Jet Single columns).</summary>
-        public static OleDbParameter PSingle(float? value)
+        public static DbParameter PSingle(float? value)
         {
             if (value == null)
             {
@@ -223,7 +256,7 @@ namespace HR.DAL
         }
 
         /// <summary>Typed nullable CURRENCY parameter (Jet Currency columns).</summary>
-        public static OleDbParameter PCurrency(decimal? value)
+        public static DbParameter PCurrency(decimal? value)
         {
             if (value == null)
             {
@@ -233,7 +266,7 @@ namespace HR.DAL
         }
 
         /// <summary>Typed nullable BOOLEAN parameter (Jet YESNO columns).</summary>
-        public static OleDbParameter PBool(bool? value)
+        public static DbParameter PBool(bool? value)
         {
             if (value == null)
             {
@@ -242,18 +275,12 @@ namespace HR.DAL
             return new OleDbParameter { OleDbType = OleDbType.Boolean, Value = value.Value };
         }
 
-        /// <summary>
-        /// Runs work inside one Jet transaction (BR-20).
-        /// The work function receives the connection and the transaction.
-        /// </summary>
         /// <summary>Runs a scalar query inside an open transaction.</summary>
-        public static object ExecuteScalarOn(OleDbConnection connection, OleDbTransaction transaction,
-            string sql, params OleDbParameter[] parameters)
+        public static object ExecuteScalarOn(DbConnection connection, DbTransaction transaction,
+            string sql, params DbParameter[] parameters)
         {
-            using (OleDbCommand command = connection.CreateCommand())
+            using (DbCommand command = CreateCommand(sql, connection, transaction))
             {
-                command.Transaction = transaction;
-                command.CommandText = sql;
                 if (parameters != null)
                 {
                     command.Parameters.AddRange(parameters);
@@ -263,13 +290,11 @@ namespace HR.DAL
         }
 
         /// <summary>Runs a statement inside an open transaction and returns affected rows.</summary>
-        public static int ExecuteNonQueryOn(OleDbConnection connection, OleDbTransaction transaction,
-            string sql, params OleDbParameter[] parameters)
+        public static int ExecuteNonQueryOn(DbConnection connection, DbTransaction transaction,
+            string sql, params DbParameter[] parameters)
         {
-            using (OleDbCommand command = connection.CreateCommand())
+            using (DbCommand command = CreateCommand(sql, connection, transaction))
             {
-                command.Transaction = transaction;
-                command.CommandText = sql;
                 if (parameters != null)
                 {
                     command.Parameters.AddRange(parameters);
@@ -278,7 +303,7 @@ namespace HR.DAL
             }
         }
 
-        public static T ExecuteInTransaction<T>(Func<OleDbConnection, OleDbTransaction, T> work)
+        public static T ExecuteInTransaction<T>(Func<DbConnection, DbTransaction, T> work)
         {
             using (OleDbConnection connection = CreateConnection())
             {
@@ -324,9 +349,9 @@ namespace HR.DAL
             required.Add("AppSettings");
             try
             {
-                using (OleDbConnection connection = CreateConnection())
+                using (DbConnection connection = CreateConnection())
                 {
-                    DataTable tables = connection.GetOleDbSchemaTable(
+                    DataTable tables = ((OleDbConnection)connection).GetOleDbSchemaTable(
                         OleDbSchemaGuid.Tables, new object[] { null, null, null, "TABLE" });
                     if (tables == null)
                     {
@@ -357,13 +382,13 @@ namespace HR.DAL
             }
         }
 
-        private static void AddParameters(OleDbCommand command, OleDbParameter[] parameters)
+        private static void AddParameters(DbCommand command, DbParameter[] parameters)
         {
             if (parameters == null)
             {
                 return;
             }
-            foreach (OleDbParameter parameter in parameters)
+            foreach (DbParameter parameter in parameters)
             {
                 command.Parameters.Add(parameter);
             }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -32,7 +31,7 @@ namespace HR.DAL
             return Db.ReadOne("SELECT " + SelectColumns + " FROM Shifts WHERE ShiftCode = ?", MapRow, Db.P(shiftCode));
         }
 
-        private static Shift MapRow(OleDbDataReader reader)
+        private static Shift MapRow(DbDataReader reader)
         {
             Shift shift = new Shift();
             shift.ShiftId = reader.GetInt32(0);
@@ -54,9 +53,9 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO Shifts (ShiftCode, ShiftName, StartTime, EndTime, CrossDay, DurationHrs, NormalHours, BreakMinutes, CategoryCode, RequireCheck, IsActive) " +
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
                     command.Parameters.Add(Db.P(shift.ShiftCode));
                     command.Parameters.Add(Db.P(shift.ShiftName));
@@ -71,7 +70,7 @@ namespace HR.DAL
                     command.Parameters.Add(Db.PBool(shift.IsActive));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -19,7 +18,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " x.ExceptionId, x.EmployeeId, e.EmployeeCode, e.FullNameAr, x.AttDate, " +
                 "x.ExcType, x.ExcValue, x.CreatedBy, x.CreatedAt " +
                 "FROM (AttendanceExceptions x INNER JOIN Employees e ON x.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (employeeId != null)
             {
                 sql += " AND x.EmployeeId = ?";
@@ -60,7 +59,7 @@ namespace HR.DAL
             Db.ExecuteNonQuery("DELETE FROM AttendanceExceptions WHERE ExceptionId = ?", Db.P(exceptionId));
         }
 
-        private static AttendanceExceptionView MapView(OleDbDataReader r)
+        private static AttendanceExceptionView MapView(DbDataReader r)
         {
             AttendanceExceptionView view = new AttendanceExceptionView();
             view.ExceptionId = r.GetInt32(0);

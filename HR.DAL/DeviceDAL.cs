@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -13,7 +12,7 @@ namespace HR.DAL
     /// </summary>
     public static class DeviceDAL
     {
-        private static Device MapRow(OleDbDataReader reader)
+        private static Device MapRow(DbDataReader reader)
         {
             Device device = new Device();
             device.DeviceId = reader.GetInt32(0);
@@ -87,8 +86,8 @@ namespace HR.DAL
         /// <summary>Inserts a device and returns its id (Jet: SELECT @@IDENTITY).</summary>
         public static int Insert(Device device)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbCommand command = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbCommand command = connection.CreateCommand())
             {
                 command.CommandText =
                     "INSERT INTO Devices (DeviceName, IpAddress, Port, SerialNumber, LastStatus, IsActive, Location) " +
