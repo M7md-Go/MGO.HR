@@ -4,6 +4,8 @@ using System.Windows.Forms;
 using HR.BLL;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>

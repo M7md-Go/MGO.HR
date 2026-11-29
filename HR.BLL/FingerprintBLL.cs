@@ -7,6 +7,8 @@ using HR.Entities;
 using HR.Helpers;
 using HR.Services;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>Result summary of one device download (rule 9 audit payload).</summary>

@@ -6,6 +6,8 @@ using System.IO;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.DAL
 {
     /// <summary>

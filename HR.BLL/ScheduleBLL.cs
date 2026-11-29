@@ -5,6 +5,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>Full snapshot of one monthly schedule grid handed to the UI.</summary>

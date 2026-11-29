@@ -5,6 +5,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>Login screen (rule 21/W4): SHA-256 verification handled in UserBLL.</summary>
