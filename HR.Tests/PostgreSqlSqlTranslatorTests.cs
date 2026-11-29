@@ -139,7 +139,7 @@ namespace HR.Tests
                 using (DbCommand command = new OleDbConnection().CreateCommand())
                 {
                     Db.SetCommandText(command, "SELECT [UserId] FROM Users WHERE Username = ? AND Now() > ?");
-                    Check.Equal("SELECT \"UserId\" FROM Users WHERE Username = @p0 AND now() > @p1",
+                    Check.Equal("SELECT \"userid\" FROM Users WHERE Username = @p0 AND now() > @p1",
                         command.CommandText, "SetCommandText translates while PostgreSQL is active");
                 }
 

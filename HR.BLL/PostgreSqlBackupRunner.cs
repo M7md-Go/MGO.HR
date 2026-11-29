@@ -36,7 +36,18 @@ namespace HR.BLL
             {
                 throw new ArgumentException("\u0627\u0633\u0645 \u0627\u0644\u0623\u062f\u0627\u0629 \u0645\u0637\u0644\u0648\u0628.");
             }
-            string configured = (SettingsBLL.GetString(PgToolsFolderSetting, "") ?? "").Trim();
+            // Tool location must work even when no settings store is reachable
+            // (first run, pre-boot, CI): a failing settings read is logged and
+            // the search continues through PATH and the install folders.
+            string configured = null;
+            try
+            {
+                configured = (SettingsBLL.GetString(PgToolsFolderSetting, "") ?? "").Trim();
+            }
+            catch (Exception settingsUnavailable)
+            {
+                Logger.LogError(settingsUnavailable, "PostgreSqlBackupRunner.LocateTool settings read");
+            }
             if (!string.IsNullOrWhiteSpace(configured))
             {
                 string candidate = Path.Combine(configured, toolName);

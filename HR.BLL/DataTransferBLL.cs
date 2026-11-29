@@ -85,9 +85,16 @@ namespace HR.BLL
             text.Append("\u0646\u062a\u064a\u062c\u0629 \u0646\u0642\u0644 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0645\u0646 Access \u0625\u0644\u0649 PostgreSQL:\n");
             text.Append("\u0646\u0633\u062e\u0629 \u0623\u0645\u0627\u0646 \u0642\u0628\u0644 \u0627\u0644\u0646\u0642\u0644: ").Append(PreTransferBackupPath ?? "-").Append("\n");
             int transferred = 0, skipped = 0;
+            StringBuilder missing = new StringBuilder();
             foreach (TableTransferResult result in _tables)
             {
-                if (result.MissingInSource) { skipped++; continue; }
+                if (result.MissingInSource)
+                {
+                    skipped++;
+                    if (missing.Length > 0) { missing.Append(", "); }
+                    missing.Append(result.TableName);
+                    continue;
+                }
                 if (result.Error != null)
                 {
                     text.Append("\u2717 ").Append(result.TableName).Append(" \u2014 \u0641\u0634\u0644: ").Append(result.Error).Append("\n");
@@ -102,8 +109,9 @@ namespace HR.BLL
             }
             if (skipped > 0)
             {
-                text.Append("\u062c\u062f\u0627\u0648\u0644 \u063a\u0627\u0626\u0628\u0629 \u0639\u0646 \u0627\u0644\u0645\u0635\u062f\u0631 \u0648\u062a\u0645 \u062a\u062c\u0627\u0648\u0632\u0647\u0627: ")
-                    .Append(skipped.ToString(CultureInfo.InvariantCulture)).Append("\n");
+                text.Append("\u062c\u062f\u0627\u0648\u0644 \u063a\u0627\u0626\u0628\u0629 \u0639\u0646 \u0627\u0644\u0645\u0635\u062f\u0631 \u0648\u062a\u0645 \u062a\u062c\u0627\u0648\u0632\u0647\u0627 (")
+                    .Append(skipped.ToString(CultureInfo.InvariantCulture)).Append("): ")
+                    .Append(missing.ToString()).Append("\n");
             }
             text.Append("\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a: ").Append(transferred.ToString(CultureInfo.InvariantCulture))
                 .Append(" \u062c\u062f\u0648\u0644\u064b\u0627\u060c ").Append(TotalRowsInserted.ToString(CultureInfo.InvariantCulture))
