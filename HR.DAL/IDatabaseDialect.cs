@@ -26,5 +26,12 @@ namespace HR.DAL
 
         /// <summary>Quotes an identifier (table/column name) safely for the engine.</summary>
         string QuoteIdentifier(string name);
+
+        /// <summary>
+        /// Parameter placeholder for the n-th (0-based) parameter of a command.
+        /// Jet is positional ("?"); PostgreSQL uses named markers ("@p0").
+        /// Parameters must be added to the command in index order.
+        /// </summary>
+        string ParameterPlaceholder(int index);
     }
 }

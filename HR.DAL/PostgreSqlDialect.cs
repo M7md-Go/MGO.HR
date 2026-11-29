@@ -52,5 +52,14 @@ namespace HR.DAL
             }
             return "\"" + name.Replace("\"", "\"\"") + "\"";
         }
+
+        public string ParameterPlaceholder(int index)
+        {
+            if (index < 0)
+            {
+                throw new ArgumentException("\u0631\u0642\u0645 \u0627\u0644\u0645\u0639\u0637\u0649 \u064a\u062c\u0628 \u0623\u0646 \u064a\u0643\u0648\u0646 \u0635\u0641\u0631\u064b\u0627 \u0623\u0648 \u0623\u0643\u0628\u0631.");
+            }
+            return "@p" + index.ToString(CultureInfo.InvariantCulture);
+        }
     }
 }

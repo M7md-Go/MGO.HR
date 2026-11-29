@@ -27,6 +27,13 @@ namespace HR.Tests
             TestRunner.Run("DB11: migration planner ordering, duplicates, gaps, newer DB", TestMigrationPlanner);
             TestRunner.Run("DB12: identifier quoting per engine", TestQuoteIdentifier);
             TestRunner.Run("DB13: Access connection string keeps Jet 4.0 provider", TestAccessConnectionString);
+            TestRunner.Run("DB14: parameter placeholders differ per engine", TestParameterPlaceholders);
+            TestRunner.Run("DB15: provider factory selects the right provider per engine", TestProviderFactorySelection);
+            TestRunner.Run("DB16: Access provider basics (connection string, dialect, existence)", TestAccessProviderBasics);
+            TestRunner.Run("DB17: PG provider basics and Access-config rejection", TestPgProviderBasics);
+            TestRunner.Run("DB18: PG connection without Npgsql gives Arabic guidance", TestPgMissingDriver);
+            TestRunner.Run("DB19: connection failure classifier maps errors to Arabic categories", TestFailureClassifier);
+            TestRunner.Run("DB20: shared statement splitter strips comments and splits on semicolons", TestStatementSplitter);
         }
 
         private static void TestAccessTopLimit()
@@ -254,6 +261,127 @@ namespace HR.Tests
                 threw = true;
             }
             Check.True(threw, "Jet identifier containing ']' is rejected");
+        }
+
+        private static void TestParameterPlaceholders()
+        {
+            Check.Equal("?", new AccessDialect().ParameterPlaceholder(0), "Jet placeholder is positional '?'");
+            Check.Equal("?", new AccessDialect().ParameterPlaceholder(7), "Jet placeholder ignores the index");
+            Check.Equal("@p0", new PostgreSqlDialect().ParameterPlaceholder(0), "PG named marker p0");
+            Check.Equal("@p12", new PostgreSqlDialect().ParameterPlaceholder(12), "PG named marker p12");
+        }
+
+        private static void TestProviderFactorySelection()
+        {
+            DatabaseConfiguration access = new DatabaseConfiguration();
+            access.Engine = DatabaseEngine.Access;
+            access.MdbPath = "C:\\Data\\ModernTime.mdb";
+            IDatabaseProvider accessProvider = DatabaseProviderFactory.Create(access);
+            Check.True(accessProvider is AccessDatabaseProvider, "Access engine yields AccessDatabaseProvider");
+
+            DatabaseConfiguration network = new DatabaseConfiguration();
+            network.Engine = DatabaseEngine.PostgreSqlNetwork;
+            network.Host = "db.corp.local";
+            network.DatabaseName = "ModernTime";
+            network.Username = "moderntime_app";
+            network.EncryptedPassword = ProtectedConfig.Protect("x");
+            IDatabaseProvider pgProvider = DatabaseProviderFactory.Create(network);
+            Check.True(pgProvider is PostgreSqlDatabaseProvider, "PG engine yields PostgreSqlDatabaseProvider");
+
+            bool threw = false;
+            try
+            {
+                DatabaseProviderFactory.Create(new DatabaseConfiguration { Engine = (DatabaseEngine)99 });
+            }
+            catch (InvalidOperationException error)
+            {
+                threw = error.Message.Contains("\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641");
+            }
+            Check.True(threw, "unknown engine rejected in Arabic");
+        }
+
+        private static void TestAccessProviderBasics()
+        {
+            AccessDatabaseProvider provider = new AccessDatabaseProvider("Z:\\Definitely\\Missing\\ModernTime.mdb");
+            Check.True(provider.Engine == DatabaseEngine.Access, "engine is Access");
+            Check.True(provider.Dialect is AccessDialect, "dialect is AccessDialect");
+            Check.True(provider.ConnectionString.Contains("Microsoft.Jet.OLEDB.4.0"), "Jet provider in connection string");
+            Check.True(!provider.DatabaseExists(), "missing MDB reported as not existing");
+            Check.True(!provider.IsInitialized(), "missing MDB reported as not initialized");
+        }
+
+        private static void TestPgProviderBasics()
+        {
+            DatabaseConfiguration configuration = new DatabaseConfiguration();
+            configuration.Engine = DatabaseEngine.PostgreSqlLocal;
+            configuration.DatabaseName = "ModernTime";
+            configuration.Username = "moderntime_app";
+            configuration.EncryptedPassword = ProtectedConfig.Protect("x");
+            PostgreSqlDatabaseProvider provider = new PostgreSqlDatabaseProvider(configuration);
+            Check.True(provider.Engine == DatabaseEngine.PostgreSqlLocal, "engine is PG local");
+            Check.True(provider.Dialect is PostgreSqlDialect, "dialect is PostgreSqlDialect");
+            Check.True(provider.ConnectionString.Contains("Database=ModernTime"), "database name in connection string");
+
+            bool threw = false;
+            try
+            {
+                new PostgreSqlDatabaseProvider(new DatabaseConfiguration());
+            }
+            catch (ArgumentException)
+            {
+                threw = true;
+            }
+            Check.True(threw, "Access configuration rejected by the PG provider");
+        }
+
+        private static void TestPgMissingDriver()
+        {
+            DatabaseConfiguration configuration = new DatabaseConfiguration();
+            configuration.Engine = DatabaseEngine.PostgreSqlLocal;
+            configuration.DatabaseName = "ModernTime";
+            configuration.Username = "moderntime_app";
+            configuration.EncryptedPassword = ProtectedConfig.Protect("x");
+            PostgreSqlDatabaseProvider provider = new PostgreSqlDatabaseProvider(configuration);
+            bool threw = false;
+            try
+            {
+                provider.CreateOpenConnection();
+            }
+            catch (InvalidOperationException error)
+            {
+                threw = error.Message.Contains("Npgsql");
+            }
+            Check.True(threw, "without Npgsql the provider explains the missing driver in Arabic");
+        }
+
+        private static void TestFailureClassifier()
+        {
+            Check.True(ConnectionFailureClassifier.Classify(new Exception("FATAL: password authentication failed for user \"app\" (28P01)"))
+                == DatabaseFailureCategory.AuthenticationFailed, "28P01 -> authentication");
+            Check.True(ConnectionFailureClassifier.Classify(new Exception("database \"ModernTime\" does not exist"))
+                == DatabaseFailureCategory.DatabaseMissing, "missing database -> DatabaseMissing");
+            Check.True(ConnectionFailureClassifier.Classify(new Exception("NpgsqlException: Connection refused"))
+                == DatabaseFailureCategory.ServerNotInstalledOrStopped, "connection refused -> server stopped/not installed");
+            Check.True(ConnectionFailureClassifier.Classify(new System.Net.Sockets.SocketException())
+                == DatabaseFailureCategory.Unreachable, "socket failure -> unreachable");
+            Check.True(ConnectionFailureClassifier.Classify(new Exception("Authentication method 10 not supported"))
+                == DatabaseFailureCategory.IncompatibleVersion, "SCRAM negotiation failure -> incompatible version");
+            Check.True(ConnectionFailureClassifier.Classify(new Exception("anything else",
+                new Exception("28P01 secret")))
+                == DatabaseFailureCategory.AuthenticationFailed, "inner exceptions are walked");
+            Check.True(ConnectionFailureClassifier.ArabicMessage(DatabaseFailureCategory.AuthenticationFailed).Length > 0
+                && ConnectionFailureClassifier.ArabicMessage(DatabaseFailureCategory.ServerNotInstalledOrStopped).Length > 0,
+                "Arabic messages exist for the main categories");
+        }
+
+        private static void TestStatementSplitter()
+        {
+            List<string> statements = DbInitializer.SplitStatements(
+                "-- header comment\nCREATE TABLE A (Id LONG);\n-- between\nINSERT INTO A VALUES (1);\n");
+            Check.True(statements.Count == 2, "comment lines dropped, two statements kept");
+            Check.Equal("CREATE TABLE A (Id LONG)", statements[0], "whitespace trimmed");
+            Check.True(DbInitializer.SplitStatements(null) != null && DbInitializer.SplitStatements(null).Count == 0,
+                "null script yields an empty list");
         }
 
         private static void TestAccessConnectionString()
