@@ -51,6 +51,10 @@
       <Project>{0c9f52a8-6e4d-4b12-9a73-2d5f8c1a47e6}</Project>
       <Name>HR.Services</Name>
     </ProjectReference>
+    <ProjectReference Include="..\HR.DAL\HR.DAL.csproj">
+      <Project>{eab36d0f-d9b1-4439-9343-1356a4560339}</Project>
+      <Name>HR.DAL</Name>
+    </ProjectReference>
   </ItemGroup>
 
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

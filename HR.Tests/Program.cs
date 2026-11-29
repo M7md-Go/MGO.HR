@@ -9,6 +9,7 @@ namespace HR.Tests
             Console.WriteLine("ModernTime 2.0 QA suite (HR.Tests) - pure logic, no database.");
             AttendanceEngineTests.RunAll();
             PasswordHasherTests.RunAll();
+            DatabaseConfigTests.RunAll();
             return TestRunner.Finish();
         }
     }
