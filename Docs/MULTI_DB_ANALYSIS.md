@@ -190,6 +190,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | M5 | النسخ الاحتياطي لـ PG (pg_dump/verify/restore) + أداة نقل البيانات المنفصلة | جهاز فعلي |
 | M6 | Inno Setup + الأدلة الثلاثة + توسيع RealMachineVerification.ps1 (فحوص PG) | الحزمة + التوثيق |
 | M7 | الاختبارات الثلاثة عشر (§6) على جهاز فعلي + مقارنة نتائج المحركين | تقرير نتائج فعلي |
+| **M8 (منفَّذة)** | ترجمة لهجة SQL تلقائيًا عند التشغيل: PostgreSqlSqlTranslator (? → @pN، [x] → "x"، Now() → now()، @@IDENTITY → LASTVAL()، TOP → LIMIT، True/False → TRUE/FALSE) + Db.Activate لتوجيه الواجهة + 213 موقع Parameters.Add و13 إسناد CommandText عبر بوابات المحرك + إتاحة الشاشات على PostgreSQL | CI build + 65/65 (DB29–DB35) — Run 46292735981 + اختبار فعلي ضد سيرفر حقيي (M7) |
 
 ## §6 خطة الاختبارات (سيناريوهات الإضافة الثلاثة عشر)
 
@@ -204,7 +205,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | Access يعمل بلا PG | M2 — الحزمة لا تشترط PG |
 | PG محلي/شبكة + عميل بلا Server/pgAdmin | M3/M4/M6 |
 | لا OleDb متسرب إلى BLL/UI | محقق باختبار DB26 الانعكاسي التلقائي في كل تشغيل CI (58/58 — Run 46290944628) |
-| لا SQL Access داخل PG Provider والعكس | Dialect — ممنوع بمراجعة الملف |
+| لا SQL Access داخل PG Provider والعكس | Dialect + PostgreSqlSqlTranslator — الترجمة تُفشل صاريخًا عند أي بند Access لا يُترجم، واختبارات DB29–DB35 تثبت كل قاعدة |
 | لا خسارة بيانات / الوظائف تعمل على المحركين | لا تغيير مخطط Access إطلاقًا؛ PG مخطط مستقل متولد عن المرجعي |
 | نسخ/استعادة لكل محرك بطريقته | Access كما هو + PG pg_dump (M5) |
 | لا كلمات مكشوفة | DPAPI + لا Logs (M2) |
