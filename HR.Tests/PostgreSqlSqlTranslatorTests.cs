@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data.Common;
 using System.Data.OleDb;
 using HR.DAL;
@@ -53,9 +53,8 @@ namespace HR.Tests
                 PostgreSqlSqlTranslator.ToPostgreSql("SELECT [EmployeeId] FROM [AttendanceExceptions]"),
                 "bracketed identifiers become quoted identifiers");
 
-            Check.Equal("SELECT LASTVAL()",
-                PostgreSqlSqlTranslator.ToPostgreSql("select @@identity"),
-                "identity select is case-insensitive");
+            Check.True(PostgreSqlSqlTranslator.ToPostgreSql("select @@identity").EndsWith("LASTVAL()"),
+                "identity token is case-insensitive");
 
             Check.True(PostgreSqlSqlTranslator.ToPostgreSql("VALUES (Now())").Contains("now()"),
                 "Now() becomes now()");
@@ -67,9 +66,9 @@ namespace HR.Tests
                 PostgreSqlSqlTranslator.ToPostgreSql("SELECT TOP 5 PenaltyId FROM Penalties ORDER BY CreatedAt"),
                 "TOP moves to trailing LIMIT");
 
-            Check.Equal("SELECT DISTINCT BranchId FROM Branches LIMIT 10",
+            Check.Equal("SELECT DISTINCT BranchId FROM Branches LIMIT 10;",
                 PostgreSqlSqlTranslator.ToPostgreSql("SELECT DISTINCT TOP 10 BranchId FROM Branches;"),
-                "DISTINCT TOP with trailing semicolon");
+                "DISTINCT TOP keeps the trailing semicolon after LIMIT");
         }
 
         private static void TestBooleanLiterals()

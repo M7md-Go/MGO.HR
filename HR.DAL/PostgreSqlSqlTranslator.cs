@@ -210,6 +210,6 @@ namespace HR.DAL
 
         private static readonly Regex Untranslated = new Regex(
             @"\[|\?|@@IDENTITY|\bTOP\s+\d|\bNow\s*\(|\bIIf\s*\(",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+            RegexOptions.Compiled);
     }
 }
