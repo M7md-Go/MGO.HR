@@ -81,9 +81,15 @@ namespace HR.DAL
                 return placeholderIndex;
             }
             string segment = code.ToString();
+            // The generated PostgreSQL schema declares every table and column
+            // UNQUOTED, so the server folds all identifiers to lowercase; a
+            // case-preserving quoted identifier would therefore not match the
+            // actual catalog. Access identifiers are case-insensitive, so
+            // folding to lowercase preserves the meaning and matches the
+            // schema exactly (M5 regression fix).
             segment = BracketedIdentifiers.Replace(segment, delegate(Match match)
             {
-                return "\"" + match.Groups[1].Value + "\"";
+                return "\"" + match.Groups[1].Value.ToLowerInvariant() + "\"";
             });
             segment = IdentityToken.Replace(segment, "LASTVAL()");
             segment = NowFunction.Replace(segment, "now()");

@@ -218,6 +218,9 @@ namespace HR.UI.UI
             ToolStripMenuItem miDbSettings = new ToolStripMenuItem("نوع قاعدة البيانات وإعدادات الاتصال");
             miDbSettings.Click += OnDatabaseSettingsClick;
             miDatabase.DropDownItems.Add(miDbSettings);
+            ToolStripMenuItem miDataTransfer = new ToolStripMenuItem("نقل البيانات من Access إلى PostgreSQL");
+            miDataTransfer.Click += OnDataTransferClick;
+            miDatabase.DropDownItems.Add(miDataTransfer);
 
             // Tab 6: عن النظام والمطور.
             ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
@@ -478,6 +481,19 @@ namespace HR.UI.UI
                 return;
             }
             using (FrmDatabaseSettings dialog = new FrmDatabaseSettings())
+            {
+                dialog.ShowDialog(this);
+            }
+        }
+
+        private void OnDataTransferClick(object sender, EventArgs e)
+        {
+            if (!AppContext.HasAnyPermission(new string[] { "Database.Manage", "Settings.Manage" }))
+            {
+                Theme.ShowError("لا تملك صلاحية نقل البيانات بين محركات قواعد البيانات.");
+                return;
+            }
+            using (FrmDataTransfer dialog = new FrmDataTransfer())
             {
                 dialog.ShowDialog(this);
             }

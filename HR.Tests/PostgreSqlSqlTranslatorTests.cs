@@ -22,6 +22,7 @@ namespace HR.Tests
             TestRunner.Run("DB33: True/False literals translate", TestBooleanLiterals);
             TestRunner.Run("DB34: untranslatable Access constructs fail loudly", TestLoudFailure);
             TestRunner.Run("DB35: Db engine activation routes translation", TestEngineActivation);
+            TestRunner.Run("DB36: bracketed identifiers fold to the schema's lowercase catalog names", TestBracketLowercase);
         }
 
         private static void TestPlaceholderNumbering()
@@ -49,15 +50,29 @@ namespace HR.Tests
 
         private static void TestBracketsIdentityNow()
         {
-            Check.Equal("SELECT \"EmployeeId\" FROM \"AttendanceExceptions\"",
+            // The PostgreSQL schema is generated unquoted (all identifiers
+            // folded to lowercase), so a case-preserving quoted identifier
+            // would never match the real catalog — the translation must
+            // lowercase bracketed identifiers (DB36).
+            Check.Equal("SELECT \"employeeid\" FROM \"attendanceexceptions\"",
                 PostgreSqlSqlTranslator.ToPostgreSql("SELECT [EmployeeId] FROM [AttendanceExceptions]"),
-                "bracketed identifiers become quoted identifiers");
+                "bracketed identifiers become lowercase quoted identifiers matching the generated schema");
 
             Check.True(PostgreSqlSqlTranslator.ToPostgreSql("select @@identity").EndsWith("LASTVAL()"),
                 "identity token is case-insensitive");
 
             Check.True(PostgreSqlSqlTranslator.ToPostgreSql("VALUES (Now())").Contains("now()"),
                 "Now() becomes now()");
+        }
+
+        private static void TestBracketLowercase()
+        {
+            Check.Equal("SELECT * FROM " + "\"attendancedetails\" WHERE \"daynumber\" = @p0",
+                PostgreSqlSqlTranslator.ToPostgreSql("SELECT * FROM [AttendanceDetails] WHERE [DayNumber] = ?"),
+                "mixed-case bracketed identifiers become lowercase quoted identifiers");
+
+            Check.True(!PostgreSqlSqlTranslator.ToPostgreSql("SELECT [ShiftId] FROM [Shifts]").Contains("\"ShiftId\""),
+                "no case-preserving quoted identifier survives the translation");
         }
 
         private static void TestTopToLimit()
