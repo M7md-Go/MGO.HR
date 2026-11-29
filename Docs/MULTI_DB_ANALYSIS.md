@@ -184,7 +184,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 | المرحلة | المحتوى | بوابة الخروج |
 |---|---|---|
 | **M1 (هذه الوثيقة)** | تحليل + توافق + تصميم + PostgreSQL Schema كامل | اعتماد المالك لقرار §3.4 |
-| M2 | نواة التجريد: الواجهات + AccessDatabaseProvider (تغليف حرفي) + DatabaseConfiguration/DPAPI + إعادة توجيه Db + ترحيل التوقيعات إلى أنواع ADO.NET الأساسية | CI build + 30/30 + سلوك Access كما هو (لا تغييرات وظيفية) |
+| **M2 (منفَّذة بالكامل بما في هذا البند)** | نواة التجريد: الواجهات + AccessDatabaseProvider (تغليف حرفي) + DatabaseConfiguration/DPAPI + إعادة توجيه Db + ترحيل التوقيعات إلى أنواع ADO.NET الأساسية — تنفيذ التوقيعات فعليًا: الـ 24 مستودعًا + DemoDataBLL على DbConnection/DbCommand/DbDataReader/DbParameter/DbTransaction، وOleDb حصريّ بـ 5 ملفات Access خاصة، واختبار انعكاسي DB26 يثبت صفر OleDb في سطح HR.BLL. **حد شفاف:** ترجمة لهجة SQL لكل مستودع (أقواس/IIf/Now()/TOP/@@IDENTITY) مرحلة قادمة — شاشات PG لم تتفعل بعد | CI build + 58/58 (تشمل DB26–DB28) — Run 46290944628 + سلوك Access كما هو |
 | M3 | PostgreSqlDatabaseProvider + PostgreSQL_Schema + Migration Manager + بذور PG | CI build + اختبارات منطق Dialect/Migration + فحص بنية فعلي على جهاز |
 | M4 (منفَّذة) | frmDatabaseSetup + frmDatabaseSettings + بوابة أول التشغيل + DatabaseSetupBLL + DatabaseSetupPanel + اختبارات DB21–DB25 | CI build + 55/55 + مراجعة يدوية WinForms على جهاز |
 | M5 | النسخ الاحتياطي لـ PG (pg_dump/verify/restore) + أداة نقل البيانات المنفصلة | جهاز فعلي |
@@ -203,7 +203,7 @@ IDatabaseMigrationService — CurrentVersion(), MigrateTo(target), السجل ف
 |---|---|
 | Access يعمل بلا PG | M2 — الحزمة لا تشترط PG |
 | PG محلي/شبكة + عميل بلا Server/pgAdmin | M3/M4/M6 |
-| لا OleDb متسرب إلى BLL/UI | مسح آلي يُعاد في كل مرحلة (حاليًا: BLL موضعان موثقان ينتقلان في M2) |
+| لا OleDb متسرب إلى BLL/UI | محقق باختبار DB26 الانعكاسي التلقائي في كل تشغيل CI (58/58 — Run 46290944628) |
 | لا SQL Access داخل PG Provider والعكس | Dialect — ممنوع بمراجعة الملف |
 | لا خسارة بيانات / الوظائف تعمل على المحركين | لا تغيير مخطط Access إطلاقًا؛ PG مخطط مستقل متولد عن المرجعي |
 | نسخ/استعادة لكل محرك بطريقته | Access كما هو + PG pg_dump (M5) |

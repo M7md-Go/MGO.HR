@@ -165,5 +165,16 @@
 - ربط المدير في Program.Main: لا إعداح ← شاشة الإعداد؛ Access ← مسار التهيئة القائم بلا تغيير؛ PostgreSQL ← Bootstrap من الإعداد المحفوظ ثم رسالة معلوماتية صاريحة أن مسار بيانات الشاشات على PG ينعّط بعد هجرة توقيعات DAL (M2-signature).
 - اختبارات جديدة DB21–DB25 (5): خريطة التحقق العربية، دورة حفظ/تحميل بلا نص مصريح على القرص وبلا إكشاف للكلمة للواجهة، إعادة استخدام الشفرة عند كلمة فارغة، حجر دفق الإعدادات بلا جلسة وقبوله لمسؤول، فشل العمليات على نماذج غير صالحة برسائل عربية.
 
+### Multi-Database Workstream — المرحلة M2-توقيعات: مسح الـ OleDb من BLL/UI والمستودعات (منفَّذة)
+
+- مهاجرة التوقيعات: جميع ملفات المستودعات الـ 24 (HR.DAL) وDemoDataBLL (HR.BLL) انتقلت من OleDbConnection/OleDbCommand/OleDbDataReader/OleDbParameter/OleDbTransaction/OleDbException إلى أنواع ADO.NET الأساسية DbConnection/DbCommand/DbDataReader/DbParameter/DbTransaction/DbDataAdapter/DbException — بلا أي تغيير سلوكي: نفس الأوامر SQL، نفس المعاملات الموضعية، نفس المعاملات (الترانزاكشن).
+- مركزة الإنشاء: `Db.CreateCommand(sql, connection[, transaction])` عبر `connection.CreateCommand()` — لا `new OleDbCommand` خارج Db.cs؛ والإطلاق على معاملة أجنبية عن Jet يُرفض برسالة واضحة (مزوّد Jet لا يقبل إلا معاملات خاصّة باتصاله).
+- مساعد `Db.Add(command, parameter)`: لأن `DbParameterCollection.Add` يعيد موقع int (خلاف `OleDbParameterCollection.Add` القديم الذي كان يعيد المعامله) — جميع مواقع الإسناد بالقيمة (11) حولت، وأُعيد إثبات إسناد dayParameter/shiftParameter في ScheduleDAL بعد أن أسقطته المعالجة الآلية.
+- نقل التحقق من ملف النسخة الاحتياطية من BLL إلى DAL: `Db.VerifyJetFileOpens(path)` فتح MDB أي وقراءة فهرسه (بديل اكتشاف GetOleDbSchemaTable الذي كان في BackupBLL).
+- OleDb الآن حصريّ بالملفات الخمسة الخاصة بـ Access: Db، DbInitializer، DbSchema، AccessDatabaseProvider، AccessDialect — وصفر OleDb في BLL/UI/Services/Helpers وفي المستودعات الـ 24.
+- اختبارات جديدة DB26–DB28 (3): DB26 مسح انعكاسي لكامل سطح HR.BLL (الأنواع العودية، المعاملات، الخواص، الحقول) يثبت صفر أنواع System.Data.OleDb؛ DB27 مصانع Db.P/PDate/PCurrency/PNullableId تعيد DbParameter بالقيم واللافوء صحية؛ DB28 ارتباط مصفوفة معاملات أساسية ورفض معاملة غريبة عن Jet.
+- حد شفاف منلقول: هجرة التوقيعات لا تعني ترجمة لهجة SQL — المستودعات ما زالت تحوي [أقواس] وIIf وNow() و? وTOP و@@IDENTITY؛ شاشات PG الفعلية تتطلّب مرحلة ترجمة اللهجة لكل مستودع (مرحلة قادمة).
+- CI الأخير: بناء ناجح واختبارات 58/58 (الـ 55 سابقة + DB26–DB28) بعد 5 إصلاحات تجميع/اختبار مركّزة (Run 46290944628: Passed 58, Failed 0).
+
 ### بنود لم تُنفَّذ بعد (بشفافية)
 - اختبارات التكامل مع Jet/WinForms/ZKTeco وسيناريوهات ScheduleBLL 13–15 وقياسات الأداء على جهاز فعلي — أداة القياس جاهزة في `Tools/RealMachineVerification.ps1`؛ قرار الوسم/النشر للإصدار 2.0 (مالك المستودع — CI ينشئ Release تلقائيًا عند الوسم).
