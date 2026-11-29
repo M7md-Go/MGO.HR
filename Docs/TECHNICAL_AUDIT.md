@@ -103,7 +103,7 @@
 | R-02 | حلقة تلوين العطلات الرسمية مكررة | `FrmMonthlySchedule.cs` + `FrmEmployeeSchedule.cs` (نفس كتلة PublicHolidayBLL.List + recurring) | ازدواجية منطق عطلة الشهر | مساعد مشترك `ScheduleUiHelper.HolidaysInMonth(year,month)` |
 | R-03 | مصفوفات أسماء الأشهر/الأيام العربية مكررة | `FrmMonthlySchedule.MonthNames/WeekdayAr` + `FrmEmployeeSchedule.ArabicMonth/DayNameAr` | صيانة نصوص موزعة | نقلها إلى Theme أو Helper واحد |
 | R-04 | نافذتا سبب إلزامي شبه متطابقتين | `ReasonDialog` (FrmMonthlySchedule) و`DecideDialog` (FrmScheduleChanges) | ازدواجية | مكوّن حوار مشترك |
-| A-02 | كلاسات ضخمة | FrmMonthlySchedule (1,722)، ReportEngine (1,404)، ScheduleBLL (782) | صعوبة اختبار وصيانة | تقسيم تدريجي **بعد** رصده (لا تحريك أعمى) |
+| A-02 | كلاسات ضخمة — ✓ مقسّمان الأكبران (FrmMonthlySchedule → 505+254+531+346، ReportEngine → 398+583+165+282؛ ScheduleBLL 782 أُبقي كمرشّح تالٍ لأنه متكامل المسؤولية) | FrmMonthlySchedule (1,722)، ReportEngine (1,404)، ScheduleBLL (782) | صعوبة اختبار وصيانة | تقسيم تدريجي **بعد** رصده (لا تحريك أعمى) |
 | E-01 | حذف استثناءات أيام التعديل اليدوي عند إعادة الحساب | `AttendanceDAL.WriteEngineResults:204` يحذف الاستثناءات غير اليدوية لكل processedKeys بما فيها أيام SkipKeys ثم لا يعيد توليدها | فقد استثناءات محرك تاريخية لأيام عدلها مستخدم يدويًا — سلوك محتمل القبول لكنه غير موثق للمستخدم | **أُصلح في Phase 2 (قرار المستخدم)**: استثناء أيام SkipKeys من الحذف (معلمة preservedKeys) + بيان الأيام المحمية في نتيجة التشغيل وسجل التدقيق |
 | E-02 | `CalculateRestDayWork` لا يلتقط بصمات ما بعد منتصف الليل لليوم المرتاح | `AttendanceEngine.cs` (`dayEnd = date.Date.AddDays(1)`) | ساعات عمل يوم راحة تمتد لما بعد 00:00 تُنسب لليوم التالي | مراجعة مع حالة اختبار وردية راحة ليلية |
 | D-01 | التاريخ ممثَّل بصيغتين (AttDate تاريخ فقط + StartTime/EndTimestamp كامل) | المخطط + `AttendanceDAL` | قابل للالتباس في التقارير | توحيد الاصطلاح (تاريخ فقط للتواريخ، timestamp للبطاقات) + توثيق |
@@ -132,7 +132,7 @@
 | المرحلة | المحتوى | الملفات |
 |---|---|---|
 | 2 (فورية) | A-01 ✓ (منجز)، S-01 إجبار تغيير كلمة المرور، B-01 تحقق ما بعد النسخ، E-01 قرار موثق | AttendanceBLL/EngineModels/AttendanceEngine، UserBLL/DbInitializer/DbSchema/FrmLogin، BackupBLL |
-| 3 | R-01..R-04 التكرار، تقسيم الأكبر الكلاسات حيث يثبت الحاجة | UI + BLL |
+| 3 | R-01..R-04 التكرار ✓، تقسيم الأكبر الكلاسات ✓ (A-02: FrmMonthlySchedule → 4 أجزاء partial، ReportEngine → 4 أجزاء partial — نقل حرفي بلا تغيير سلوكي؛ تفصيل أدنى الأسطر للأدنى بالدليل) | UI + BLL |
 | 4 | قاعدة البيانات والأداء (DATABASE_REFACTORING.md) | DbInitializer + Schema.sql |
 | 5 | محرك الحضور E-02 + استيراد Excel (معطَّل افتراضيًا) — ✓ منجز (FingerprintImportBLL + FrmFingerprintImport، إعداد `Fp.ExcelImportEnabled` + صلاحية `Fingerprint.Import`، القيود موثقة في ATTENDANCE_ENGINE §6) | AttendanceEngine + FingerprintImportBLL + FrmFingerprintImport |
 | 6 | UI/UX — ◐ جزئي (U-01 حالة انشغال موحَّدة `Theme.RunBusy` على 7 معالجات ثقيلة في 5 نوافذ + U-02 توحيد مُحدِّد الموظف في نوافذ التصفية: 9 نسخ مكررة → `EmployeeResolve.ToId` الصارم؛ بقية الواجهة موحَّدة أصلًا عبر Theme — التفاصيل في CHANGELOG) | UI |
