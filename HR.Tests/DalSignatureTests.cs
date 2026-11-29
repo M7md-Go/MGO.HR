@@ -26,38 +26,38 @@ namespace HR.Tests
 
         private static void TestBllSurfaceHasNoOleDb()
         {
-            Assembly oleDbAssembly = typeof(OleDbConnection).Assembly;
             List<string> leaks = new List<string>();
             foreach (Type type in BllAssembly.GetTypes())
             {
-                CheckType(type, oleDbAssembly, leaks, "type " + type.FullName);
+                CheckType(type, leaks, "type " + type.FullName);
                 foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
                     BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
                 {
-                    CheckType(method.ReturnType, oleDbAssembly, leaks, type.FullName + "." + method.Name + " return");
+                    CheckType(method.ReturnType, leaks, type.FullName + "." + method.Name + " return");
                     foreach (ParameterInfo parameter in method.GetParameters())
                     {
-                        CheckType(parameter.ParameterType, oleDbAssembly, leaks,
+                        CheckType(parameter.ParameterType, leaks,
                             type.FullName + "." + method.Name + " param " + parameter.Name);
                     }
                 }
                 foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic |
                     BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
                 {
-                    CheckType(property.PropertyType, oleDbAssembly, leaks, type.FullName + "." + property.Name);
+                    CheckType(property.PropertyType, leaks, type.FullName + "." + property.Name);
                 }
                 foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
                     BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
                 {
-                    CheckType(field.FieldType, oleDbAssembly, leaks, type.FullName + "." + field.Name);
+                    CheckType(field.FieldType, leaks, type.FullName + "." + field.Name);
                 }
             }
             Check.True(leaks.Count == 0, "no OleDb types in HR.BLL: " + string.Join(", ", leaks.ToArray()));
         }
 
-        private static void CheckType(Type type, Assembly oleDbAssembly, List<string> leaks, string where)
+        private static void CheckType(Type type, List<string> leaks, string where)
         {
-            if (type == null || type.Assembly != oleDbAssembly)
+            if (type == null || type.FullName == null ||
+                !type.FullName.StartsWith("System.Data.OleDb", StringComparison.Ordinal))
             {
                 return;
             }
@@ -103,9 +103,15 @@ namespace HR.Tests
                 command.Parameters.AddRange(parameters);
                 Check.Equal(3, command.Parameters.Count, "base-typed parameter array binds to the command");
 
-                DbCommand transactional = Db.CreateCommand("UPDATE T SET A = ?", connection,
-                    new StubTransaction());
-                Check.True(transactional.Transaction != null, "transaction overload binds the transaction");
+                try
+                {
+                    Db.CreateCommand("UPDATE T SET A = ?", connection, new StubTransaction());
+                    Check.True(false, "a transaction not created by a Jet connection must be rejected");
+                }
+                catch (InvalidOperationException)
+                {
+                    Check.True(true, "the facade rejects transactions foreign to the Jet provider");
+                }
             }
         }
 

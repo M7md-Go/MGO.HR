@@ -72,11 +72,21 @@ namespace HR.DAL
             return command;
         }
 
-        /// <summary>Creates a provider command bound to an open transaction.</summary>
+        /// <summary>
+        /// Creates a provider command bound to an open transaction. The Jet
+        /// provider only accepts transactions created by one of its own
+        /// connections, so a foreign DbTransaction is rejected explicitly.
+        /// </summary>
         public static DbCommand CreateCommand(string sql, DbConnection connection, DbTransaction transaction)
         {
+            OleDbTransaction jetTransaction = transaction as OleDbTransaction;
+            if (jetTransaction == null)
+            {
+                throw new InvalidOperationException(
+                    "The Access engine requires a transaction created by its own connection (OleDbTransaction).");
+            }
             DbCommand command = CreateCommand(sql, connection);
-            command.Transaction = transaction;
+            command.Transaction = jetTransaction;
             return command;
         }
 
