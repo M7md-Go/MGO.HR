@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Data.Common;
 using HR.Helpers;
 
+using AppContext = HR.Helpers.AppContext;
+
 namespace HR.DAL
 {
     /// <summary>
