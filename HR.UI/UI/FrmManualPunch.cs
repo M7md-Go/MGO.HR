@@ -21,13 +21,14 @@ namespace HR.UI.UI
         private readonly DateTimePicker _dtpDate;
         private readonly DateTimePicker _dtpTime;
         private readonly ComboBox _cboFlag;
+        private readonly TextBox _txtReason;
 
         public FrmManualPunch(Action onSaved)
         {
             _onSaved = onSaved;
             Theme.Apply(this);
             Text = "إدخال بصمة يدويًا";
-            ClientSize = new Size(440, 230);
+            ClientSize = new Size(440, 270);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;
@@ -77,23 +78,33 @@ namespace HR.UI.UI
             _cboFlag.Width = 120;
             _cboFlag.Location = new Point(20, 148);
 
+            Label lblReason = new Label();
+            lblReason.Text = "السبب (إلزامي — يُسجَّل في سجل التدقيق):";
+            lblReason.AutoSize = true;
+            lblReason.Location = new Point(20, 180);
+
+            _txtReason = new TextBox();
+            _txtReason.Location = new Point(20, 202);
+            _txtReason.Size = new Size(400, 23);
+            _txtReason.MaxLength = 200;
+
             Label lblNote = new Label();
-            lblNote.Text = "تُحفظ البصمة موسومة (إدخال يدوي) وتُحتسب في محرك الحضور مثل أي بصمة.";
+            lblNote.Text = "تُحفظ البصمة موسومة (إدخال يدوي) وتُحتسب في محرك الحضور مثل أي بصمة — الإدخال محدود بعدد أيام إلى الخلف من الإعدادات.";
             lblNote.AutoSize = true;
             lblNote.ForeColor = Theme.HeaderTextColor;
-            lblNote.Location = new Point(20, 180);
+            lblNote.Location = new Point(20, 234);
 
             Button btnOk = new Button();
             btnOk.Text = "إدخال";
             btnOk.Width = 90;
-            btnOk.Location = new Point(330, 200);
+            btnOk.Location = new Point(330, 240);
             btnOk.Font = Theme.Font(9f);
             btnOk.Click += delegate { OnSaveClick(); };
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Width = 90;
-            btnCancel.Location = new Point(230, 200);
+            btnCancel.Location = new Point(230, 240);
             btnCancel.DialogResult = DialogResult.Cancel;
 
             Controls.Add(lblEmployee);
@@ -104,6 +115,8 @@ namespace HR.UI.UI
             Controls.Add(_dtpTime);
             Controls.Add(lblFlag);
             Controls.Add(_cboFlag);
+            Controls.Add(lblReason);
+            Controls.Add(_txtReason);
             Controls.Add(lblNote);
             Controls.Add(btnOk);
             Controls.Add(btnCancel);
@@ -124,7 +137,7 @@ namespace HR.UI.UI
                 }
                 DateTime logTime = _dtpDate.Value.Date.Add(_dtpTime.Value.TimeOfDay);
                 int inOutFlag = _cboFlag.SelectedIndex;
-                FingerprintBLL.AddManualLog(employee.EmployeeId, logTime, inOutFlag);
+                FingerprintBLL.AddManualLog(employee.EmployeeId, logTime, inOutFlag, _txtReason.Text);
                 Theme.ShowInfo("تم إدخال البصمة يدويًا للموظف " + employee.FullNameAr +
                     "\n" + (inOutFlag == 0 ? "دخول" : "خروج") + " — " + logTime.ToString("yyyy-MM-dd HH:mm") +
                     "\nأعد احتساب الفترة من محرك الحضور لتحديث النتائج.");

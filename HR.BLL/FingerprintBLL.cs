@@ -81,13 +81,30 @@ namespace HR.BLL
         /// exposed here so screens never touch HR.DAL.</summary>
         public const string ManualSource = FingerprintDAL.ManualSource;
 
+        /// <summary>Feature gate for manual punch entry (Fp.ManualEntryEnabled).</summary>
+        public static bool IsManualEntryEnabled()
+        {
+            return SettingsBLL.GetBool("Fp.ManualEntryEnabled", true);
+        }
+
         /// <summary>Manually enters one punch by an authorized decision. The punch
         /// is stored in FingerprintLogs (SourceFile = MANUAL) and counts in the
         /// engine like any other punch, while staying marked as manual everywhere
-        /// (logs screen + audit trail).</summary>
-        public static void AddManualLog(int employeeId, DateTime logTime, int inOutFlag)
+        /// (logs screen + audit trail). Anti-tamper controls: feature flag,
+        /// mandatory reason, and a configurable days-back limit
+        /// (Fp.ManualEntryMaxDaysBack, 0 = unlimited) so raw punches cannot be
+        /// rewritten from the past.</summary>
+        public static void AddManualLog(int employeeId, DateTime logTime, int inOutFlag, string reason)
         {
             AppContext.RequirePermission("Fingerprint.ManualEntry");
+            if (!IsManualEntryEnabled())
+            {
+                throw new BusinessException("الإدخال اليدوي للبصمات معطَّل من الإعدادات (Fp.ManualEntryEnabled).");
+            }
+            if (string.IsNullOrEmpty(reason) || reason.Trim().Length < 3)
+            {
+                throw new BusinessException("سبب الإدخال اليدوي إلزامي (3 أحرف على الأقل) — يُسجَّل في سجل التدقيق.");
+            }
             if (inOutFlag != 0 && inOutFlag != 1)
             {
                 throw new BusinessException("نوع البصمة يجب أن يكون دخول أو خروج.");
@@ -95,6 +112,12 @@ namespace HR.BLL
             if (logTime > DateTime.Now)
             {
                 throw new BusinessException("لا يمكن إدخال بصمة بوقت مستقبلي.");
+            }
+            int maxDaysBack = SettingsBLL.GetInt("Fp.ManualEntryMaxDaysBack", 7);
+            if (maxDaysBack > 0 && logTime.Date < DateTime.Today.AddDays(-maxDaysBack))
+            {
+                throw new BusinessException("الإدخال اليدوي مسموح حتى " + maxDaysBack +
+                    " يومًا إلى الخلف من اليوم فقط (Fp.ManualEntryMaxDaysBack) — حماية للبصمات الخام.");
             }
             Employee employee = EmployeeBLL.GetById(employeeId);
             if (employee == null)
@@ -114,7 +137,8 @@ namespace HR.BLL
             AuditBLL.Log("Fp.AddManualLog", "FingerprintLogs", null, null,
                 "EmployeeId=" + employeeId +
                 ", LogTime=" + logTime.ToString("yyyy-MM-dd HH:mm:ss") +
-                ", Flag=" + inOutFlag);
+                ", Flag=" + inOutFlag +
+                ", Reason=" + reason.Trim());
         }
 
         /// <summary>Connects, reads the serial number and releases the device.</summary>
@@ -410,7 +434,7 @@ namespace HR.BLL
 
         /// <summary>Raw-log browser for the UI (read-only; never touches the device).</summary>
         public static List<FingerprintLogView> SearchRawLogs(int? deviceId, DateTime? fromTime,
-            DateTime? toTime, int maxRows)
+            DateTime? toTime, int maxRows, bool manualOnly)
         {
             if (maxRows <= 0 || maxRows > 5000)
             {
@@ -420,7 +444,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0646\u0647\u0627\u064a\u0629 \u0642\u0628\u0644 \u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0628\u062f\u0627\u064a\u0629.");
             }
-            return FingerprintDAL.SearchLogs(deviceId, null, fromTime, toTime, maxRows);
+            return FingerprintDAL.SearchLogs(deviceId, null, fromTime, toTime, maxRows, manualOnly);
         }
 
         /// <summary>

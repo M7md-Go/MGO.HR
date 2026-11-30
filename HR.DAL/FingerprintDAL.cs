@@ -171,6 +171,14 @@ namespace HR.DAL
         public static List<FingerprintLogView> SearchLogs(int? deviceId, int? employeeId,
             DateTime? fromTime, DateTime? toTime, int maxRows)
         {
+            return SearchLogs(deviceId, employeeId, fromTime, toTime, maxRows, false);
+        }
+
+        /// <summary>Browser rows with an optional manual-entry-only filter —
+        /// the follow-up view over manually entered punches.</summary>
+        public static List<FingerprintLogView> SearchLogs(int? deviceId, int? employeeId,
+            DateTime? fromTime, DateTime? toTime, int maxRows, bool manualOnly)
+        {
             StringBuilder sql = new StringBuilder(
                 "SELECT TOP " + maxRows + " l.LogId, l.DeviceId, d.DeviceName, l.EmployeeId, l.EmpDevCode, " +
                 "e.EmployeeCode, e.FullNameAr, l.LogTime, l.InOutFlag, l.SourceFile, l.CreatedAt " +
@@ -197,6 +205,11 @@ namespace HR.DAL
             {
                 sql.Append(" AND l.LogTime <= ?");
                 parameters.Add(Db.PDate(toTime.Value));
+            }
+            if (manualOnly)
+            {
+                sql.Append(" AND l.SourceFile = ?");
+                parameters.Add(Db.P(ManualSource));
             }
             sql.Append(" ORDER BY l.LogTime DESC, l.LogId DESC");
             return Db.ReadList(sql.ToString(), MapLogView, parameters.ToArray());

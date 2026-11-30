@@ -25,6 +25,7 @@ namespace HR.UI.UI
         private DateTimePicker _dtpTo;
         private Button _btnSearch;
         private Button _btnManual;
+        private CheckBox _chkManualOnly;
         private Label _lblCount;
         private DataGridView _grid;
         private List<Device> _devices;
@@ -97,8 +98,15 @@ namespace HR.UI.UI
             _btnManual.Text = "إدخال يدوي";
             _btnManual.Height = 28;
             _btnManual.Margin = new Padding(10, 5, 3, 0);
-            _btnManual.Enabled = AppContext.HasAnyPermission(new string[] { "Fingerprint.ManualEntry" });
+            _btnManual.Enabled = AppContext.HasAnyPermission(new string[] { "Fingerprint.ManualEntry" }) &&
+                FingerprintBLL.IsManualEntryEnabled();
             _btnManual.Click += delegate { OnManualEntryClick(); };
+
+            _chkManualOnly = new CheckBox();
+            _chkManualOnly.Text = "اليدوي فقط";
+            _chkManualOnly.AutoSize = true;
+            _chkManualOnly.Margin = new Padding(10, 8, 3, 0);
+            _chkManualOnly.CheckedChanged += delegate { Reload(); };
 
             _lblCount = new Label();
             _lblCount.Text = "";
@@ -114,6 +122,7 @@ namespace HR.UI.UI
             filterBar.Controls.Add(_dtpTo);
             filterBar.Controls.Add(_btnSearch);
             filterBar.Controls.Add(_btnManual);
+            filterBar.Controls.Add(_chkManualOnly);
             filterBar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
@@ -165,7 +174,8 @@ namespace HR.UI.UI
                 int? deviceId = selectedDeviceId == 0 ? (int?)null : selectedDeviceId;
                 DateTime fromTime = _dtpFrom.Value.Date;
                 DateTime toTime = _dtpTo.Value.Date.AddDays(1).AddSeconds(-1);
-                List<FingerprintLogView> rows = FingerprintBLL.SearchRawLogs(deviceId, fromTime, toTime, MaxRows);
+                List<FingerprintLogView> rows = FingerprintBLL.SearchRawLogs(deviceId, fromTime, toTime,
+                    MaxRows, _chkManualOnly.Checked);
 
                 _grid.Columns.Clear();
                 _grid.Rows.Clear();
@@ -215,8 +225,17 @@ namespace HR.UI.UI
                         (object)row.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss");
                 }
 
+                int manualCount = 0;
+                foreach (FingerprintLogView row in rows)
+                {
+                    if (string.Equals(row.SourceFile, FingerprintBLL.ManualSource, StringComparison.Ordinal))
+                    {
+                        manualCount++;
+                    }
+                }
                 _lblCount.Text = "عدد السجلات: " + rows.Count + " / " + MaxRows +
-                    " — مطابقة لموظف: " + matchedCount;
+                    " — مطابقة لموظف: " + matchedCount +
+                    " — إدخال يدوي: " + manualCount;
             }
             catch (BusinessException expected)
             {

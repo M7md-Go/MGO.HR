@@ -653,6 +653,10 @@ VALUES ('Att.MaxAllowedLatePerIncident', '60', 'حد التأخير للحالة
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.MonthlyLateAllowanceMin', '360', 'سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ManualEntryEnabled', '1', 'تشغيل الإدخال اليدوي للبصمات بقرار معتمد (1 = مفعل، 0 = معطل)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ManualEntryMaxDaysBack', '7', 'أقصى عمق زمني للإدخال اليدوي بالأيام إلى الخلف من اليوم — حماية للبصمات الخام من العبث (0 = بلا حد)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesEarlyLeave', '15', 'فتح الانصراف المبكر المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.LateCountMode', 'FromShiftStart', 'احتساب التأخير: FromShiftStart أو AfterGrace', Now());

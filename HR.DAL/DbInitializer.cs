@@ -186,6 +186,30 @@ namespace HR.DAL
                             "', Now())");
                     }
                 }
+                using (OleDbCommand manualEntryEnabledCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ManualEntryEnabled'", connection))
+                {
+                    if (Convert.ToInt32(manualEntryEnabledCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Fp.ManualEntryEnabled', '1', '" +
+                            "تشغيل الإدخال اليدوي للبصمات بقرار معتمد (1 = مفعل، 0 = معطل)" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand manualEntryDaysCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ManualEntryMaxDaysBack'", connection))
+                {
+                    if (Convert.ToInt32(manualEntryDaysCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Fp.ManualEntryMaxDaysBack', '7', '" +
+                            "أقصى عمق زمني للإدخال اليدوي بالأيام إلى الخلف من اليوم — حماية للبصمات الخام من العبث (0 = بلا حد)" +
+                            "', Now())");
+                    }
+                }
                 using (OleDbCommand excelImportCount = new OleDbCommand(
                     "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ExcelImportEnabled'", connection))
                 {
