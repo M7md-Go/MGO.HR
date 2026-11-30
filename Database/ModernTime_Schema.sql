@@ -619,6 +619,8 @@ VALUES ('Fingerprint.ReadUsers', 'البصمات: قراءة مستخدمي ال
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Fingerprint.Import', 'البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Fingerprint.ManualEntry', 'البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.View', 'الموظفون: عرض الموظفين والبحث دون تعديل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.Files', 'الموظفون: إدارة ملفات ومرفقات الموظفين');

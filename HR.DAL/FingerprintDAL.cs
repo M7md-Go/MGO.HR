@@ -247,5 +247,28 @@ namespace HR.DAL
         {
             return Db.Count("SELECT COUNT(*) FROM FingerprintLogs WHERE DeviceId = ?", Db.P(deviceId));
         }
+
+        /// <summary>Source marker for manually entered punches (approved by an
+        /// authorized decision in the system). The engine consumes them like any
+        /// other punch; screens use the marker to show them as manual entry.</summary>
+        public const string ManualSource = "MANUAL";
+
+        /// <summary>Inserts a manually entered punch (DeviceId NULL, SourceFile =
+        /// MANUAL). Returns false when an identical record (employee, time, flag)
+        /// already exists — the UQ_Log semantics apply to manual entry too.</summary>
+        public static bool InsertManualLog(int employeeId, string empDevCode, DateTime logTime, int inOutFlag)
+        {
+            FingerprintLog entry = new FingerprintLog();
+            entry.EmployeeId = employeeId;
+            entry.EmpDevCode = empDevCode;
+            entry.LogTime = logTime;
+            entry.InOutFlag = inOutFlag;
+            if (LogExists(entry))
+            {
+                return false;
+            }
+            entry.SourceFile = ManualSource;
+            return RowInsert(entry, null) == 1;
+        }
     }
 }

@@ -22,6 +22,7 @@ namespace HR.UI.UI
         private DateTimePicker _dtpFrom;
         private DateTimePicker _dtpTo;
         private Button _btnSearch;
+        private Button _btnManual;
         private Label _lblCount;
         private DataGridView _grid;
         private List<Device> _devices;
@@ -90,6 +91,13 @@ namespace HR.UI.UI
             _btnSearch.Margin = new Padding(10, 5, 3, 0);
             _btnSearch.Click += delegate { Reload(); };
 
+            _btnManual = new Button();
+            _btnManual.Text = "إدخال يدوي";
+            _btnManual.Height = 28;
+            _btnManual.Margin = new Padding(10, 5, 3, 0);
+            _btnManual.Enabled = AppContext.HasAnyPermission(new string[] { "Fingerprint.ManualEntry" });
+            _btnManual.Click += delegate { OnManualEntryClick(); };
+
             _lblCount = new Label();
             _lblCount.Text = "";
             _lblCount.AutoSize = true;
@@ -103,6 +111,7 @@ namespace HR.UI.UI
             filterBar.Controls.Add(lblTo);
             filterBar.Controls.Add(_dtpTo);
             filterBar.Controls.Add(_btnSearch);
+            filterBar.Controls.Add(_btnManual);
             filterBar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
@@ -191,7 +200,15 @@ namespace HR.UI.UI
                     gridRow.Cells["LogTime"].Value = row.LogTime == null ? null :
                         (object)row.LogTime.Value.ToString("yyyy-MM-dd HH:mm:ss");
                     gridRow.Cells["InOutFlag"].Value = TranslateFlag(row.InOutFlag);
-                    gridRow.Cells["SourceFile"].Value = string.IsNullOrEmpty(row.SourceFile) ? "-" : row.SourceFile;
+                    if (string.Equals(row.SourceFile, FingerprintBLL.ManualSource, StringComparison.Ordinal))
+                    {
+                        gridRow.Cells["SourceFile"].Value = "إدخال يدوي";
+                        gridRow.Cells["SourceFile"].Style.BackColor = Theme.StatusWarn;
+                    }
+                    else
+                    {
+                        gridRow.Cells["SourceFile"].Value = string.IsNullOrEmpty(row.SourceFile) ? "-" : row.SourceFile;
+                    }
                     gridRow.Cells["CreatedAt"].Value = row.CreatedAt == null ? null :
                         (object)row.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss");
                 }
@@ -207,6 +224,22 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmFingerprintLogs.Reload");
                 Theme.ShowError("حدث خطأ أثناء تحميل سجلات البصمة.");
+            }
+        }
+
+        private void OnManualEntryClick()
+        {
+            try
+            {
+                using (FrmManualPunch dialog = new FrmManualPunch(Reload))
+                {
+                    dialog.ShowDialog(this);
+                }
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmFingerprintLogs.OnManualEntryClick");
+                Theme.ShowError("حدث خطأ أثناء فتح نافذة الإدخال اليدوي.");
             }
         }
 

@@ -77,6 +77,46 @@ namespace HR.BLL
     /// </summary>
     public static class FingerprintBLL
     {
+        /// <summary>Source marker of manually entered punches (FingerprintDAL.ManualSource) —
+        /// exposed here so screens never touch HR.DAL.</summary>
+        public const string ManualSource = FingerprintDAL.ManualSource;
+
+        /// <summary>Manually enters one punch by an authorized decision. The punch
+        /// is stored in FingerprintLogs (SourceFile = MANUAL) and counts in the
+        /// engine like any other punch, while staying marked as manual everywhere
+        /// (logs screen + audit trail).</summary>
+        public static void AddManualLog(int employeeId, DateTime logTime, int inOutFlag)
+        {
+            AppContext.RequirePermission("Fingerprint.ManualEntry");
+            if (inOutFlag != 0 && inOutFlag != 1)
+            {
+                throw new BusinessException("نوع البصمة يجب أن يكون دخول أو خروج.");
+            }
+            if (logTime > DateTime.Now)
+            {
+                throw new BusinessException("لا يمكن إدخال بصمة بوقت مستقبلي.");
+            }
+            Employee employee = EmployeeBLL.GetById(employeeId);
+            if (employee == null)
+            {
+                throw new BusinessException("الموظف المحدد غير موجود.");
+            }
+            if (string.Equals(employee.Status, EmployeeBLL.StatusArchived, StringComparison.Ordinal))
+            {
+                throw new BusinessException("الموظف مؤرشف — لا يمكن إدخال بصمة يدوية له.");
+            }
+            bool inserted = FingerprintDAL.InsertManualLog(employeeId, employee.EmployeeCode,
+                logTime, inOutFlag);
+            if (!inserted)
+            {
+                throw new BusinessException("توجد بصمة مسجلة مسبقًا لنفس الموظف بنفس الوقت والنوع.");
+            }
+            AuditBLL.Log("Fp.AddManualLog", "FingerprintLogs", null, null,
+                "EmployeeId=" + employeeId +
+                ", LogTime=" + logTime.ToString("yyyy-MM-dd HH:mm:ss") +
+                ", Flag=" + inOutFlag);
+        }
+
         /// <summary>Connects, reads the serial number and releases the device.</summary>
         public static string TestConnection(Device device)
         {
