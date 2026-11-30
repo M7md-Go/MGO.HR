@@ -216,6 +216,8 @@ namespace HR.UI.UI
                 int selectedDepartment = (int)_cboDepartment.SelectedValue;
                 int? departmentId = selectedDepartment == 0 ? (int?)null : selectedDepartment;
                 List<AttendanceView> rows = AttendanceBLL.Browse(fromDate, toDate, employeeId, departmentId);
+                Dictionary<string, string> exceptionSummary =
+                    AttendanceBLL.ExceptionSummaryByDay(fromDate, toDate, employeeId);
 
                 _grid.Columns.Clear();
                 _grid.Rows.Clear();
@@ -226,6 +228,7 @@ namespace HR.UI.UI
                 AddColumn("StartTime", "الحضور الفعلي", 110);
                 AddColumn("EndTime", "الانصراف الفعلي", 110);
                 AddColumn("Status", "الحالة", 90);
+                AddColumn("Exceptions", "الحالات المرفوعة", 220);
                 AddColumn("MinutesWorked", "دقائق العمل", 80);
                 AddColumn("OvertimeMin", "دقائق إضافية", 80);
                 AddColumn("LateMinutes", "دقائق التأخير", 80);
@@ -249,6 +252,16 @@ namespace HR.UI.UI
                         (object)row.EndTime.Value.ToString("yyyy-MM-dd HH:mm");
                     string status = TranslateStatus(row.Status);
                     gridRow.Cells["Status"].Value = status;
+                    if (row.EmployeeId != null && row.AttDate != null)
+                    {
+                        string dayExceptions = null;
+                        if (exceptionSummary.TryGetValue(
+                            row.EmployeeId.Value + "|" + row.AttDate.Value.Date.Ticks, out dayExceptions))
+                        {
+                            gridRow.Cells["Exceptions"].Value = dayExceptions;
+                            gridRow.Cells["Exceptions"].Style.BackColor = Theme.StatusWarn;
+                        }
+                    }
                     gridRow.Cells["MinutesWorked"].Value = row.MinutesWorked;
                     gridRow.Cells["OvertimeMin"].Value = row.OvertimeMin;
                     gridRow.Cells["LateMinutes"].Value = (row.LateMinutes ?? 0) > 0 ? (object)row.LateMinutes : null;

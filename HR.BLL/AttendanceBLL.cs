@@ -195,6 +195,52 @@ namespace HR.BLL
             return AttendanceDAL.Browse(fromDate.Date, toDate.Date, employeeId, departmentId, 2000);
         }
 
+        /// <summary>Per employee-day raised-exception summary for the engine screen.
+        /// Key "employeeId|date.Ticks" → Arabic type names (with values) joined
+        /// by "+" so multi-case days (late + early leave, missing punch + late,
+        /// punches on approved leave) are all shown.</summary>
+        public static Dictionary<string, string> ExceptionSummaryByDay(DateTime fromDate, DateTime toDate,
+            int? employeeId)
+        {
+            List<AttendanceExceptionView> rows = AttendanceExceptionDAL.Browse(employeeId, fromDate.Date,
+                toDate.Date, null, 5000);
+            Dictionary<string, List<string>> grouped = new Dictionary<string, List<string>>();
+            foreach (AttendanceExceptionView row in rows)
+            {
+                if (row.EmployeeId == null || row.AttDate == null || string.IsNullOrEmpty(row.ExcType))
+                {
+                    continue;
+                }
+                string key = row.EmployeeId.Value + "|" + row.AttDate.Value.Date.Ticks;
+                List<string> names;
+                if (!grouped.TryGetValue(key, out names))
+                {
+                    names = new List<string>();
+                    grouped[key] = names;
+                }
+                names.Add(ExceptionText(row));
+            }
+            Dictionary<string, string> summary = new Dictionary<string, string>();
+            foreach (KeyValuePair<string, List<string>> pair in grouped)
+            {
+                pair.Value.Reverse();
+                summary[pair.Key] = string.Join(" + ", pair.Value.ToArray());
+            }
+            return summary;
+        }
+
+        private static string ExceptionText(AttendanceExceptionView row)
+        {
+            string name = AttendanceExceptionBLL.TypeName(row.ExcType);
+            if (row.ExcValue != null &&
+                (row.ExcType == "Late" || row.ExcType == "EarlyLeave" ||
+                 row.ExcType == "LateSettlement" || row.ExcType == "LateAllowanceExceeded"))
+            {
+                name += " " + row.ExcValue.Value;
+            }
+            return name;
+        }
+
         /// <summary>Rules snapshot — every value lives in System Settings (rule 11/36).</summary>
         private static EngineRules LoadRules()
         {
