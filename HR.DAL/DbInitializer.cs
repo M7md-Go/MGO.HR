@@ -162,6 +162,30 @@ namespace HR.DAL
                             "', Now())");
                     }
                 }
+                using (OleDbCommand maxLatePerIncidentCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Att.MaxAllowedLatePerIncident'", connection))
+                {
+                    if (Convert.ToInt32(maxLatePerIncidentCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Att.MaxAllowedLatePerIncident', '60', '" +
+                            "حد التأخير للحالة الواحدة بالدقائق — ما فوقه تأخير يستوجب تسوية وإحالة للشئون القانونية ولا يُحتسب ضمن السقف الشهري" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand monthlyLateAllowanceCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Att.MonthlyLateAllowanceMin'", connection))
+                {
+                    if (Convert.ToInt32(monthlyLateAllowanceCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Att.MonthlyLateAllowanceMin', '360', '" +
+                            "سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)" +
+                            "', Now())");
+                    }
+                }
                 using (OleDbCommand excelImportCount = new OleDbCommand(
                     "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ExcelImportEnabled'", connection))
                 {

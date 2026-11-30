@@ -200,6 +200,8 @@ namespace HR.BLL
         {
             EngineRules rules = new EngineRules();
             rules.GraceMinutesLate = SettingsBLL.GetInt("Att.GraceMinutesLate", 30);
+            rules.MaxAllowedLatePerIncident = SettingsBLL.GetInt("Att.MaxAllowedLatePerIncident", 60);
+            rules.MonthlyLateAllowanceMin = SettingsBLL.GetInt("Att.MonthlyLateAllowanceMin", 360);
             rules.GraceMinutesEarlyLeave = SettingsBLL.GetInt("Att.GraceMinutesEarlyLeave", 15);
             rules.DuplicatePunchWindowMin = SettingsBLL.GetInt("Att.DuplicatePunchWindowMin", 1);
             rules.OvertimeThresholdMin = SettingsBLL.GetInt("Sch.OTMinThresholdMinutes", 30);

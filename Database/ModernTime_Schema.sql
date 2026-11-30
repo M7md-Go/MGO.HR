@@ -647,6 +647,10 @@ VALUES ('Org.CompanyNameAr', 'Modern Time', 'اسم المؤسسة', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesLate', '30', 'فتح التأخير المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.MaxAllowedLatePerIncident', '60', 'حد التأخير للحالة الواحدة بالدقائق — ما فوقه تأخير يستوجب تسوية وإحالة للشئون القانونية ولا يُحتسب ضمن السقف الشهري', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.MonthlyLateAllowanceMin', '360', 'سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesEarlyLeave', '15', 'فتح الانصراف المبكر المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.LateCountMode', 'FromShiftStart', 'احتساب التأخير: FromShiftStart أو AfterGrace', Now());

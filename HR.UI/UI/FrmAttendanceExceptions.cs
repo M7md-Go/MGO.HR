@@ -20,7 +20,8 @@ namespace HR.UI.UI
     {
         private static readonly string[] TypeCodes = new string[]
         {
-            "", "BadShift", "Absent", "MissingPunch", "ExtraPunch", "Late", "EarlyLeave", "OverContinuous"
+            "", "BadShift", "Absent", "MissingPunch", "ExtraPunch", "Late", "EarlyLeave", "OverContinuous",
+            "LateSettlement", "LateAllowanceExceeded", "LeaveWithPunch"
         };
 
         private ComboBox _cboType;
@@ -76,6 +77,9 @@ namespace HR.UI.UI
             _cboType.Items.Add("تأخير (دقائق)");
             _cboType.Items.Add("انصراف مبكر (دقائق)");
             _cboType.Items.Add("تجاوز ساعات متواصلة");
+            _cboType.Items.Add("تأخير يستوجب تسوية (إحالة قانونية)");
+            _cboType.Items.Add("تجاوز سقف التأخير الشهري (مجازاة)");
+            _cboType.Items.Add("حضور في يوم إجازة معتمدة");
             _cboType.SelectedIndex = 0;
 
             Label lblEmployee = new Label();

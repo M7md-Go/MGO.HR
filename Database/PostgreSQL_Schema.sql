@@ -702,6 +702,8 @@ INSERT INTO EmployeeStatus (StatusCode, StatusName) VALUES ('PartTime', 'دوا�
 INSERT INTO EmployeeStatus (StatusCode, StatusName) VALUES ('Intern', 'متدرب');
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Org.CompanyNameAr', 'Modern Time', 'اسم المؤسسة', now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Att.GraceMinutesLate', '30', 'فتح التأخير المسموح (دقيقة)', now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Att.MaxAllowedLatePerIncident', '60', 'حد التأخير للحالة الواحدة بالدقائق — ما فوقه تأخير يستوجب تسوية وإحالة للشئون القانونية ولا يُحتسب ضمن السقف الشهري', now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Att.MonthlyLateAllowanceMin', '360', 'سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)', now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Att.GraceMinutesEarlyLeave', '15', 'فتح الانصراف المبكر المسموح (دقيقة)', now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Att.LateCountMode', 'FromShiftStart', 'احتساب التأخير: FromShiftStart أو AfterGrace', now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) VALUES ('Att.MaxContinuousWorkHours', '24', 'أقصى ساعات عمل متواصلة', now());

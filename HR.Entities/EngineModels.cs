@@ -11,6 +11,13 @@ namespace HR.Entities
     {
         /// <summary>Att.GraceMinutesLate — arrival later than shift start + grace counts as late.</summary>
         public int GraceMinutesLate { get; set; }
+        /// <summary>Att.MaxAllowedLatePerIncident — a single late incident above this many minutes
+        /// is a settlement late (LateSettlement, referred to legal affairs) and is NOT counted
+        /// toward the monthly allowance. 0 = every late counts toward the allowance.</summary>
+        public int MaxAllowedLatePerIncident { get; set; }
+        /// <summary>Att.MonthlyLateAllowanceMin — monthly cap of allowed late minutes per employee;
+        /// crossing it raises LateAllowanceExceeded (penalty) on the crossing day. 0 = disabled.</summary>
+        public int MonthlyLateAllowanceMin { get; set; }
         /// <summary>Att.GraceMinutesEarlyLeave — leaving earlier than shift end - grace counts as early leave.</summary>
         public int GraceMinutesEarlyLeave { get; set; }
         /// <summary>Att.DuplicatePunchWindowMin — consecutive punches within the window collapse into one.</summary>

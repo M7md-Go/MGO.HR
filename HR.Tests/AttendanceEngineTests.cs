@@ -41,6 +41,11 @@ namespace HR.Tests
             TestRunner.Run("S20 schedule referencing missing shift; BadShift exception", S20BadShift);
             TestRunner.Run("S21 employee without shift => no Absent, rest rows only", S21NoShiftEmployee);
             TestRunner.Run("S22 workday overtime beyond threshold", S22WorkdayOvertime);
+            TestRunner.Run("S23 late beyond 60-min incident cap => LateSettlement", S23LateSettlement);
+            TestRunner.Run("S24 monthly late allowance cap crossed once", S24MonthlyLateAllowance);
+            TestRunner.Run("S25 missing out punch with late => both exceptions", S25MissingPunchWithLate);
+            TestRunner.Run("S26 punches on approved-leave day => LeaveWithPunch", S26LeaveWithPunch);
+            TestRunner.Run("S27 late + early leave on the same day", S27LateAndEarlyLeaveTogether);
         }
 
         private static void S01PresentOnTime()
@@ -587,6 +592,107 @@ namespace HR.Tests
             Check.Equal(1.5, ot.Rate, "ordinary OT rate");
             Check.Equal("Pending", ot.Status, "pending approval");
             Check.Equal(0, output.Exceptions.Count, "no exceptions");
+        }
+
+        private static void S23LateSettlement()
+        {
+            EngineCalculationInput input = EngineFixtures.Input(EngineFixtures.Monday, EngineFixtures.Monday);
+            EngineFixtures.AddCell(input, EngineFixtures.Monday, 1);
+            EngineFixtures.AddPunch(input, new DateTime(2024, 7, 1, 8, 1, 0), 0);
+            EngineFixtures.AddPunch(input, EngineFixtures.Monday.AddHours(13), 1);
+
+            EngineCalculationOutput output = AttendanceEngine.Calculate(input);
+
+            AttendanceException exc = EngineFixtures.ExceptionOf(output, "LateSettlement");
+            Check.True(exc != null, "LateSettlement exception");
+            Check.Equal(61, exc.ExcValue ?? -1, "settlement late minutes");
+            Check.Equal(0, EngineFixtures.ExceptionCount(output, "Late"), "not counted as ordinary Late");
+            Attendance row = EngineFixtures.RowFor(output, EngineFixtures.Monday);
+            Check.Equal("Late", row.Status, "status");
+            Check.Equal(61, row.LateMinutes, "row late minutes");
+        }
+
+        private static void S24MonthlyLateAllowance()
+        {
+            EngineCalculationInput input = EngineFixtures.Input(EngineFixtures.Monday, new DateTime(2024, 7, 7));
+            DateTime[] days = new DateTime[]
+            {
+                EngineFixtures.Monday, EngineFixtures.Tuesday, EngineFixtures.Wednesday,
+                new DateTime(2024, 7, 4), EngineFixtures.Saturday, new DateTime(2024, 7, 7)
+            };
+            foreach (DateTime day in days)
+            {
+                EngineFixtures.AddCell(input, day, 1);
+                EngineFixtures.AddPunch(input, day.AddHours(7).AddMinutes(31), 0);
+                EngineFixtures.AddPunch(input, day.AddHours(13).AddMinutes(5), 1);
+            }
+            input.Rules.MonthlyLateAllowanceMin = 100;
+
+            EngineCalculationOutput output = AttendanceEngine.Calculate(input);
+
+            Check.Equal(6, output.AttendanceRows.Count, "six workday rows");
+            Check.Equal(6, EngineFixtures.ExceptionCount(output, "Late"), "six late incidents");
+            Check.Equal(1, EngineFixtures.ExceptionCount(output, "LateAllowanceExceeded"), "cap flagged once");
+            AttendanceException exc = EngineFixtures.ExceptionOf(output, "LateAllowanceExceeded");
+            Check.True(exc != null, "LateAllowanceExceeded exception");
+            Check.Equal(124, exc.ExcValue ?? -1, "running total on the crossing day");
+            Check.True(exc.AttDate.HasValue && exc.AttDate.Value == new DateTime(2024, 7, 4), "flagged on the 4th late day");
+        }
+
+        private static void S25MissingPunchWithLate()
+        {
+            EngineCalculationInput input = EngineFixtures.Input(EngineFixtures.Monday, EngineFixtures.Monday);
+            EngineFixtures.AddCell(input, EngineFixtures.Monday, 1);
+            EngineFixtures.AddPunch(input, new DateTime(2024, 7, 1, 7, 45, 0), 0);
+
+            EngineCalculationOutput output = AttendanceEngine.Calculate(input);
+
+            Check.Equal(1, EngineFixtures.ExceptionCount(output, "MissingPunch"), "MissingPunch exception");
+            AttendanceException late = EngineFixtures.ExceptionOf(output, "Late");
+            Check.True(late != null, "Late exception raised alongside MissingPunch");
+            Check.Equal(45, late.ExcValue ?? -1, "late minutes");
+            Attendance row = EngineFixtures.RowFor(output, EngineFixtures.Monday);
+            Check.Equal("MissingPunch", row.Status, "status");
+            Check.Equal(45, row.LateMinutes, "row late minutes");
+        }
+
+        private static void S26LeaveWithPunch()
+        {
+            EngineCalculationInput input = EngineFixtures.Input(EngineFixtures.Monday, EngineFixtures.Monday);
+            EngineFixtures.AddCell(input, EngineFixtures.Monday, 1);
+            LeaveRequest leave = new LeaveRequest();
+            leave.EmployeeId = 1;
+            leave.StartDate = EngineFixtures.Monday;
+            leave.EndDate = EngineFixtures.Monday;
+            input.ApprovedLeaves.Add(leave);
+            EngineFixtures.AddPunch(input, EngineFixtures.Monday.AddHours(7), 0);
+            EngineFixtures.AddPunch(input, EngineFixtures.Monday.AddHours(13), 1);
+
+            EngineCalculationOutput output = AttendanceEngine.Calculate(input);
+
+            Attendance row = EngineFixtures.RowFor(output, EngineFixtures.Monday);
+            Check.Equal("Leave", row.Status, "approved leave wins the day");
+            Check.Equal(1, EngineFixtures.ExceptionCount(output, "LeaveWithPunch"), "LeaveWithPunch exception");
+            Check.True(EngineFixtures.ExceptionOf(output, "LeaveWithPunch") != null, "LeaveWithPunch raised");
+        }
+
+        private static void S27LateAndEarlyLeaveTogether()
+        {
+            EngineCalculationInput input = EngineFixtures.Input(EngineFixtures.Monday, EngineFixtures.Monday);
+            EngineFixtures.AddCell(input, EngineFixtures.Monday, 1);
+            EngineFixtures.AddPunch(input, new DateTime(2024, 7, 1, 7, 45, 0), 0);
+            EngineFixtures.AddPunch(input, new DateTime(2024, 7, 1, 12, 30, 0), 1);
+
+            EngineCalculationOutput output = AttendanceEngine.Calculate(input);
+
+            AttendanceException late = EngineFixtures.ExceptionOf(output, "Late");
+            Check.True(late != null && late.ExcValue == 45, "Late 45 exception");
+            AttendanceException early = EngineFixtures.ExceptionOf(output, "EarlyLeave");
+            Check.True(early != null && early.ExcValue == 30, "EarlyLeave 30 exception");
+            Attendance row = EngineFixtures.RowFor(output, EngineFixtures.Monday);
+            Check.Equal("Late", row.Status, "late takes the status");
+            Check.Equal(45, row.LateMinutes, "row late minutes");
+            Check.Equal(30, row.EarlyLeaveMinutes, "row early minutes");
         }
 
         private static PublicHoliday Holiday(DateTime date, bool recurring)

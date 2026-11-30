@@ -47,6 +47,9 @@ namespace HR.BLL
             if (excType == "Late") { return "تأخير (دقائق)"; }
             if (excType == "EarlyLeave") { return "انصراف مبكر (دقائق)"; }
             if (excType == "OverContinuous") { return "تجاوز ساعات متواصلة"; }
+            if (excType == "LateSettlement") { return "تأخير يستوجب تسوية (إحالة للشئون القانونية)"; }
+            if (excType == "LateAllowanceExceeded") { return "تجاوز سقف التأخير الشهري (مجازاة)"; }
+            if (excType == "LeaveWithPunch") { return "حضور/بصمات في يوم إجازة معتمدة"; }
             return excType;
         }
     }

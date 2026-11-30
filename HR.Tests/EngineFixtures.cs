@@ -18,6 +18,8 @@ namespace HR.Tests
         {
             EngineRules rules = new EngineRules();
             rules.GraceMinutesLate = 30;
+            rules.MaxAllowedLatePerIncident = 60;
+            rules.MonthlyLateAllowanceMin = 360;
             rules.GraceMinutesEarlyLeave = 15;
             rules.DuplicatePunchWindowMin = 1;
             rules.OvertimeThresholdMin = 30;
