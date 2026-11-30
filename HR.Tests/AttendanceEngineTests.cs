@@ -630,7 +630,9 @@ namespace HR.Tests
 
             EngineCalculationOutput output = AttendanceEngine.Calculate(input);
 
-            Check.Equal(6, output.AttendanceRows.Count, "six workday rows");
+            Check.Equal(7, output.AttendanceRows.Count, "six workday rows + Friday rest row");
+            Attendance restRow = EngineFixtures.RowFor(output, EngineFixtures.Friday);
+            Check.True(restRow != null && restRow.Status == "WeeklyRest", "Friday stays WeeklyRest");
             Check.Equal(6, EngineFixtures.ExceptionCount(output, "Late"), "six late incidents");
             Check.Equal(1, EngineFixtures.ExceptionCount(output, "LateAllowanceExceeded"), "cap flagged once");
             AttendanceException exc = EngineFixtures.ExceptionOf(output, "LateAllowanceExceeded");
