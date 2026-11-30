@@ -15,7 +15,8 @@ namespace HR.BLL
     /// للمشروع كاملاً»). Inserts a coherent, clearly-labelled demo dataset on a
     /// FRESH (empty) database only: organisation tree, 24 Arabic employees,
     /// demo users (password Demo@123), devices, two weeks of fingerprint
-    /// punches, approved monthly schedules for the current and previous month,
+    /// punches, approved monthly schedules for the current and previous month
+    /// with the demo employees rotated through varied day/long/night shifts,
     /// balances/requests/missions/penalties/overtime/adjustments/holidays and
     /// demo employee files — then runs the REAL attendance engine over the
     /// seeded punches so Attendance is produced by the normal pipeline.
@@ -439,6 +440,7 @@ namespace HR.BLL
 
                 string insertLog = "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
                     "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                Dictionary<string, int[]> demoShifts = LoadDemoShiftTimes(connection, transaction);
                 int punches = 0;
                 int workDayIndex = -1;
                 DateTime day = DateTime.Today.AddDays(-PunchDaysBack);
@@ -458,15 +460,19 @@ namespace HR.BLL
                             }
 
                             // deterministic rotation: across 13 working days every
-                            // employee passes through every engine test case exactly once.
+                            // employee passes through every engine test case exactly once,
+                            // timed against the shift scheduled for that employee that month.
                             int scenario = (workDayIndex + i) % 13;
+                            int startMin, endMin;
+                            ResolveDemoShiftSpan(demoShifts, DemoShiftCodeFor(i, day), out startMin, out endMin);
                             punches += SeedScenarioPunches(connection, transaction, insertLog,
-                                deviceMainId, employeeId, i, day, scenario);
+                                deviceMainId, employeeId, i, day, scenario, startMin, endMin);
                         }
                     }
                     day = day.AddDays(1);
                 }
                 summary.Add("FingerprintLogs", punches);
+                summary.Notes.Add("تنويع الجداول الشهرية: " + employeeIds.Count + " موظفًا يوزَّعون بدوران ثابت على ورديات M2 وX وM1 وL وM وN (ليلية عابرة لمنتصف الليل) والجمعة راحة للجميع، والدوران يتقدَّم محفةً كل شهر فيختلف تخطيط الشهر السابق عن الشهر الحالي، والبصمات مولَّدة نسبيةً لأوقات الوردية المخططة لكل موظف.");
                 summary.Notes.Add("مصفوفة سيناريوهات البصمات الكاملة (دوران يومي لكل موظف عبر 13 حالة): حضور طبيعي، تأخير تجاوز فتحة السماح، تأخير كبير (90+ دقيقة)، حضور قبل موعد الوردية، انصراف قبل الموعد، تأخير وانصراف مبكر معًا، بصمة حضور ناقصة، بصمة انصراف ناقصة، بصمة وحيدة وسط اليوم، دقائق إضافية بعد الوردية (~95 دقيقة)، إضافي كبير (~235 دقيقة)، بصمات زائدة بنمط الانصراف والعودة (استثناء بصمة زائدة)، وبصمة مكررة داخل نافذة الإهمال (المحرك يتجاهل التكرار) — مع غياب كامل كل دورة لتقييم حسابات المحرك بدقة.");
                 return null;
             });
@@ -481,9 +487,85 @@ namespace HR.BLL
             return 1;
         }
 
+        // ============================ demo schedule plan ============================
+
+        // Monthly-schedule variety: the demo employees rotate through the six
+        // seeded shifts (office, long and night) and the rotation advances one
+        // slot per month, so the two seeded monthly schedules mix M2/X/M1/L/M/N
+        // across employees and differ between months while staying deterministic
+        // and reproducible.
+        private static readonly string[] DemoShiftRotation = new string[] { "M2", "X", "M1", "L", "M", "N" };
+
+        private static string DemoShiftCodeFor(int employeeIndex, DateTime day)
+        {
+            int monthOffset = (day.Year - DateTime.Today.Year) * 12 + day.Month - DateTime.Today.Month;
+            monthOffset %= DemoShiftRotation.Length;
+            if (monthOffset < 0)
+            {
+                monthOffset += DemoShiftRotation.Length;
+            }
+            return DemoShiftRotation[(employeeIndex + monthOffset) % DemoShiftRotation.Length];
+        }
+
+        private static Dictionary<string, int[]> LoadDemoShiftTimes(DbConnection connection, DbTransaction transaction)
+        {
+            Dictionary<string, int[]> shifts = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
+            using (DbCommand command = Db.CreateCommand(
+                "SELECT ShiftCode, StartTime, EndTime FROM Shifts", connection, transaction))
+            using (DbDataReader reader = command.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    string code = Convert.ToString(reader["ShiftCode"]);
+                    if (string.IsNullOrEmpty(code) || shifts.ContainsKey(code))
+                    {
+                        continue;
+                    }
+                    shifts[code] = new int[]
+                    {
+                        ParseHmMinutes(Convert.ToString(reader["StartTime"])),
+                        ParseHmMinutes(Convert.ToString(reader["EndTime"]))
+                    };
+                }
+            }
+            return shifts;
+        }
+
+        private static int ParseHmMinutes(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return 0;
+            }
+            string[] parts = value.Split(':');
+            int hours = parts.Length > 0 ? Convert.ToInt32(parts[0]) : 0;
+            int minutes = parts.Length > 1 ? Convert.ToInt32(parts[1]) : 0;
+            return hours * 60 + minutes;
+        }
+
+        private static void ResolveDemoShiftSpan(Dictionary<string, int[]> shifts, string code, out int startMin, out int endMin)
+        {
+            int[] span;
+            if (shifts.TryGetValue(code, out span))
+            {
+                startMin = span[0];
+                endMin = span[1];
+            }
+            else
+            {
+                startMin = 8 * 60;   // schema fallback: the M2 office shift
+                endMin = 15 * 60;
+            }
+            if (endMin <= startMin)  // night shift crossing midnight (e.g. N 22:00-06:00)
+            {
+                endMin += 24 * 60;
+            }
+        }
+
         /// <summary>
-        /// Punch-pattern factory for attendance-engine verification (demo shift
-        /// 08:00-15:00; grace late 30 min; grace early-leave 15 min; overtime
+        /// Punch-pattern factory for attendance-engine verification. Punch times
+        /// are relative to the shift scheduled for that employee that month
+        /// (grace late 30 min; grace early-leave 15 min; overtime
         /// threshold 30 min). Each scenario drives a distinct engine status or
         /// exception when the seeded database is recalculated:
         ///   0  normal on-time day            -> Present
@@ -501,88 +583,89 @@ namespace HR.BLL
         ///  12  duplicate 30 s inside window  -> repeat ignored by the dedup window, no exception
         /// </summary>
         private static int SeedScenarioPunches(DbConnection connection, DbTransaction transaction,
-            string insertSql, int deviceId, int employeeId, int index, DateTime day, int scenario)
+            string insertSql, int deviceId, int employeeId, int index, DateTime day, int scenario,
+            int startMin, int endMin)
         {
             int jitter = Pseudo(index, day.Day, 5); // realistic 0-4 minute drift
+            DateTime shiftStart = day.AddMinutes(startMin);
+            DateTime shiftEnd = day.AddMinutes(endMin);
 
-            int inHour = 7, inMinute = 52 + jitter;         // default: early real arrival
-            int outHour = 15, outMinute = 4 + jitter;       // default: shortly after shift end
+            DateTime inTime = shiftStart.AddMinutes(-8 + jitter);   // default: early real arrival
+            DateTime outTime = shiftEnd.AddMinutes(4 + jitter);     // default: shortly after shift end
             bool punchIn = true, punchOut = true;
 
             if (scenario == 1)          // late past grace
             {
-                inHour = 8; inMinute = 44 + jitter; outMinute = 6 + jitter;
+                inTime = shiftStart.AddMinutes(44 + jitter); outTime = shiftEnd.AddMinutes(6 + jitter);
             }
             else if (scenario == 2)     // severe late (90+ minutes)
             {
-                inHour = 9; inMinute = 31 + jitter; outMinute = 2 + jitter;
+                inTime = shiftStart.AddMinutes(91 + jitter); outTime = shiftEnd.AddMinutes(2 + jitter);
             }
             else if (scenario == 3)     // punch before shift time
             {
-                inHour = 7; inMinute = 8 + jitter; outMinute = 2 + jitter;
+                inTime = shiftStart.AddMinutes(-52 + jitter); outTime = shiftEnd.AddMinutes(2 + jitter);
             }
             else if (scenario == 4)     // exit before shift end (early leave)
             {
-                inMinute = 56 + jitter; outHour = 14; outMinute = 4 + jitter;
+                inTime = shiftStart.AddMinutes(-4 + jitter); outTime = shiftEnd.AddMinutes(-56 + jitter);
             }
             else if (scenario == 5)     // late arrival + early leave together
             {
-                inHour = 8; inMinute = 52 + jitter; outHour = 13; outMinute = 52 + jitter;
+                inTime = shiftStart.AddMinutes(52 + jitter); outTime = shiftEnd.AddMinutes(-68 + jitter);
             }
             else if (scenario == 6)     // missing exit punch
             {
-                inMinute = 54 + jitter; punchOut = false;
+                inTime = shiftStart.AddMinutes(-6 + jitter); punchOut = false;
             }
             else if (scenario == 7)     // missing entry punch (out beyond the in window -> Absent)
             {
-                punchIn = false; outMinute = 7 + jitter;
+                punchIn = false; outTime = shiftEnd.AddMinutes(7 + jitter);
             }
             else if (scenario == 8)     // single midday punch -> MissingPunch
             {
-                punchIn = false; punchOut = false; outHour = 12; outMinute = 40;
+                punchIn = false; outTime = shiftStart.AddMinutes(280);
             }
             else if (scenario == 9)     // overtime ~95 minutes
             {
-                inMinute = 52 + jitter; outHour = 16; outMinute = 35 + jitter;
+                inTime = shiftStart.AddMinutes(-8 + jitter); outTime = shiftEnd.AddMinutes(95 + jitter);
             }
             else if (scenario == 10)    // heavy overtime ~235 minutes
             {
-                inMinute = 50 + jitter; outHour = 18; outMinute = 55 + jitter;
+                inTime = shiftStart.AddMinutes(-10 + jitter); outTime = shiftEnd.AddMinutes(235 + jitter);
             }
             else if (scenario == 11)    // extra punches: out + back in (lunch style)
             {
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(7).AddMinutes(55), 1);
+                    shiftStart.AddMinutes(-5), 1);
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(11).AddMinutes(35), 0);
+                    shiftStart.AddMinutes(215), 0);
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(12).AddMinutes(25), 1);
+                    shiftStart.AddMinutes(265), 1);
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(15).AddMinutes(3), 0);
+                    shiftEnd.AddMinutes(3), 0);
                 return 4;
             }
             else if (scenario == 12)    // duplicate punch inside the dedup window (30 s apart)
             {
-                DateTime firstIn = day.AddHours(7).AddMinutes(55);
+                DateTime firstIn = shiftStart.AddMinutes(-5);
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index, firstIn, 1);
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
                     firstIn.AddSeconds(30), 1);
                 InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(15).AddMinutes(2 + jitter), 0);
+                    shiftEnd.AddMinutes(2 + jitter), 0);
                 return 3;
             }
 
             int count = 0;
             if (punchIn)
             {
-                InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(inHour).AddMinutes(inMinute), 1);
+                InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index, inTime, 1);
                 count++;
             }
             if (punchOut)
             {
-                InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index,
-                    day.AddHours(outHour).AddMinutes(outMinute), 0);
+                InsertPunch(connection, transaction, insertSql, deviceId, employeeId, index, outTime, 0);
                 count++;
             }
             return count;
@@ -600,10 +683,9 @@ namespace HR.BLL
                 int closedYear = month.Year;
                 details += Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
                 {
-                    int workShiftId = ScalarId(connection, transaction,
-                        "SELECT TOP 1 ShiftId FROM Shifts WHERE ShiftCode = 'M2'");
                     int restShiftId = ScalarId(connection, transaction,
                         "SELECT TOP 1 ShiftId FROM Shifts WHERE ShiftCode = 'FR'");
+                    Dictionary<string, int> shiftIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                     int scheduleId = ExecId(connection, transaction,
                         "INSERT INTO MonthlySchedules (YearVal, MonthVal, Status, CreatedBy, CreatedAt, ApprovedBy, ApprovedAt) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -614,6 +696,14 @@ namespace HR.BLL
                     string insert = "INSERT INTO ScheduleDetails (ScheduleId, EmployeeId, DayNumber, ShiftId) VALUES (?, ?, ?, ?)";
                     for (int e = 0; e < employeeIds.Count; e++)
                     {
+                        string shiftCode = DemoShiftCodeFor(e, month);
+                        int workShiftId;
+                        if (!shiftIds.TryGetValue(shiftCode, out workShiftId))
+                        {
+                            workShiftId = ScalarId(connection, transaction,
+                                "SELECT TOP 1 ShiftId FROM Shifts WHERE ShiftCode = '" + shiftCode + "'");
+                            shiftIds[shiftCode] = workShiftId;
+                        }
                         for (int d = 1; d <= DateTime.DaysInMonth(closedYear, closedMonth); d++)
                         {
                             DayOfWeek weekday = new DateTime(closedYear, closedMonth, d).DayOfWeek;
