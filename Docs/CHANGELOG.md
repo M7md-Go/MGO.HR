@@ -222,5 +222,33 @@
 
 - قيود مكافحة العبث بالبصمات الخام على الإدخال اليدوي (طلب المستخدم): مفتاح تشغيل `Fp.ManualEntryEnabled` (افتراضي مفعل — يُعطَّل من الإعدادات)، سبب إلزامي (3 أحرف على الأقل) يُدخله المصرَّح له ويُسجَّل كاملًا في سجل التدقيق مع كل بصمة، وحد زمني `Fp.ManualEntryMaxDaysBack` (افتراضي 7 أيام إلى الخلف، 0 = بلا حد) يمنع إعادة كتابة الماضي. وللمتابعة: فلتر «اليدوي فقط» في سجل البصمات الخام (فلترة على مستوى الاستعلام) وعدّاد «إدخال يدوي: N» في ملخص الشاشة. الإعدادان يُزرَعان في المخططين وفي كتلة ترقية AppSettings لقواعد Access القائمة، وزر الإدخال اليدوي يُعطَّل تلقائيًا عند تعطيل المفتاح.
 
+### إصلاحات ميدانية — تقرير أعطال جهاز MOHAMED على v2.1.5 (منفَّذة)
+
+أربعة أعطال ميدانية من جهاز المستخدم (2026-12-02) على إصدار v2.1.5:
+
+- **A — «Table 'Companies' already exists» عند إعداد قاعدة موجودة مسبقًا (3 مرات ثم نجاح لاحق):**
+  `AccessDatabaseProvider.Initialize()` كان ينفذ سكربت DDL كاملًا بلا شرط، بينما Jet لا يعرف
+  `IF NOT EXISTS` — فأي قاعدة موجودة مسبقًا (mdb منشور أو تشغيل سابق) تنهار عند أول كائن موجود.
+  الإصلاح: `Initialize()` يتخطى السكربت إذا `IsInitialized()` (الجداول الأساسية موجودة) — والترقيات
+  والبذور تجري لاحقًا عبر `EnsureInitialized/ApplySchemaUpgrades` كالعادة؛ مع مسار دفاعي ثانٍ في
+  `ExecuteSchemaScript`: أي `OleDbException` تحمل رسالة "already exists" تُتخطى (إصلاح مخططات جزئية
+  أنشئت ثم توقفت منتصف السكربت) وغيرها يُعاد رميه كما هو.
+- **B — «unknown field name: 'CreatedAt'» في الزرع التجريبي:** `DemoDataBLL.InsertOvertime` يكتب
+  `Overtime.CreatedAt` بينما العمود غير موجود في المخططين (موجود في الـ INSERT منذ إدخال الزرع دون
+  مزامنة المخطط). الإصلاح: إضافة `CreatedAt DATETIME` لجدول Overtime في المخططين (Access/PostgreSQL)
+  + ترقية idempotent لقواعد Access القائمة (`EnsureColumn` بحماية `TableExists`).
+- **C — «unknown field name: 'CreatedBy'» عند إنشاء مأمورية:** `MissionDAL.Insert` يكتب
+  `Missions.CreatedBy` بينما المخطط يحوي `CreatedAt` فقط — كسر دائم لإنشاء المأموريات على Access.
+  الإصلاح: إضافة `CreatedBy LONG` لجدول Missions في المخططين + نفس الترقية idempotent.
+- **D — NullReferenceException عند فتح «محرك حساب الحضور» (`OnBrowseClick`):** الشاشة تعرض النتائج
+  من مُنشئها قبل إنشاء handle النموذج، وفي هذه اللحظة قد لا يكون للـ ComboBox المرتبط بـ
+  BindingSource أي اختيار بعد فيكون `SelectedValue` = null، والصب المباشر `(int)_cboDepartment.SelectedValue`
+  (unboxing null) يرمي NullReferenceException. نفس النمط الآمن المعمول به في FrmDashboard/FrmReports
+  طبّق هنا (`SelectedValue is int` مع افتراض 0 = كل الأقسام) + إسناد صريح للقيمة البادئة
+  `_cboDepartment.SelectedValue = 0` بعد الربط (نمط FrmMonthlySchedule). عولجت الشاشة الشقيقة
+  FrmFingerprintLogs (`_cboDevice`) بنفس الطريق وقبلًا.
+- **حد شفاف:** قواعد PostgreSQL القائمة (المثبتة قبل هذا الإصدار) لا تحصل على العمودين تلقائيًا —
+  لا يوجد مسار ترقية أعمدة لـ PG في هذا النسل؛ قواعد PG الجديدة تُنشأ بالأعمدة من المخطط.
+
 ### بنود لم تُنفَّذ بعد (بشفافية)
 - اختبارات التكامل مع Jet/WinForms/ZKTeco وسيناريوهات ScheduleBLL 13–15 وقياسات الأداء على جهاز فعلي — أداة القياس جاهزة في `Tools/RealMachineVerification.ps1`؛ قرار الوسم/النشر للإصدار 2.0 (مالك المستودع — CI ينشئ Release تلقائيًا عند الوسم).

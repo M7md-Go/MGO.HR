@@ -164,13 +164,19 @@ namespace HR.UI.UI
                 Theme.ShowError("حدث خطأ أثناء تحميل قائمة الأجهزة.");
             }
             Theme.BindDictionary(_cboDevice, devices);
+            _cboDevice.SelectedValue = 0;
         }
 
         private void Reload()
         {
             try
             {
-                int selectedDeviceId = (int)_cboDevice.SelectedValue;
+                // Reload runs from the constructor before the handle exists;
+                // a dictionary-bound combo may have no selection yet, so
+                // SelectedValue can be null and a direct (int) cast would
+                // throw NullReferenceException (unboxing null).
+                object selectedDeviceValue = _cboDevice.SelectedValue;
+                int selectedDeviceId = selectedDeviceValue is int ? (int)selectedDeviceValue : 0;
                 int? deviceId = selectedDeviceId == 0 ? (int?)null : selectedDeviceId;
                 DateTime fromTime = _dtpFrom.Value.Date;
                 DateTime toTime = _dtpTo.Value.Date.AddDays(1).AddSeconds(-1);

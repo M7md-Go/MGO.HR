@@ -51,6 +51,21 @@ namespace HR.DAL
                 // admin resets). Legacy databases get the column here; the
                 // default-password check at login covers rows created before it.
                 EnsureColumn(connection, "Users", "MustChangePassword", "YESNO");
+                // Field regression (MOHAMED, v2.1.5): DemoDataBLL.InsertOvertime
+                // writes Overtime.CreatedAt and MissionDAL.Insert writes
+                // Missions.CreatedBy, but both columns were missing from the
+                // shipped schemas — breaking demo seeding and mission creation
+                // on Access with "unknown field name". Added to both schemas
+                // for new databases and here (idempotent, guarded by
+                // TableExists) for existing ones.
+                if (TableExists(connection, "Overtime"))
+                {
+                    EnsureColumn(connection, "Overtime", "CreatedAt", "DATETIME");
+                }
+                if (TableExists(connection, "Missions"))
+                {
+                    EnsureColumn(connection, "Missions", "CreatedBy", "LONG");
+                }
 
                 if (!TableExists(connection, "LongLeaveTypes"))
                 {
@@ -585,7 +600,25 @@ namespace HR.DAL
                 {
                     using (OleDbCommand command = new OleDbCommand(statement, connection))
                     {
-                        command.ExecuteNonQuery();
+                        try
+                        {
+                            command.ExecuteNonQuery();
+                        }
+                        catch (OleDbException failure)
+                        {
+                            // Defensive repair path: Jet DDL has no IF NOT
+                            // EXISTS, so a database that was partially created
+                            // (aborted mid-script) aborts again on the first
+                            // existing object. Skipping only "already exists"
+                            // duplicates lets the script complete; any other
+                            // failure is still fatal.
+                            string failureMessage = failure.Message == null ? null : failure.Message;
+                            if (failureMessage == null ||
+                                failureMessage.IndexOf("already exists", StringComparison.OrdinalIgnoreCase) < 0)
+                            {
+                                throw;
+                            }
+                        }
                     }
                 }
             }

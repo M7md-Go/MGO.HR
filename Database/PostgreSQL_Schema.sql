@@ -256,6 +256,7 @@ CREATE TABLE IF NOT EXISTS Overtime (
   ApprovedBy INTEGER,
   ApprovedAt TIMESTAMP(0),
   Notes TEXT,
+  CreatedAt TIMESTAMP(0),
   CONSTRAINT UQ_OvT UNIQUE (EmployeeId, OtDate)
 );
 
@@ -306,7 +307,8 @@ CREATE TABLE IF NOT EXISTS Missions (
   IsExemptAtt BOOLEAN,
   Status VARCHAR(12),
   ApprovedBy INTEGER,
-  CreatedAt TIMESTAMP(0)
+  CreatedAt TIMESTAMP(0),
+  CreatedBy INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS Penalties (

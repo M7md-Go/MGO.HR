@@ -90,6 +90,16 @@ namespace HR.DAL
 
         public void Initialize()
         {
+            if (IsInitialized())
+            {
+                // Schema already present (a shipped .mdb or a previous run):
+                // the Jet DDL script has no IF NOT EXISTS, and re-running it
+                // on a populated database aborts on the first existing object
+                // with "Table 'Companies' already exists". Column upgrades and
+                // setting/permission seeds still run afterwards via
+                // DbInitializer.EnsureInitialized/ApplySchemaUpgrades.
+                return;
+            }
             DbInitializer.ExecuteSchemaScript(_mdbPath);
         }
 

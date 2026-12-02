@@ -232,6 +232,7 @@ RequestedBy      LONG,
 ApprovedBy       LONG,
 ApprovedAt       DATETIME,
 Notes            LONGCHAR,
+CreatedAt        DATETIME,
 CONSTRAINT UQ_OvT UNIQUE (EmployeeId, OtDate)
 );
 
@@ -282,7 +283,8 @@ Purpose     LONGCHAR,
 IsExemptAtt YESNO,
 Status      VARCHAR(12),
 ApprovedBy  LONG,
-CreatedAt   DATETIME
+CreatedAt   DATETIME,
+CreatedBy   LONG
 );
 
 CREATE TABLE Penalties (

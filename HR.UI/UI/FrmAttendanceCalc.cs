@@ -166,6 +166,7 @@ namespace HR.UI.UI
                 departments[row.Id] = row.Name;
             }
             Theme.BindDictionary(_cboDepartment, departments);
+            _cboDepartment.SelectedValue = 0;
         }
 
         private void OnRunClick()
@@ -213,7 +214,15 @@ namespace HR.UI.UI
                 DateTime fromDate = _dtpFrom.Value.Date;
                 DateTime toDate = _dtpTo.Value.Date;
                 int? employeeId = ResolveEmployeeFilter();
-                int selectedDepartment = (int)_cboDepartment.SelectedValue;
+                // Field regression (MOHAMED, v2.1.5): this screen browses from
+                // its constructor, before the form handle exists — at that
+                // point a dictionary-bound combo may have no selection yet, so
+                // SelectedValue is null and a direct (int) cast crashes with
+                // NullReferenceException (unboxing null). Same safe read as
+                // FrmDashboard/FrmReports, plus an explicit sentinel selection
+                // right after binding (FrmMonthlySchedule pattern).
+                object selectedDepartmentValue = _cboDepartment.SelectedValue;
+                int selectedDepartment = selectedDepartmentValue is int ? (int)selectedDepartmentValue : 0;
                 int? departmentId = selectedDepartment == 0 ? (int?)null : selectedDepartment;
                 List<AttendanceView> rows = AttendanceBLL.Browse(fromDate, toDate, employeeId, departmentId);
                 Dictionary<string, string> exceptionSummary =
