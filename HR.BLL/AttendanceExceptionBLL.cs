@@ -37,20 +37,12 @@ namespace HR.BLL
                 "CreatedBy=" + createdBy.Value, null);
         }
 
-        /// <summary>Arabic display name of an engine exception type.</summary>
+        /// <summary>Arabic display name of an engine exception type — the
+        /// mapping lives in the DAL so the report engine (HR.Services, no BLL
+        /// reference) shares the same source.</summary>
         public static string TypeName(string excType)
         {
-            if (excType == "BadShift") { return "وردية غير محددة"; }
-            if (excType == "Absent") { return "غياب"; }
-            if (excType == "MissingPunch") { return "بصمة ناقصة"; }
-            if (excType == "ExtraPunch") { return "بصمة زائدة"; }
-            if (excType == "Late") { return "تأخير (دقائق)"; }
-            if (excType == "EarlyLeave") { return "انصراف مبكر (دقائق)"; }
-            if (excType == "OverContinuous") { return "تجاوز ساعات متواصلة"; }
-            if (excType == "LateSettlement") { return "تأخير يستوجب تسوية (إحالة للشئون القانونية)"; }
-            if (excType == "LateAllowanceExceeded") { return "تجاوز سقف التأخير الشهري (مجازاة)"; }
-            if (excType == "LeaveWithPunch") { return "حضور/بصمات في يوم إجازة معتمدة"; }
-            return excType;
+            return AttendanceExceptionDAL.TypeName(excType);
         }
     }
 }

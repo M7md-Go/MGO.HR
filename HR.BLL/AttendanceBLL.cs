@@ -202,43 +202,10 @@ namespace HR.BLL
         public static Dictionary<string, string> ExceptionSummaryByDay(DateTime fromDate, DateTime toDate,
             int? employeeId)
         {
-            List<AttendanceExceptionView> rows = AttendanceExceptionDAL.Browse(employeeId, fromDate.Date,
-                toDate.Date, null, 5000);
-            Dictionary<string, List<string>> grouped = new Dictionary<string, List<string>>();
-            foreach (AttendanceExceptionView row in rows)
-            {
-                if (row.EmployeeId == null || row.AttDate == null || string.IsNullOrEmpty(row.ExcType))
-                {
-                    continue;
-                }
-                string key = row.EmployeeId.Value + "|" + row.AttDate.Value.Date.Ticks;
-                List<string> names;
-                if (!grouped.TryGetValue(key, out names))
-                {
-                    names = new List<string>();
-                    grouped[key] = names;
-                }
-                names.Add(ExceptionText(row));
-            }
-            Dictionary<string, string> summary = new Dictionary<string, string>();
-            foreach (KeyValuePair<string, List<string>> pair in grouped)
-            {
-                pair.Value.Reverse();
-                summary[pair.Key] = string.Join(" + ", pair.Value.ToArray());
-            }
-            return summary;
-        }
-
-        private static string ExceptionText(AttendanceExceptionView row)
-        {
-            string name = AttendanceExceptionBLL.TypeName(row.ExcType);
-            if (row.ExcValue != null &&
-                (row.ExcType == "Late" || row.ExcType == "EarlyLeave" ||
-                 row.ExcType == "LateSettlement" || row.ExcType == "LateAllowanceExceeded"))
-            {
-                name += " " + row.ExcValue.Value;
-            }
-            return name;
+            // Single source: the aggregation lives in the DAL so the report
+            // engine (HR.Services, which has no BLL reference) shows the same
+            // multi-case text as this BLL entry point.
+            return AttendanceExceptionDAL.SummaryByDay(employeeId, fromDate, toDate, 5000);
         }
 
         /// <summary>Rules snapshot — every value lives in System Settings (rule 11/36).</summary>

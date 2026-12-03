@@ -44,11 +44,24 @@ namespace HR.Services
             report.AddColumn("OvertimeMin", "الإضافي (د)", 70);
             report.AddColumn("WorkedH", "ساعات العمل", 70);
             report.AddColumn("Status", "الحالة", 80);
+            // Engine exceptions per day (multi-case aware) — same single source
+            // as the engine screen: late + early leave, missing punch + late,
+            // punches on an approved leave, late settlement / monthly-cap
+            // breaches all appear in one highlighted cell.
+            report.AddColumn("Exceptions", "الحالات المرفوعة", 220);
+            Dictionary<string, string> exceptionSummary =
+                AttendanceExceptionDAL.SummaryByDay(employeeId, fromDate, toDate, MaxRows);
 
             long totalWorked = 0;
             long totalOvertime = 0;
             foreach (AttendanceView row in rows)
             {
+                string dayExceptions = null;
+                if (row.EmployeeId != null && row.AttDate != null)
+                {
+                    exceptionSummary.TryGetValue(
+                        row.EmployeeId.Value + "|" + row.AttDate.Value.Date.Ticks, out dayExceptions);
+                }
                 report.AddRow(row.EmployeeCode, row.EmployeeName, row.DepartmentName,
                     row.AttDate == null ? "" : row.AttDate.Value.ToString("yyyy-MM-dd"),
                     row.ShiftCode,
@@ -58,7 +71,8 @@ namespace HR.Services
                     FormatMinuteValue(row.EarlyLeaveMinutes),
                     FormatMinuteValue(row.OvertimeMin),
                     OvertimeBllFormat(row.MinutesWorked),
-                    StatusAr(row.Status));
+                    StatusAr(row.Status),
+                    dayExceptions == null ? "" : dayExceptions);
                 totalWorked += row.MinutesWorked ?? 0;
                 totalOvertime += row.OvertimeMin ?? 0;
             }
