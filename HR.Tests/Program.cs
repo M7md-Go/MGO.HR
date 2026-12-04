@@ -13,6 +13,7 @@ namespace HR.Tests
             DatabaseSetupBllTests.RunAll();
             DalSignatureTests.RunAll();
             PostgreSqlSqlTranslatorTests.RunAll();
+            PostgreSqlSchemaUpgradesTests.RunAll();
             DataTransferTests.RunAll();
             return TestRunner.Finish();
         }

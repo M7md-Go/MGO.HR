@@ -181,6 +181,11 @@ namespace HR.BLL
             {
                 provider.Initialize();
             }
+            PostgreSqlDatabaseProvider postgreSql = provider as PostgreSqlDatabaseProvider;
+            if (postgreSql != null)
+            {
+                PostgreSqlSchemaUpgrades.Apply(postgreSql);
+            }
             provider.EnsureSchemaVersionTable();
             SchemaMigrationRunner runner = new SchemaMigrationRunner(provider);
             runner.ApplyPending(new SchemaMigration[0]);
