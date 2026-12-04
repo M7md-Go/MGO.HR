@@ -7,6 +7,8 @@ using System.Text;
 using ADOX;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.DAL
 {
     /// <summary>
@@ -45,6 +47,25 @@ namespace HR.DAL
                 EnsureColumn(connection, "Employees", "NominalHireDate", "DATETIME");
                 EnsureColumn(connection, "Employees", "JobKeepDate", "DATETIME");
                 EnsureColumn(connection, "LeaveRequests", "RejectReason", "LONGCHAR");
+                // S-01: forced first-login password change (bootstrap admin +
+                // admin resets). Legacy databases get the column here; the
+                // default-password check at login covers rows created before it.
+                EnsureColumn(connection, "Users", "MustChangePassword", "YESNO");
+                // Field regression (MOHAMED, v2.1.5): DemoDataBLL.InsertOvertime
+                // writes Overtime.CreatedAt and MissionDAL.Insert writes
+                // Missions.CreatedBy, but both columns were missing from the
+                // shipped schemas — breaking demo seeding and mission creation
+                // on Access with "unknown field name". Added to both schemas
+                // for new databases and here (idempotent, guarded by
+                // TableExists) for existing ones.
+                if (TableExists(connection, "Overtime"))
+                {
+                    EnsureColumn(connection, "Overtime", "CreatedAt", "DATETIME");
+                }
+                if (TableExists(connection, "Missions"))
+                {
+                    EnsureColumn(connection, "Missions", "CreatedBy", "LONG");
+                }
 
                 if (!TableExists(connection, "LongLeaveTypes"))
                 {
@@ -156,6 +177,90 @@ namespace HR.DAL
                             "', Now())");
                     }
                 }
+                using (OleDbCommand maxLatePerIncidentCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Att.MaxAllowedLatePerIncident'", connection))
+                {
+                    if (Convert.ToInt32(maxLatePerIncidentCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Att.MaxAllowedLatePerIncident', '60', '" +
+                            "حد التأخير للحالة الواحدة بالدقائق — ما فوقه تأخير يستوجب تسوية وإحالة للشئون القانونية ولا يُحتسب ضمن السقف الشهري" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand monthlyLateAllowanceCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Att.MonthlyLateAllowanceMin'", connection))
+                {
+                    if (Convert.ToInt32(monthlyLateAllowanceCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Att.MonthlyLateAllowanceMin', '360', '" +
+                            "سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand manualEntryEnabledCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ManualEntryEnabled'", connection))
+                {
+                    if (Convert.ToInt32(manualEntryEnabledCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Fp.ManualEntryEnabled', '1', '" +
+                            "تشغيل الإدخال اليدوي للبصمات بقرار معتمد (1 = مفعل، 0 = معطل)" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand manualEntryDaysCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ManualEntryMaxDaysBack'", connection))
+                {
+                    if (Convert.ToInt32(manualEntryDaysCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Fp.ManualEntryMaxDaysBack', '7', '" +
+                            "أقصى عمق زمني للإدخال اليدوي بالأيام إلى الخلف من اليوم — حماية للبصمات الخام من العبث (0 = بلا حد)" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand excelImportCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.ExcelImportEnabled'", connection))
+                {
+                    if (Convert.ToInt32(excelImportCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Fp.ExcelImportEnabled', 'NO', '" +
+                            "استيراد البصمات من ملفات Excel/CVL — معطّل افتراضيًا؛ التفعيل من مسؤول النظام فقط وكل تغيير يُسجّل في سجل العمليات" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand pbkdf2Count = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Sec.Pbkdf2Iterations'", connection))
+                {
+                    if (Convert.ToInt32(pbkdf2Count.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Sec.Pbkdf2Iterations', '10000', '" +
+                            "عدد دورات PBKDF2 لتجزئة كلمات المرور الجديدة (لا تخفّضه دون تبرير أمني)" +
+                            "', Now())");
+                    }
+                }
+                using (OleDbCommand crossMidnightCount = new OleDbCommand(
+                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Att.RestCrossMidnightHours'", connection))
+                {
+                    if (Convert.ToInt32(crossMidnightCount.ExecuteScalar()) == 0)
+                    {
+                        ExecuteUpgrade(connection,
+                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
+                            "VALUES ('Att.RestCrossMidnightHours', '4', '" +
+                            "ساعات تمديد عمل يوم الراحة بعد منتصف الليل (E-02): البصمات خلالها تُحسب ليوم الراحة السابق إذا كان اليوم التالي يوم عمل. 0 = تعطيل" +
+                            "', Now())");
+                    }
+                }
                 // Fine-grained permission matrix upgrade: seeds every newly
                 // introduced permission key (idempotent count-checked loop).
                 string[][] newPermissions = new string[][]
@@ -170,7 +275,9 @@ namespace HR.DAL
                     new string[] { "Attendance.Holidays", "الحضور: إدارة العطل الرسمية" },
                     new string[] { "Attendance.Overtime", "الحضور: إدارة العمل الإضافي واعتماده" },
                     new string[] { "Fingerprint.Download", "البصمات: تنزيل بيانات الحضور من الأجهزة" },
+                    new string[] { "Fingerprint.Import", "البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)" },
                     new string[] { "Fingerprint.ReadUsers", "البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)" },
+                    new string[] { "Fingerprint.ManualEntry", "البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي" },
                     new string[] { "Employees.View", "الموظفون: عرض الموظفين والبحث دون تعديل" },
                     new string[] { "Employees.Files", "الموظفون: إدارة ملفات ومرفقات الموظفين" },
                     new string[] { "Employees.History", "الموظفون: عرض سجل تاريخ الموظف" },
@@ -304,6 +411,37 @@ namespace HR.DAL
                             "', Now())");
                     }
                 }
+                // DB-03 (Phase 4): index verification for databases upgraded in
+                // place. Every non-unique index from ModernTime_Schema.sql is
+                // re-created here when missing, so a legacy .mdb that predates
+                // the schema's index list reaches full hot-path coverage at
+                // startup without any manual step. UNIQUE indexes are excluded
+                // on purpose: creating IX_Emp_Enroll could fail on legacy data
+                // that already contains duplicate enroll numbers, and adding a
+                // UNIQUE constraint is a data change, not a safe upgrade.
+                // Rollback for any index created here: DROP INDEX <name> ON <table>.
+                EnsureIndex(connection, "FingerprintLogs", "IX_LogTime", "LogTime");
+                EnsureIndex(connection, "FingerprintLogs", "IX_LogEmpDate", "EmployeeId, LogTime");
+                EnsureIndex(connection, "Employees", "IX_Emp_Dept", "DepartmentId");
+                EnsureIndex(connection, "Employees", "IX_Emp_Name", "FullNameAr");
+                EnsureIndex(connection, "Employees", "IX_Emp_Status", "Status, IsDeleted");
+                EnsureIndex(connection, "Attendance", "IX_Att_Date", "AttDate");
+                EnsureIndex(connection, "AttendanceExceptions", "IX_Exc_EmpDate", "EmployeeId, AttDate");
+                EnsureIndex(connection, "AttendanceAdjustments", "IX_Adj_Pending", "Status");
+                EnsureIndex(connection, "Overtime", "IX_OT_Date", "OtDate");
+                EnsureIndex(connection, "Penalties", "IX_PenaltyEmp", "EmployeeId, PenaltyDate");
+                EnsureIndex(connection, "AuditLogs", "IX_Audit_Time", "ActionTime");
+                EnsureIndex(connection, "AuditLogs", "IX_Audit_Table", "TableName, RecordId");
+                EnsureIndex(connection, "AuditLogs", "IX_Audit_User", "UserId, ActionTime");
+                EnsureIndex(connection, "LoginHistory", "IX_Login_User", "UserId, AttemptTime");
+                EnsureIndex(connection, "EmployeeHistory", "IX_Hist_Emp", "EmployeeId, ChangeDate");
+                EnsureIndex(connection, "LongLeaves", "IX_LongLeave_Emp", "EmployeeId, FromDate");
+                EnsureIndex(connection, "LongLeaves", "IX_LongLeave_Type", "TypeId");
+                EnsureIndex(connection, "LongLeaves", "IX_LongLeave_St", "Status, FromDate");
+                EnsureIndex(connection, "EmployeeFiles", "IX_EmployeeFiles_Emp", "EmployeeId");
+                EnsureIndex(connection, "ScheduleApprovals", "IX_SchedAppr_Sched", "ScheduleId");
+                EnsureIndex(connection, "ScheduleChangeRequests", "IX_SchedChg_Status", "Status");
+                EnsureIndex(connection, "ScheduleChangeItems", "IX_SchedChgItem_Req", "RequestId");
             }
         }
 
@@ -365,6 +503,50 @@ namespace HR.DAL
             }
         }
 
+        /// <summary>
+        /// DB-03 (Phase 4): verifies that a named non-unique index exists on an
+        /// upgraded legacy database and creates it when missing. Idempotent and
+        /// additive-only: it never modifies or deletes data, and it skips tables
+        /// that do not exist (those get their indexes atomically at creation).
+        /// Rollback for anything created here is DROP INDEX &lt;name&gt; ON &lt;table&gt;.
+        /// </summary>
+        private static void EnsureIndex(OleDbConnection connection, string tableName, string indexName, string columns)
+        {
+            if (!TableExists(connection, tableName))
+            {
+                return;
+            }
+            // DBSCHEMA_INDEXES restriction order is TABLE_CATALOG, TABLE_SCHEMA,
+            // INDEX_NAME, TYPE, TABLE_NAME - the table name belongs in slot five.
+            // Passing it as INDEX_NAME searched for indexes *named* like the
+            // table, so every existing index looked missing and CREATE INDEX
+            // crashed with "already has an index named ..." on the next startup.
+            DataTable indexes = connection.GetOleDbSchemaTable(OleDbSchemaGuid.Indexes,
+                new object[] { null, null, null, null, tableName });
+            if (indexes != null)
+            {
+                foreach (DataRow row in indexes.Rows)
+                {
+                    object nameValue = row["INDEX_NAME"];
+                    if (nameValue == null || nameValue is DBNull)
+                    {
+                        continue;
+                    }
+                    object tableValue = row["TABLE_NAME"];
+                    if (tableValue != null && !(tableValue is DBNull)
+                        && !string.Equals(Convert.ToString(tableValue), tableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                    if (string.Equals(Convert.ToString(nameValue), indexName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return;
+                    }
+                }
+            }
+            ExecuteUpgrade(connection, "CREATE INDEX " + indexName + " ON " + tableName + " (" + columns + ")");
+        }
+
         /// <summary>Creates an empty Access 2002-2003 (Jet 4.0) file via ADOX.</summary>
         public static void CreateDatabaseFile(string databasePath)
         {
@@ -418,7 +600,25 @@ namespace HR.DAL
                 {
                     using (OleDbCommand command = new OleDbCommand(statement, connection))
                     {
-                        command.ExecuteNonQuery();
+                        try
+                        {
+                            command.ExecuteNonQuery();
+                        }
+                        catch (OleDbException failure)
+                        {
+                            // Defensive repair path: Jet DDL has no IF NOT
+                            // EXISTS, so a database that was partially created
+                            // (aborted mid-script) aborts again on the first
+                            // existing object. Skipping only "already exists"
+                            // duplicates lets the script complete; any other
+                            // failure is still fatal.
+                            string failureMessage = failure.Message == null ? null : failure.Message;
+                            if (failureMessage == null ||
+                                failureMessage.IndexOf("already exists", StringComparison.OrdinalIgnoreCase) < 0)
+                            {
+                                throw;
+                            }
+                        }
                     }
                 }
             }

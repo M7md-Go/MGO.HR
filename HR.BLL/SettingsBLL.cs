@@ -5,6 +5,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -19,6 +21,9 @@ namespace HR.BLL
             SettingsDAL.GetAll(true);
             // push the performance threshold to the DAL monitor (rule 36 — configurable):
             HR.DAL.QueryMonitor.ThresholdMs = GetInt("Performance.SlowQueryMs", 500);
+            // S-02: PBKDF2 iteration count for new password hashes (out-of-range
+            // values are ignored inside PasswordHasher and keep the default).
+            HR.Helpers.PasswordHasher.Iterations = GetInt("Sec.Pbkdf2Iterations", HR.Helpers.PasswordHasher.DefaultIterations);
         }
 
         /// <summary>Gets a raw string value or the supplied default when missing.</summary>

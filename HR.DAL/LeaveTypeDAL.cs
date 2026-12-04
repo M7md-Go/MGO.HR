@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>
@@ -42,18 +42,18 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO LeaveTypes (LeaveTypeCode, TypeName, AnnualDays, IsPaid, RequiresDoc) " +
                 "VALUES (?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(type.LeaveTypeCode));
-                    command.Parameters.Add(Db.P(type.TypeName));
-                    command.Parameters.Add(Db.P(type.AnnualDays));
-                    command.Parameters.Add(Db.PBool(type.IsPaid));
-                    command.Parameters.Add(Db.PBool(type.RequiresDoc));
+                    Db.Add(command, Db.P(type.LeaveTypeCode));
+                    Db.Add(command, Db.P(type.TypeName));
+                    Db.Add(command, Db.P(type.AnnualDays));
+                    Db.Add(command, Db.PBool(type.IsPaid));
+                    Db.Add(command, Db.PBool(type.RequiresDoc));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -84,7 +84,7 @@ namespace HR.DAL
             Db.ExecuteNonQuery("DELETE FROM LeaveTypes WHERE LeaveTypeId = ?", Db.P(leaveTypeId));
         }
 
-        private static LeaveType MapType(OleDbDataReader r)
+        private static LeaveType MapType(DbDataReader r)
         {
             LeaveType row = new LeaveType();
             row.LeaveTypeId = r.GetInt32(0);

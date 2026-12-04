@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -20,7 +20,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " a.AdjustmentId, a.EmployeeId, e.EmployeeCode, e.FullNameAr, a.AttDate, " +
                 "a.AdjustmentType, a.NewInTime, a.NewOutTime, a.NewStatus, a.Reason, a.Status, a.CreatedAt " +
                 "FROM (AttendanceAdjustments a INNER JOIN Employees e ON a.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND a.Status = ?";
@@ -59,21 +59,21 @@ namespace HR.DAL
             string sql = "INSERT INTO AttendanceAdjustments (EmployeeId, AttDate, AdjustmentType, NewInTime, " +
                 "NewOutTime, NewStatus, Reason, Status, CreatedBy, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?, Now())";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(adjustment.EmployeeId));
-                    command.Parameters.Add(Db.PDateRequired(adjustment.AttDate));
-                    command.Parameters.Add(Db.P(adjustment.AdjustmentType));
-                    command.Parameters.Add(Db.P(adjustment.NewInTime));
-                    command.Parameters.Add(Db.P(adjustment.NewOutTime));
-                    command.Parameters.Add(Db.P(adjustment.NewStatus));
-                    command.Parameters.Add(Db.P(adjustment.Reason));
-                    command.Parameters.Add(Db.PNullableId(createdBy));
+                    Db.Add(command, Db.P(adjustment.EmployeeId));
+                    Db.Add(command, Db.PDateRequired(adjustment.AttDate));
+                    Db.Add(command, Db.P(adjustment.AdjustmentType));
+                    Db.Add(command, Db.P(adjustment.NewInTime));
+                    Db.Add(command, Db.P(adjustment.NewOutTime));
+                    Db.Add(command, Db.P(adjustment.NewStatus));
+                    Db.Add(command, Db.P(adjustment.Reason));
+                    Db.Add(command, Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -107,52 +107,52 @@ namespace HR.DAL
         public static int ApplyToAttendance(int employeeId, DateTime attDate, DateTime? startTime,
             DateTime? endTime, string newStatus, int? approvedBy)
         {
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
                 int updated;
-                using (OleDbCommand find = new OleDbCommand(
+                using (DbCommand find = Db.CreateCommand(
                     "SELECT AttendanceId FROM Attendance WHERE EmployeeId = ? AND AttDate = ?",
                     connection, transaction))
                 {
-                    find.Parameters.Add(Db.P(employeeId));
-                    find.Parameters.Add(Db.PDate(attDate.Date));
+                    Db.Add(find, Db.P(employeeId));
+                    Db.Add(find, Db.PDate(attDate.Date));
                     object found = find.ExecuteScalar();
                     if (found != null && found != DBNull.Value)
                     {
-                        using (OleDbCommand update = new OleDbCommand(
+                        using (DbCommand update = Db.CreateCommand(
                             "UPDATE Attendance SET StartTime = ?, EndTime = ?, Status = ?, IsManuallyChg = True, " +
                             "ApprovedBy = ?, ApprovedAt = Now() WHERE EmployeeId = ? AND AttDate = ?",
                             connection, transaction))
                         {
-                            update.Parameters.Add(startTime == null ? Db.P(null) : Db.PDate(startTime));
-                            update.Parameters.Add(endTime == null ? Db.P(null) : Db.PDate(endTime));
-                            update.Parameters.Add(Db.P(newStatus));
-                            update.Parameters.Add(Db.PNullableId(approvedBy));
-                            update.Parameters.Add(Db.P(employeeId));
-                            update.Parameters.Add(Db.PDate(attDate.Date));
+                            Db.Add(update, startTime == null ? Db.P(null) : Db.PDate(startTime));
+                            Db.Add(update, endTime == null ? Db.P(null) : Db.PDate(endTime));
+                            Db.Add(update, Db.P(newStatus));
+                            Db.Add(update, Db.PNullableId(approvedBy));
+                            Db.Add(update, Db.P(employeeId));
+                            Db.Add(update, Db.PDate(attDate.Date));
                             updated = update.ExecuteNonQuery();
                         }
                         return updated;
                     }
                 }
-                using (OleDbCommand insert = new OleDbCommand(
+                using (DbCommand insert = Db.CreateCommand(
                     "INSERT INTO Attendance (StartTime, EndTime, Status, IsManuallyChg, ApprovedBy, ApprovedAt, EmployeeId, AttDate, CreatedAt) " +
                     "VALUES (?, ?, ?, True, ?, Now(), ?, ?, Now())",
                     connection, transaction))
                 {
-                    insert.Parameters.Add(startTime == null ? Db.P(null) : Db.PDate(startTime));
-                    insert.Parameters.Add(endTime == null ? Db.P(null) : Db.PDate(endTime));
-                    insert.Parameters.Add(Db.P(newStatus));
-                    insert.Parameters.Add(Db.PNullableId(approvedBy));
-                    insert.Parameters.Add(Db.P(employeeId));
-                    insert.Parameters.Add(Db.PDate(attDate.Date));
+                    Db.Add(insert, startTime == null ? Db.P(null) : Db.PDate(startTime));
+                    Db.Add(insert, endTime == null ? Db.P(null) : Db.PDate(endTime));
+                    Db.Add(insert, Db.P(newStatus));
+                    Db.Add(insert, Db.PNullableId(approvedBy));
+                    Db.Add(insert, Db.P(employeeId));
+                    Db.Add(insert, Db.PDate(attDate.Date));
                     insert.ExecuteNonQuery();
                 }
                 return 1;
             });
         }
 
-        private static AttendanceAdjustmentView MapView(OleDbDataReader r)
+        private static AttendanceAdjustmentView MapView(DbDataReader r)
         {
             AttendanceAdjustmentView view = new AttendanceAdjustmentView();
             view.AdjustmentId = r.GetInt32(0);
@@ -170,7 +170,7 @@ namespace HR.DAL
             return view;
         }
 
-        private static AttendanceAdjustment MapRow(OleDbDataReader r)
+        private static AttendanceAdjustment MapRow(DbDataReader r)
         {
             AttendanceAdjustment row = new AttendanceAdjustment();
             row.AdjustmentId = r.GetInt32(0);

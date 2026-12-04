@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -22,6 +24,8 @@ namespace HR.UI.UI
         private DateTimePicker _dtpFrom;
         private DateTimePicker _dtpTo;
         private Button _btnSearch;
+        private Button _btnManual;
+        private CheckBox _chkManualOnly;
         private Label _lblCount;
         private DataGridView _grid;
         private List<Device> _devices;
@@ -90,6 +94,20 @@ namespace HR.UI.UI
             _btnSearch.Margin = new Padding(10, 5, 3, 0);
             _btnSearch.Click += delegate { Reload(); };
 
+            _btnManual = new Button();
+            _btnManual.Text = "إدخال يدوي";
+            _btnManual.Height = 28;
+            _btnManual.Margin = new Padding(10, 5, 3, 0);
+            _btnManual.Enabled = AppContext.HasAnyPermission(new string[] { "Fingerprint.ManualEntry" }) &&
+                FingerprintBLL.IsManualEntryEnabled();
+            _btnManual.Click += delegate { OnManualEntryClick(); };
+
+            _chkManualOnly = new CheckBox();
+            _chkManualOnly.Text = "اليدوي فقط";
+            _chkManualOnly.AutoSize = true;
+            _chkManualOnly.Margin = new Padding(10, 8, 3, 0);
+            _chkManualOnly.CheckedChanged += delegate { Reload(); };
+
             _lblCount = new Label();
             _lblCount.Text = "";
             _lblCount.AutoSize = true;
@@ -103,6 +121,8 @@ namespace HR.UI.UI
             filterBar.Controls.Add(lblTo);
             filterBar.Controls.Add(_dtpTo);
             filterBar.Controls.Add(_btnSearch);
+            filterBar.Controls.Add(_btnManual);
+            filterBar.Controls.Add(_chkManualOnly);
             filterBar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
@@ -144,17 +164,24 @@ namespace HR.UI.UI
                 Theme.ShowError("حدث خطأ أثناء تحميل قائمة الأجهزة.");
             }
             Theme.BindDictionary(_cboDevice, devices);
+            _cboDevice.SelectedValue = 0;
         }
 
         private void Reload()
         {
             try
             {
-                int selectedDeviceId = (int)_cboDevice.SelectedValue;
+                // Reload runs from the constructor before the handle exists;
+                // a dictionary-bound combo may have no selection yet, so
+                // SelectedValue can be null and a direct (int) cast would
+                // throw NullReferenceException (unboxing null).
+                object selectedDeviceValue = _cboDevice.SelectedValue;
+                int selectedDeviceId = selectedDeviceValue is int ? (int)selectedDeviceValue : 0;
                 int? deviceId = selectedDeviceId == 0 ? (int?)null : selectedDeviceId;
                 DateTime fromTime = _dtpFrom.Value.Date;
                 DateTime toTime = _dtpTo.Value.Date.AddDays(1).AddSeconds(-1);
-                List<FingerprintLogView> rows = FingerprintBLL.SearchRawLogs(deviceId, fromTime, toTime, MaxRows);
+                List<FingerprintLogView> rows = FingerprintBLL.SearchRawLogs(deviceId, fromTime, toTime,
+                    MaxRows, _chkManualOnly.Checked);
 
                 _grid.Columns.Clear();
                 _grid.Rows.Clear();
@@ -191,13 +218,30 @@ namespace HR.UI.UI
                     gridRow.Cells["LogTime"].Value = row.LogTime == null ? null :
                         (object)row.LogTime.Value.ToString("yyyy-MM-dd HH:mm:ss");
                     gridRow.Cells["InOutFlag"].Value = TranslateFlag(row.InOutFlag);
-                    gridRow.Cells["SourceFile"].Value = string.IsNullOrEmpty(row.SourceFile) ? "-" : row.SourceFile;
+                    if (string.Equals(row.SourceFile, FingerprintBLL.ManualSource, StringComparison.Ordinal))
+                    {
+                        gridRow.Cells["SourceFile"].Value = "إدخال يدوي";
+                        gridRow.Cells["SourceFile"].Style.BackColor = Theme.StatusWarn;
+                    }
+                    else
+                    {
+                        gridRow.Cells["SourceFile"].Value = string.IsNullOrEmpty(row.SourceFile) ? "-" : row.SourceFile;
+                    }
                     gridRow.Cells["CreatedAt"].Value = row.CreatedAt == null ? null :
                         (object)row.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss");
                 }
 
+                int manualCount = 0;
+                foreach (FingerprintLogView row in rows)
+                {
+                    if (string.Equals(row.SourceFile, FingerprintBLL.ManualSource, StringComparison.Ordinal))
+                    {
+                        manualCount++;
+                    }
+                }
                 _lblCount.Text = "عدد السجلات: " + rows.Count + " / " + MaxRows +
-                    " — مطابقة لموظف: " + matchedCount;
+                    " — مطابقة لموظف: " + matchedCount +
+                    " — إدخال يدوي: " + manualCount;
             }
             catch (BusinessException expected)
             {
@@ -207,6 +251,22 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmFingerprintLogs.Reload");
                 Theme.ShowError("حدث خطأ أثناء تحميل سجلات البصمة.");
+            }
+        }
+
+        private void OnManualEntryClick()
+        {
+            try
+            {
+                using (FrmManualPunch dialog = new FrmManualPunch(Reload))
+                {
+                    dialog.ShowDialog(this);
+                }
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmFingerprintLogs.OnManualEntryClick");
+                Theme.ShowError("حدث خطأ أثناء فتح نافذة الإدخال اليدوي.");
             }
         }
 

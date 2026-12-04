@@ -206,6 +206,41 @@ namespace HR.UI.UI
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
         }
 
+        /// <summary>
+        /// Runs a long operation with a wait cursor on the owner form and
+        /// disables the triggering control: the UI does not look frozen and a
+        /// second click cannot re-enter the operation. Use for every
+        /// database/file-heavy handler.
+        /// </summary>
+        public static void RunBusy(Control gate, Action work)
+        {
+            Form owner = gate == null ? null : gate.FindForm();
+            bool gateWasEnabled = gate != null && gate.Enabled;
+            if (owner != null)
+            {
+                owner.UseWaitCursor = true;
+            }
+            if (gate != null)
+            {
+                gate.Enabled = false;
+            }
+            try
+            {
+                work();
+            }
+            finally
+            {
+                if (owner != null)
+                {
+                    owner.UseWaitCursor = false;
+                }
+                if (gate != null)
+                {
+                    gate.Enabled = gateWasEnabled;
+                }
+            }
+        }
+
         public static bool Confirm(string message)
         {
             DialogResult result = MessageBox.Show(null, message, AppTitle, MessageBoxButtons.YesNo,

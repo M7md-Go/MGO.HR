@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>
@@ -41,19 +41,19 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO LongLeaveTypes (TypeCode, TypeName, IsLimited, MaxMonths, IsActive, Notes) " +
                 "VALUES (?, ?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(type.TypeCode));
-                    command.Parameters.Add(Db.P(type.TypeName));
-                    command.Parameters.Add(Db.PBool(type.IsLimited));
-                    command.Parameters.Add(Db.P(type.MaxMonths));
-                    command.Parameters.Add(Db.PBool(type.IsActive));
-                    command.Parameters.Add(Db.P(type.Notes));
+                    Db.Add(command, Db.P(type.TypeCode));
+                    Db.Add(command, Db.P(type.TypeName));
+                    Db.Add(command, Db.PBool(type.IsLimited));
+                    Db.Add(command, Db.P(type.MaxMonths));
+                    Db.Add(command, Db.PBool(type.IsActive));
+                    Db.Add(command, Db.P(type.Notes));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -80,7 +80,7 @@ namespace HR.DAL
             Db.ExecuteNonQuery("DELETE FROM LongLeaveTypes WHERE LongLeaveTypeId = ?", Db.P(longLeaveTypeId));
         }
 
-        private static LongLeaveType MapType(OleDbDataReader r)
+        private static LongLeaveType MapType(DbDataReader r)
         {
             LongLeaveType row = new LongLeaveType();
             row.LongLeaveTypeId = r.GetInt32(0);

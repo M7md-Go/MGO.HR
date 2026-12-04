@@ -7,6 +7,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -71,12 +73,12 @@ namespace HR.UI.UI
             _btnBackupNow = new Button();
             _btnBackupNow.Text = "نسخ احتياطي الآن";
             _btnBackupNow.Height = 30;
-            _btnBackupNow.Click += delegate { OnBackupNowClick(); };
+            _btnBackupNow.Click += delegate { Theme.RunBusy(_btnBackupNow, OnBackupNowClick); };
 
             Button btnCompact = new Button();
             btnCompact.Text = "ضغط قاعدة البيانات";
             btnCompact.Height = 30;
-            btnCompact.Click += delegate { OnCompactClick(); };
+            btnCompact.Click += delegate { Theme.RunBusy(btnCompact, OnCompactClick); };
 
             Label lblDbSize = new Label();
             lblDbSize.AutoSize = true;
@@ -106,7 +108,7 @@ namespace HR.UI.UI
             restoreHost.Text = "استعادة المحدد";
             restoreHost.Dock = DockStyle.Top;
             restoreHost.Height = 34;
-            restoreHost.Click += delegate { OnRestoreClick(); };
+            restoreHost.Click += delegate { Theme.RunBusy(restoreHost, OnRestoreClick); };
 
             Panel filesPanel = new Panel();
             filesPanel.Dock = DockStyle.Fill;

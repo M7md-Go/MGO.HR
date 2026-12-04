@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HR.Services", "HR.Services\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HR.UI", "HR.UI\HR.UI.csproj", "{B4A71C2E-53F9-4E1D-8C0F-96AC2D8B50E3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HR.Tests", "HR.Tests\HR.Tests.csproj", "{99A02D1D-DFEA-444F-A93E-4D2FA63E9AD2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x86 = Debug|x86
@@ -42,6 +44,10 @@ Global
 		{B4A71C2E-53F9-4E1D-8C0F-96AC2D8B50E3}.Debug|x86.Build.0 = Debug|AnyCPU
 		{B4A71C2E-53F9-4E1D-8C0F-96AC2D8B50E3}.Release|x86.ActiveCfg = Release|AnyCPU
 		{B4A71C2E-53F9-4E1D-8C0F-96AC2D8B50E3}.Release|x86.Build.0 = Release|AnyCPU
+		{99A02D1D-DFEA-444F-A93E-4D2FA63E9AD2}.Debug|x86.ActiveCfg = Debug|AnyCPU
+		{99A02D1D-DFEA-444F-A93E-4D2FA63E9AD2}.Debug|x86.Build.0 = Debug|AnyCPU
+		{99A02D1D-DFEA-444F-A93E-4D2FA63E9AD2}.Release|x86.ActiveCfg = Release|AnyCPU
+		{99A02D1D-DFEA-444F-A93E-4D2FA63E9AD2}.Release|x86.Build.0 = Release|AnyCPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

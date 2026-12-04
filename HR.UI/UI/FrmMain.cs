@@ -4,6 +4,8 @@ using System.Windows.Forms;
 using HR.BLL;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -120,14 +122,17 @@ namespace HR.UI.UI
             miFile.DropDownItems.Add(new ToolStripSeparator());
 
             ToolStripMenuItem miChangePassword = new ToolStripMenuItem("تغيير كلمة المرور");
+            miChangePassword.Image = MenuIcons.For("changepassword");
             miChangePassword.Click += OnChangePasswordClick;
             miFile.DropDownItems.Add(miChangePassword);
 
             ToolStripMenuItem miLogout = new ToolStripMenuItem("تسجيل الخروج");
+            miLogout.Image = MenuIcons.For("logout");
             miLogout.Click += OnLogoutClick;
             miFile.DropDownItems.Add(miLogout);
 
             ToolStripMenuItem miExit = new ToolStripMenuItem("إنهاء البرنامج");
+            miExit.Image = MenuIcons.For("exit");
             miExit.Click += delegate { Close(); };
             miFile.DropDownItems.Add(miExit);
 
@@ -186,6 +191,8 @@ namespace HR.UI.UI
                 new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fplogs", "سجلات البصمات",
                 new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
+            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fpimport", "استيراد بصمات من Excel",
+                new string[] { "Fingerprint.Import" }), null));
             miAttendance.DropDownItems.Add(new ToolStripSeparator());
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("holidays", "العطل الرسمية",
                 new string[] { "Attendance.Holidays", "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
@@ -211,13 +218,21 @@ namespace HR.UI.UI
                 new string[] { "Settings.Manage", "Database.Cleanup" }), null));
             miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("demo", "توليد بيانات تجريبية",
                 new string[] { "Settings.Manage" }), null));
+            ToolStripMenuItem miDbSettings = new ToolStripMenuItem("نوع قاعدة البيانات وإعدادات الاتصال");
+            miDbSettings.Click += OnDatabaseSettingsClick;
+            miDatabase.DropDownItems.Add(miDbSettings);
+            ToolStripMenuItem miDataTransfer = new ToolStripMenuItem("نقل البيانات من Access إلى PostgreSQL");
+            miDataTransfer.Click += OnDataTransferClick;
+            miDatabase.DropDownItems.Add(miDataTransfer);
 
             // Tab 6: عن النظام والمطور.
             ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
             ToolStripMenuItem miAboutSystem = new ToolStripMenuItem("عن النظام");
+            miAboutSystem.Image = MenuIcons.For("about");
             miAboutSystem.Click += OnAboutClick;
             miAbout.DropDownItems.Add(miAboutSystem);
             ToolStripMenuItem miAboutDeveloper = new ToolStripMenuItem("المطور");
+            miAboutDeveloper.Image = MenuIcons.For("developer");
             miAboutDeveloper.Click += OnDeveloperClick;
             miAbout.DropDownItems.Add(miAboutDeveloper);
 
@@ -237,6 +252,7 @@ namespace HR.UI.UI
         private ToolStripMenuItem StoreAndMenu(NavItem item, Keys? shortcut)
         {
             ToolStripMenuItem menu = new ToolStripMenuItem(item.Label);
+            menu.Image = MenuIcons.For(item.Id);
             if (shortcut.HasValue)
             {
                 menu.ShortcutKeys = shortcut.Value;
@@ -411,6 +427,7 @@ namespace HR.UI.UI
                 case "attengine": form = new FrmAttendanceCalc(); break;
                 case "devices": form = new FrmDevices(); break;
                 case "fplogs": form = new FrmFingerprintLogs(); break;
+                case "fpimport": form = new FrmFingerprintImport(); break;
                 case "leaves": form = new FrmLeaves(); break;
                 case "longleaves": form = new FrmLongLeaves(); break;
                 case "missions": form = new FrmMissions(); break;
@@ -460,6 +477,32 @@ namespace HR.UI.UI
             form.FormClosed += delegate { SyncTabs(); RefreshAlertsCounter(); };
             form.Show();
             SyncTabs();
+        }
+
+        private void OnDatabaseSettingsClick(object sender, EventArgs e)
+        {
+            if (!AppContext.HasAnyPermission(new string[] { "Database.Manage", "Settings.Manage" }))
+            {
+                Theme.ShowError("لا تملك صلاحية تغيير إعدادات قاعدة البيانات.");
+                return;
+            }
+            using (FrmDatabaseSettings dialog = new FrmDatabaseSettings())
+            {
+                dialog.ShowDialog(this);
+            }
+        }
+
+        private void OnDataTransferClick(object sender, EventArgs e)
+        {
+            if (!AppContext.HasAnyPermission(new string[] { "Database.Manage", "Settings.Manage" }))
+            {
+                Theme.ShowError("لا تملك صلاحية نقل البيانات بين محركات قواعد البيانات.");
+                return;
+            }
+            using (FrmDataTransfer dialog = new FrmDataTransfer())
+            {
+                dialog.ShowDialog(this);
+            }
         }
 
         // ---------------- about ----------------

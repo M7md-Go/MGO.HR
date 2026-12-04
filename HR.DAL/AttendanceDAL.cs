@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -38,7 +38,7 @@ namespace HR.DAL
             return keys;
         }
 
-        private static Attendance MapAttendance(OleDbDataReader r)
+        private static Attendance MapAttendance(DbDataReader r)
         {
             Attendance row = new Attendance();
             row.AttendanceId = r.GetInt32(0);
@@ -69,7 +69,7 @@ namespace HR.DAL
                 "LEFT JOIN Shifts s ON a.ShiftId = s.ShiftId) " +
                 "LEFT JOIN Departments dep ON e.DepartmentId = dep.DepartmentId " +
                 "WHERE a.AttDate >= ? AND a.AttDate <= ?");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             parameters.Add(Db.PDate(fromDate));
             parameters.Add(Db.PDate(toDate));
             if (employeeId != null)
@@ -86,7 +86,7 @@ namespace HR.DAL
             return Db.ReadList(sql.ToString(), MapView, parameters.ToArray());
         }
 
-        private static AttendanceView MapView(OleDbDataReader r)
+        private static AttendanceView MapView(DbDataReader r)
         {
             AttendanceView view = new AttendanceView();
             view.AttendanceId = r.GetInt32(0);
@@ -118,7 +118,7 @@ namespace HR.DAL
                 MapLeave, Db.PDate(toDate.Date), Db.PDate(fromDate.Date));
         }
 
-        private static LeaveRequest MapLeave(OleDbDataReader r)
+        private static LeaveRequest MapLeave(DbDataReader r)
         {
             LeaveRequest row = new LeaveRequest();
             row.LeaveId = r.GetInt32(0);
@@ -144,7 +144,7 @@ namespace HR.DAL
                 MapMission, Db.PDate(toDate.Date), Db.PDate(fromDate.Date));
         }
 
-        private static Mission MapMission(OleDbDataReader r)
+        private static Mission MapMission(DbDataReader r)
         {
             Mission row = new Mission();
             row.MissionId = r.GetInt32(0);
@@ -171,7 +171,7 @@ namespace HR.DAL
                 MapHoliday, Db.PDate(fromDate.Date), Db.PDate(toDate.Date));
         }
 
-        private static PublicHoliday MapHoliday(OleDbDataReader r)
+        private static PublicHoliday MapHoliday(DbDataReader r)
         {
             PublicHoliday row = new PublicHoliday();
             row.HolidayId = r.GetInt32(0);
@@ -189,41 +189,48 @@ namespace HR.DAL
         /// upserts Attendance and auto Overtime rows.
         /// </summary>
         /// <param name="processedKeys">"EmployeeId|dateTicks" of every employee-day the engine just recalculated.</param>
+        /// <param name="preservedKeys">"EmployeeId|dateTicks" of employee-days owned by a manual correction (E-01):
+        /// their engine-owned exceptions are NOT cleared — manual-day exceptions survive recalculation.</param>
         public static void WriteEngineResults(List<Attendance> attendanceRows,
-            List<AttendanceException> exceptions, List<Overtime> overtimeRows, List<string> processedKeys)
+            List<AttendanceException> exceptions, List<Overtime> overtimeRows, List<string> processedKeys,
+            HashSet<string> preservedKeys)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbTransaction transaction = connection.BeginTransaction())
-            using (OleDbCommand clearCommand = connection.CreateCommand())
-            using (OleDbCommand insertExceptionCommand = connection.CreateCommand())
-            using (OleDbCommand findCommand = connection.CreateCommand())
-            using (OleDbCommand upsertCommand = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbTransaction transaction = connection.BeginTransaction())
+            using (DbCommand clearCommand = connection.CreateCommand())
+            using (DbCommand insertExceptionCommand = connection.CreateCommand())
+            using (DbCommand findCommand = connection.CreateCommand())
+            using (DbCommand upsertCommand = connection.CreateCommand())
             {
                 clearCommand.Transaction = transaction;
-                clearCommand.CommandText =
-                    "DELETE FROM AttendanceExceptions WHERE EmployeeId = ? AND AttDate = ? AND CreatedBy IS NULL";
-                clearCommand.Parameters.Add(Db.P(1));
-                clearCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
+                Db.SetCommandText(clearCommand, "DELETE FROM AttendanceExceptions WHERE EmployeeId = ? AND AttDate = ? AND CreatedBy IS NULL");
+                Db.Add(clearCommand, Db.P(1));
+                Db.Add(clearCommand, Db.PDate(DateTime.MinValue));
 
                 insertExceptionCommand.Transaction = transaction;
-                insertExceptionCommand.CommandText =
-                    "INSERT INTO AttendanceExceptions (EmployeeId, AttDate, ExcType, ExcValue, Status, CreatedAt) " +
-                    "VALUES (?, ?, ?, ?, 'Open', Now())";
-                insertExceptionCommand.Parameters.Add(Db.P(1));
-                OleDbParameter excDateParameter = insertExceptionCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
-                OleDbParameter excTypeParameter = insertExceptionCommand.Parameters.Add(Db.P(string.Empty));
-                OleDbParameter excValueParameter = insertExceptionCommand.Parameters.Add(Db.P(1));
+                Db.SetCommandText(insertExceptionCommand, "INSERT INTO AttendanceExceptions (EmployeeId, AttDate, ExcType, ExcValue, Status, CreatedAt) " +
+                    "VALUES (?, ?, ?, ?, 'Open', Now())");
+                Db.Add(insertExceptionCommand, Db.P(1));
+                DbParameter  excDateParameter = Db.Add(insertExceptionCommand, Db.PDate(DateTime.MinValue));
+                DbParameter  excTypeParameter = Db.Add(insertExceptionCommand, Db.P(string.Empty));
+                DbParameter  excValueParameter = Db.Add(insertExceptionCommand, Db.P(1));
 
                 findCommand.Transaction = transaction;
-                findCommand.CommandText =
-                    "SELECT AttendanceId FROM Attendance WHERE EmployeeId = ? AND AttDate = ?";
-                findCommand.Parameters.Add(Db.P(1));
-                findCommand.Parameters.Add(Db.PDate(DateTime.MinValue));
+                Db.SetCommandText(findCommand, "SELECT AttendanceId FROM Attendance WHERE EmployeeId = ? AND AttDate = ?");
+                Db.Add(findCommand, Db.P(1));
+                Db.Add(findCommand, Db.PDate(DateTime.MinValue));
 
                 upsertCommand.Transaction = transaction;
 
                 foreach (string key in processedKeys)
                 {
+                    // E-01: days owned by a manual correction keep their
+                    // exception rows — the engine never recalculated them,
+                    // so deleting would silently drop preserved state.
+                    if (preservedKeys != null && preservedKeys.Contains(key))
+                    {
+                        continue;
+                    }
                     int separatorIndex = key.IndexOf('|');
                     clearCommand.Parameters[0].Value = Convert.ToInt32(key.Substring(0, separatorIndex));
                     clearCommand.Parameters[1].Value = new DateTime(long.Parse(key.Substring(separatorIndex + 1)));
@@ -246,22 +253,20 @@ namespace HR.DAL
                     object found = findCommand.ExecuteScalar();
                     if (found == null || found == DBNull.Value)
                     {
-                        upsertCommand.CommandText =
-                            "INSERT INTO Attendance (ShiftId, StartTime, EndTime, Status, IsManuallyChg, MinutesWorked, OvertimeMin, LateMinutes, EarlyLeaveMinutes, ApprovedBy, ApprovedAt, EmployeeId, AttDate) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        Db.SetCommandText(upsertCommand, "INSERT INTO Attendance (ShiftId, StartTime, EndTime, Status, IsManuallyChg, MinutesWorked, OvertimeMin, LateMinutes, EarlyLeaveMinutes, ApprovedBy, ApprovedAt, EmployeeId, AttDate) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                         PrepareAttendanceParameters(upsertCommand, row);
-                        upsertCommand.Parameters.Add(Db.PNullableId(row.EmployeeId));
-                        upsertCommand.Parameters.Add(Db.PDate(row.AttDate));
+                        Db.Add(upsertCommand, Db.PNullableId(row.EmployeeId));
+                        Db.Add(upsertCommand, Db.PDate(row.AttDate));
                         upsertCommand.ExecuteNonQuery();
                     }
                     else
                     {
-                        upsertCommand.CommandText =
-                            "UPDATE Attendance SET ShiftId = ?, StartTime = ?, EndTime = ?, Status = ?, " +
+                        Db.SetCommandText(upsertCommand, "UPDATE Attendance SET ShiftId = ?, StartTime = ?, EndTime = ?, Status = ?, " +
                             "IsManuallyChg = ?, MinutesWorked = ?, OvertimeMin = ?, LateMinutes = ?, EarlyLeaveMinutes = ?, " +
-                            "ApprovedBy = ?, ApprovedAt = ? WHERE AttendanceId = ?";
+                            "ApprovedBy = ?, ApprovedAt = ? WHERE AttendanceId = ?");
                         PrepareAttendanceParameters(upsertCommand, row);
-                        upsertCommand.Parameters.Add(Db.P(Convert.ToInt32(found)));
+                        Db.Add(upsertCommand, Db.P(Convert.ToInt32(found)));
                         upsertCommand.ExecuteNonQuery();
                     }
                 }
@@ -295,20 +300,20 @@ namespace HR.DAL
         }
 
         /// <summary>The nine engine-owned columns, in the exact order of both SQL statements; callers append the key parameters.</summary>
-        private static void PrepareAttendanceParameters(OleDbCommand command, Attendance row)
+        private static void PrepareAttendanceParameters(DbCommand command, Attendance row)
         {
             command.Parameters.Clear();
-            command.Parameters.Add(Db.PNullableId(row.ShiftId));
-            command.Parameters.Add(Db.PDate(row.StartTime));
-            command.Parameters.Add(Db.PDate(row.EndTime));
-            command.Parameters.Add(Db.P(row.Status));
-            command.Parameters.Add(Db.PBool(false));
-            command.Parameters.Add(Db.P(row.MinutesWorked ?? 0));
-            command.Parameters.Add(Db.P(row.OvertimeMin ?? 0));
-            command.Parameters.Add(Db.P(row.LateMinutes ?? 0));
-            command.Parameters.Add(Db.P(row.EarlyLeaveMinutes ?? 0));
-            command.Parameters.Add(Db.PNullableId(row.ApprovedBy));
-            command.Parameters.Add(Db.PDate(row.ApprovedAt));
+            Db.Add(command, Db.PNullableId(row.ShiftId));
+            Db.Add(command, Db.PDate(row.StartTime));
+            Db.Add(command, Db.PDate(row.EndTime));
+            Db.Add(command, Db.P(row.Status));
+            Db.Add(command, Db.PBool(false));
+            Db.Add(command, Db.P(row.MinutesWorked ?? 0));
+            Db.Add(command, Db.P(row.OvertimeMin ?? 0));
+            Db.Add(command, Db.P(row.LateMinutes ?? 0));
+            Db.Add(command, Db.P(row.EarlyLeaveMinutes ?? 0));
+            Db.Add(command, Db.PNullableId(row.ApprovedBy));
+            Db.Add(command, Db.PDate(row.ApprovedAt));
         }
     }
 }

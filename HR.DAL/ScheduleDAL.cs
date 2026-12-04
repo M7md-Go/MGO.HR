@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>
@@ -14,7 +14,7 @@ namespace HR.DAL
     /// </summary>
     public static class ScheduleDAL
     {
-        private static MonthlySchedule MapSchedule(OleDbDataReader r)
+        private static MonthlySchedule MapSchedule(DbDataReader r)
         {
             MonthlySchedule entity = new MonthlySchedule();
             entity.ScheduleId = r.GetInt32(0);
@@ -32,7 +32,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static MonthlyShiftLock MapLock(OleDbDataReader r)
+        private static MonthlyShiftLock MapLock(DbDataReader r)
         {
             MonthlyShiftLock entity = new MonthlyShiftLock();
             entity.LockId = r.GetInt32(0);
@@ -47,7 +47,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static ScheduleDetail MapDetail(OleDbDataReader r)
+        private static ScheduleDetail MapDetail(DbDataReader r)
         {
             ScheduleDetail detail = new ScheduleDetail();
             detail.DetailId = r.GetInt32(0);
@@ -97,25 +97,25 @@ namespace HR.DAL
         /// </summary>
         public static void ReplaceEmployeeDetails(int scheduleId, int employeeId, Dictionary<int, int> dayShifts)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbTransaction transaction = connection.BeginTransaction())
-            using (OleDbCommand deleteCommand = connection.CreateCommand())
-            using (OleDbCommand insertCommand = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbTransaction transaction = connection.BeginTransaction())
+            using (DbCommand deleteCommand = connection.CreateCommand())
+            using (DbCommand insertCommand = connection.CreateCommand())
             {
                 deleteCommand.Transaction = transaction;
                 insertCommand.Transaction = transaction;
-                deleteCommand.CommandText = "DELETE FROM ScheduleDetails WHERE ScheduleId = ? AND EmployeeId = ?";
-                deleteCommand.Parameters.Add(Db.P(scheduleId));
-                deleteCommand.Parameters.Add(Db.P(employeeId));
+                Db.SetCommandText(deleteCommand, "DELETE FROM ScheduleDetails WHERE ScheduleId = ? AND EmployeeId = ?");
+                Db.Add(deleteCommand, Db.P(scheduleId));
+                Db.Add(deleteCommand, Db.P(employeeId));
                 deleteCommand.ExecuteNonQuery();
 
-                insertCommand.CommandText = "INSERT INTO ScheduleDetails (ScheduleId, EmployeeId, DayNumber, ShiftId) VALUES (?, ?, ?, ?)";
-                OleDbParameter dayParameter;
-                OleDbParameter shiftParameter;
-                insertCommand.Parameters.Add(Db.P(scheduleId));
-                insertCommand.Parameters.Add(Db.P(employeeId));
-                dayParameter = insertCommand.Parameters.Add(Db.P(1));
-                shiftParameter = insertCommand.Parameters.Add(Db.P(1));
+                Db.SetCommandText(insertCommand, "INSERT INTO ScheduleDetails (ScheduleId, EmployeeId, DayNumber, ShiftId) VALUES (?, ?, ?, ?)");
+                DbParameter dayParameter;
+                DbParameter shiftParameter;
+                Db.Add(insertCommand, Db.P(scheduleId));
+                Db.Add(insertCommand, Db.P(employeeId));
+                dayParameter = Db.Add(insertCommand, Db.P(1));
+                shiftParameter = Db.Add(insertCommand, Db.P(1));
                 foreach (KeyValuePair<int, int> pair in dayShifts)
                 {
                     dayParameter.Value = pair.Key;
@@ -170,7 +170,7 @@ namespace HR.DAL
 
         // ---------------- approval workflow (order RosterCore lessons) ----------------
 
-        private static ScheduleApproval MapApproval(OleDbDataReader r)
+        private static ScheduleApproval MapApproval(DbDataReader r)
         {
             ScheduleApproval row = new ScheduleApproval();
             row.ApprovalId = r.GetInt32(0);
@@ -225,7 +225,7 @@ namespace HR.DAL
 
         // ---------------- shift-change requests (RosterCore) ----------------
 
-        private static ScheduleChangeRequest MapChangeRequest(OleDbDataReader r)
+        private static ScheduleChangeRequest MapChangeRequest(DbDataReader r)
         {
             ScheduleChangeRequest row = new ScheduleChangeRequest();
             row.RequestId = r.GetInt32(0);
@@ -243,7 +243,7 @@ namespace HR.DAL
             return row;
         }
 
-        private static ScheduleChangeItem MapChangeItem(OleDbDataReader r)
+        private static ScheduleChangeItem MapChangeItem(DbDataReader r)
         {
             ScheduleChangeItem row = new ScheduleChangeItem();
             row.ItemId = r.GetInt32(0);
@@ -258,18 +258,18 @@ namespace HR.DAL
         /// <summary>Inserts one change request (Pending) and returns its id via @@IDENTITY.</summary>
         public static int InsertChangeRequest(int year, int month, string reason, int? userId)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbCommand command = new OleDbCommand(
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbCommand command = Db.CreateCommand(
                 "INSERT INTO ScheduleChangeRequests (YearVal, MonthVal, Status, Reason, RequestedBy, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, Now())", connection))
             {
-                command.Parameters.Add(Db.P(year));
-                command.Parameters.Add(Db.P(month));
-                command.Parameters.Add(Db.P("Pending"));
-                command.Parameters.Add(Db.P(reason ?? string.Empty));
-                command.Parameters.Add(Db.PNullableId(userId));
+                Db.Add(command, Db.P(year));
+                Db.Add(command, Db.P(month));
+                Db.Add(command, Db.P("Pending"));
+                Db.Add(command, Db.P(reason ?? string.Empty));
+                Db.Add(command, Db.PNullableId(userId));
                 command.ExecuteNonQuery();
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

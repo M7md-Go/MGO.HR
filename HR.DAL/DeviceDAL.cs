@@ -1,7 +1,7 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -13,7 +13,7 @@ namespace HR.DAL
     /// </summary>
     public static class DeviceDAL
     {
-        private static Device MapRow(OleDbDataReader reader)
+        private static Device MapRow(DbDataReader reader)
         {
             Device device = new Device();
             device.DeviceId = reader.GetInt32(0);
@@ -87,22 +87,22 @@ namespace HR.DAL
         /// <summary>Inserts a device and returns its id (Jet: SELECT @@IDENTITY).</summary>
         public static int Insert(Device device)
         {
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbCommand command = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbCommand command = connection.CreateCommand())
             {
-                command.CommandText =
-                    "INSERT INTO Devices (DeviceName, IpAddress, Port, SerialNumber, LastStatus, IsActive, Location) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)";
-                command.Parameters.Add(Db.P(device.DeviceName));
-                command.Parameters.Add(Db.P(device.IpAddress));
-                command.Parameters.Add(Db.P(device.Port ?? 4370));
-                command.Parameters.Add(Db.P(device.SerialNumber));
-                command.Parameters.Add(Db.P(device.LastStatus));
-                command.Parameters.Add(Db.PBool(device.IsActive ?? true));
-                command.Parameters.Add(Db.P(device.Location));
+                Db.SetCommandText(command, "INSERT INTO Devices (DeviceName, IpAddress, Port, SerialNumber, LastStatus, IsActive, Location) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)");
+                Db.Add(command, Db.P(device.DeviceName));
+                Db.Add(command, Db.P(device.IpAddress));
+                Db.Add(command, Db.P(device.Port ?? 4370));
+                Db.Add(command, Db.P(device.SerialNumber));
+                Db.Add(command, Db.P(device.LastStatus));
+                Db.Add(command, Db.PBool(device.IsActive ?? true));
+                Db.Add(command, Db.P(device.Location));
                 command.ExecuteNonQuery();
 
-                command.CommandText = "SELECT @@IDENTITY";
+                command.Parameters.Clear();
+                Db.SetCommandText(command, "SELECT @@IDENTITY");
                 return Convert.ToInt32(command.ExecuteScalar());
             }
         }

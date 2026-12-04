@@ -67,8 +67,8 @@ namespace HR.Services
 
             foreach (Employee employee in input.Employees)
             {
-                Dictionary<int, int> cells;
-                if (input.ScheduleCells == null || !input.ScheduleCells.TryGetValue(employee.EmployeeId, out cells))
+                Dictionary<long, int> monthCells;
+                if (input.ScheduleCells == null || !input.ScheduleCells.TryGetValue(employee.EmployeeId, out monthCells))
                 {
                     continue;
                 }
@@ -80,27 +80,32 @@ namespace HR.Services
                     missionsByEmployee[employee.EmployeeId] : new List<Mission>();
 
                 int punchCursor = 0;
+                LateAllowanceState allowance = new LateAllowanceState();
                 for (DateTime date = input.FromDate.Date; date <= input.ToDate.Date; date = date.AddDays(1))
                 {
                     if (input.SkipKeys != null && input.SkipKeys.Contains(employee.EmployeeId + "|" + date.Ticks))
                     {
                         continue;
                     }
-                    punchCursor = CalculateDay(input, output, employee.EmployeeId, date, cells,
-                        punches, punchCursor, leaves, missions, holidayByDate, holidayByMonthDay);
+                    punchCursor = CalculateDay(input, output, employee.EmployeeId, date, monthCells,
+                        punches, punchCursor, leaves, missions, holidayByDate, holidayByMonthDay, allowance);
                 }
             }
             return output;
         }
 
         private static int CalculateDay(EngineCalculationInput input, EngineCalculationOutput output,
-            int employeeId, DateTime date, Dictionary<int, int> cells, List<FingerprintLog> punches, int punchCursor,
+            int employeeId, DateTime date, Dictionary<long, int> cells, List<FingerprintLog> punches, int punchCursor,
             List<LeaveRequest> leaves, List<Mission> missions,
-            Dictionary<string, PublicHoliday> holidayByDate, Dictionary<string, PublicHoliday> holidayByMonthDay)
+            Dictionary<string, PublicHoliday> holidayByDate, Dictionary<string, PublicHoliday> holidayByMonthDay,
+            LateAllowanceState allowance)
         {
             int shiftId;
             Shift shift = null;
-            if (cells.TryGetValue(date.Day, out shiftId))
+            // MODERNTIME 2.0 P0 fix: cells are keyed by full date (ticks), not
+            // day-of-month — multi-month windows must resolve each date to its
+            // own month's shift.
+            if (cells.TryGetValue(date.Ticks, out shiftId))
             {
                 if (input.ShiftIndex == null || !input.ShiftIndex.TryGetValue(shiftId, out shift))
                 {
@@ -117,6 +122,10 @@ namespace HR.Services
                 }
                 if (FindLeave(leaves, date))
                 {
+                    if (HasPunchesOn(punches, punchCursor, date))
+                    {
+                        AddException(output, employeeId, date, "LeaveWithPunch", null);
+                    }
                     AddAttendance(output, employeeId, date, null, null, null, "Leave", null, 0, 0, 0);
                     return punchCursor;
                 }
@@ -156,6 +165,10 @@ namespace HR.Services
             }
             if (FindLeave(leaves, date))
             {
+                if (HasPunchesOn(punches, punchCursor, date))
+                {
+                    AddException(output, employeeId, date, "LeaveWithPunch", null);
+                }
                 AddAttendance(output, employeeId, date, shift.ShiftId, null, null, "Leave", null, 0, 0, 0);
                 return punchCursor;
             }
@@ -170,11 +183,12 @@ namespace HR.Services
                 return punchCursor;
             }
 
-            return CalculateWorkDay(input, output, employeeId, date, shift, punches, punchCursor);
+            return CalculateWorkDay(input, output, employeeId, date, shift, punches, punchCursor, allowance);
         }
 
         private static int CalculateWorkDay(EngineCalculationInput input, EngineCalculationOutput output,
-            int employeeId, DateTime date, Shift shift, List<FingerprintLog> punches, int punchCursor)
+            int employeeId, DateTime date, Shift shift, List<FingerprintLog> punches, int punchCursor,
+            LateAllowanceState allowance)
         {
             bool requireCheck = shift.RequireCheck != false;
             TimeSpan startSpan = ParseHm(shift.StartTime);
@@ -202,10 +216,18 @@ namespace HR.Services
             {
                 if (requireCheck)
                 {
-                    AddAttendance(output, employeeId, date, shift.ShiftId, punchIn, null, "MissingPunch", null, 0,
+                    int missingLateMinutes =
                         punchIn > expectedIn.AddMinutes(input.Rules.GraceMinutesLate) ?
-                        (int)(punchIn - expectedIn).TotalMinutes : 0, 0);
+                        (int)(punchIn - expectedIn).TotalMinutes : 0;
+                    AddAttendance(output, employeeId, date, shift.ShiftId, punchIn, null, "MissingPunch", null, 0,
+                        missingLateMinutes, 0);
                     AddException(output, employeeId, date, "MissingPunch", null);
+                    if (missingLateMinutes > 0)
+                    {
+                        // detailed multi-case day: a missed exit punch alongside a
+                        // late arrival raises BOTH exceptions
+                        RaiseLateException(input, output, employeeId, date, missingLateMinutes, allowance);
+                    }
                 }
                 return inIndex + 1;
             }
@@ -232,7 +254,7 @@ namespace HR.Services
             if (punchIn > expectedIn.AddMinutes(input.Rules.GraceMinutesLate))
             {
                 lateMinutes = (int)(punchIn - expectedIn).TotalMinutes;
-                AddException(output, employeeId, date, "Late", lateMinutes);
+                RaiseLateException(input, output, employeeId, date, lateMinutes, allowance);
             }
             int earlyMinutes = 0;
             if (punchOut < expectedOut.AddMinutes(-input.Rules.GraceMinutesEarlyLeave))
@@ -273,8 +295,45 @@ namespace HR.Services
             int last = FindLastPunch(punches, first, (punches[first].LogTime ?? date.Date).AddMinutes(1), dayEnd);
             DateTime inTime = punches[first].LogTime ?? date.Date;
             DateTime outTime = last < 0 ? inTime : (punches[last].LogTime ?? inTime);
+            int nextCursor = (last < 0 ? first : last) + 1;
+
+            // E-02 (Phase 5): a rest-day session can legitimately run past
+            // midnight (Friday event ending 02:00 Saturday). Those punches sit
+            // outside the next workday's pairing window and used to be lost.
+            // When the next day carries a work shift and the setting allows it,
+            // post-midnight punches extend this rest day's span — until the
+            // first punch explicitly flagged IN, which belongs to the next
+            // day. Unflagged punches cannot be told apart, so they extend the
+            // span (documented limitation in ATTENDANCE_ENGINE.md).
+            if (last >= 0 && input.Rules.RestCrossMidnightHours > 0 &&
+                NextDayHasWorkShift(input, employeeId, date))
+            {
+                DateTime continuationEnd = dayEnd.AddHours(input.Rules.RestCrossMidnightHours);
+                int scanIndex = last + 1;
+                int consumed = -1;
+                while (scanIndex < punches.Count)
+                {
+                    DateTime time = punches[scanIndex].LogTime ?? DateTime.MinValue;
+                    if (time <= dayEnd || time > continuationEnd)
+                    {
+                        break;
+                    }
+                    int? flag = punches[scanIndex].InOutFlag;
+                    if (flag != null && flag.Value == 0)
+                    {
+                        break;
+                    }
+                    consumed = scanIndex;
+                    outTime = time;
+                    scanIndex++;
+                }
+                if (consumed >= 0)
+                {
+                    nextCursor = consumed + 1;
+                }
+            }
+            punchCursor = nextCursor;
             int workedMinutes = (int)(outTime - inTime).TotalMinutes;
-            punchCursor = (last < 0 ? first : last) + 1;
             if (workedMinutes <= 0)
             {
                 AddAttendance(output, employeeId, date, shiftId, inTime, outTime, status, null, 0, 0, 0);
@@ -286,6 +345,31 @@ namespace HR.Services
             }
             AddOvertimeRow(output, employeeId, date, workedMinutes, input.Rules.HolidayOvertimeRate);
             AddAttendance(output, employeeId, date, shiftId, inTime, outTime, status, workedMinutes, workedMinutes, 0, 0);
+        }
+
+        /// <summary>E-02 guard: the continuation only applies when the following day is a scheduled work day.</summary>
+        private static bool NextDayHasWorkShift(EngineCalculationInput input, int employeeId, DateTime date)
+        {
+            if (input.ScheduleCells == null)
+            {
+                return false;
+            }
+            Dictionary<long, int> cells;
+            if (!input.ScheduleCells.TryGetValue(employeeId, out cells))
+            {
+                return false;
+            }
+            int shiftId;
+            if (!cells.TryGetValue(date.Date.AddDays(1).Ticks, out shiftId))
+            {
+                return false;
+            }
+            Shift shift;
+            if (input.ShiftIndex == null || !input.ShiftIndex.TryGetValue(shiftId, out shift))
+            {
+                return false;
+            }
+            return !IsRestShift(shift);
         }
 
         private static void AddAttendance(EngineCalculationOutput output, int employeeId, DateTime date,
@@ -316,6 +400,48 @@ namespace HR.Services
             row.ExcType = excType;
             row.ExcValue = excValue;
             output.Exceptions.Add(row);
+        }
+
+        /// <summary>Per-employee accumulator of allowed late minutes (engine-internal, no database).</summary>
+        private sealed class LateAllowanceState
+        {
+            internal readonly Dictionary<int, int> MonthlyAllowedLate = new Dictionary<int, int>();
+            internal readonly HashSet<int> FlaggedMonths = new HashSet<int>();
+        }
+
+        // Late policy: a single incident later than MaxAllowedLatePerIncident
+        // minutes is a settlement late ("LateSettlement" — referred to legal
+        // affairs) and is NOT counted toward the monthly allowance. Allowed
+        // incidents accumulate per month; crossing MonthlyLateAllowanceMin
+        // raises "LateAllowanceExceeded" (penalty) on the day the cap is
+        // crossed — deterministic and idempotent for the same window.
+        private static void RaiseLateException(EngineCalculationInput input, EngineCalculationOutput output,
+            int employeeId, DateTime date, int lateMinutes, LateAllowanceState allowance)
+        {
+            if (input.Rules.MaxAllowedLatePerIncident > 0 && lateMinutes > input.Rules.MaxAllowedLatePerIncident)
+            {
+                AddException(output, employeeId, date, "LateSettlement", lateMinutes);
+                return;
+            }
+            AddException(output, employeeId, date, "Late", lateMinutes);
+            if (input.Rules.MonthlyLateAllowanceMin <= 0)
+            {
+                return;
+            }
+            int monthKey = date.Year * 12 + date.Month;
+            int runningTotal;
+            allowance.MonthlyAllowedLate.TryGetValue(monthKey, out runningTotal);
+            runningTotal += lateMinutes;
+            allowance.MonthlyAllowedLate[monthKey] = runningTotal;
+            if (runningTotal > input.Rules.MonthlyLateAllowanceMin && allowance.FlaggedMonths.Add(monthKey))
+            {
+                AddException(output, employeeId, date, "LateAllowanceExceeded", runningTotal);
+            }
+        }
+
+        private static bool HasPunchesOn(List<FingerprintLog> punches, int punchCursor, DateTime date)
+        {
+            return FindFirstPunch(punches, punchCursor, date.Date, date.Date.AddDays(1)) >= 0;
         }
 
         private static void AddOvertimeRow(EngineCalculationOutput output, int employeeId, DateTime date,
@@ -464,10 +590,14 @@ namespace HR.Services
             return found;
         }
 
-        /// <summary>Counts punch clusters beyond the first inside the [inIndex, outIndex] span (duplicate taps).</summary>
+        /// <summary>Counts ExtraPunch-worthy punches inside the [inIndex, outIndex] span:
+        /// duplicate taps that merge into an existing cluster plus clusters beyond the
+        /// normal arrival/exit pair. A plain in/out day yields 0, one duplicate tap
+        /// yields 1 (TEST_SCENARIOS case 1 vs case 8).</summary>
         private static int CountGaps(List<FingerprintLog> punches, int inIndex, int outIndex, int dupWindowMinutes)
         {
             int clusters = 0;
+            int duplicates = 0;
             DateTime previous = DateTime.MinValue;
             for (int i = inIndex; i <= outIndex; i++)
             {
@@ -476,9 +606,14 @@ namespace HR.Services
                 {
                     clusters++;
                 }
+                else
+                {
+                    duplicates++;
+                }
                 previous = time;
             }
-            return clusters - 1;
+            int extraClusters = clusters > 2 ? clusters - 2 : 0;
+            return duplicates + extraClusters;
         }
 
         private static bool IsRestShift(Shift shift)

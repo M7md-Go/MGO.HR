@@ -4,6 +4,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>Writes audit entries for every significant operation (rule 22).</summary>

@@ -232,6 +232,7 @@ RequestedBy      LONG,
 ApprovedBy       LONG,
 ApprovedAt       DATETIME,
 Notes            LONGCHAR,
+CreatedAt        DATETIME,
 CONSTRAINT UQ_OvT UNIQUE (EmployeeId, OtDate)
 );
 
@@ -282,7 +283,8 @@ Purpose     LONGCHAR,
 IsExemptAtt YESNO,
 Status      VARCHAR(12),
 ApprovedBy  LONG,
-CreatedAt   DATETIME
+CreatedAt   DATETIME,
+CreatedBy   LONG
 );
 
 CREATE TABLE Penalties (
@@ -351,7 +353,8 @@ IsLocked     YESNO,
 FailedLogins LONG,
 LastLogin    DATETIME,
 CreatedAt    DATETIME,
-CreatedBy    LONG
+CreatedBy    LONG,
+MustChangePassword YESNO
 );
 
 CREATE TABLE UserPermissions (
@@ -616,6 +619,10 @@ VALUES ('Fingerprint.Download', 'البصمات: تنزيل بيانات الح�
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Fingerprint.ReadUsers', 'البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Fingerprint.Import', 'البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Fingerprint.ManualEntry', 'البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.View', 'الموظفون: عرض الموظفين والبحث دون تعديل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.Files', 'الموظفون: إدارة ملفات ومرفقات الموظفين');
@@ -644,6 +651,14 @@ VALUES ('Org.CompanyNameAr', 'Modern Time', 'اسم المؤسسة', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesLate', '30', 'فتح التأخير المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.MaxAllowedLatePerIncident', '60', 'حد التأخير للحالة الواحدة بالدقائق — ما فوقه تأخير يستوجب تسوية وإحالة للشئون القانونية ولا يُحتسب ضمن السقف الشهري', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.MonthlyLateAllowanceMin', '360', 'سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ManualEntryEnabled', '1', 'تشغيل الإدخال اليدوي للبصمات بقرار معتمد (1 = مفعل، 0 = معطل)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ManualEntryMaxDaysBack', '7', 'أقصى عمق زمني للإدخال اليدوي بالأيام إلى الخلف من اليوم — حماية للبصمات الخام من العبث (0 = بلا حد)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesEarlyLeave', '15', 'فتح الانصراف المبكر المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.LateCountMode', 'FromShiftStart', 'احتساب التأخير: FromShiftStart أو AfterGrace', Now());
@@ -655,6 +670,8 @@ INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.HolidayOTRate', '2.0', 'معامل إضافي العطلة الرسمية', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.DuplicatePunchWindowMin','1', 'فترة إهمال البصمة المكررة (دقيقة)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.RestCrossMidnightHours', '4', 'ساعات تمديد عمل يوم الراحة بعد منتصف الليل (E-02): البصمات خلالها تُحسب ليوم الراحة السابق إذا كان اليوم التالي يوم عمل. 0 = تعطيل', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sch.MinWeeklyHours', '36', 'الحد الأدنى الأسبوعي', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
@@ -683,6 +700,10 @@ INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sec.MaxFailedLogins', '5', 'أقصى محاولات دخول فاشلة', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sec.LockoutMinutes', '15', 'مدة قفل الحساب (دقيقة)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Sec.Pbkdf2Iterations', '10000', 'عدد دورات PBKDF2 لتجزئة كلمات المرور الجديدة (لا تخفّضه دون تبرير أمني)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ExcelImportEnabled', 'NO', 'استيراد البصمات من ملفات Excel/CVL — معطّل افتراضيًا؛ التفعيل من مسؤول النظام فقط وكل تغيير يُسجّل في سجل العمليات', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Backup.AutoEnabled', 'YES', 'تفعيل النسخ الاحتياطي التلقائي', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
@@ -769,6 +790,9 @@ DayNumber  LONG NOT NULL,
 OldShiftId LONG,
 NewShiftId LONG
 );
+CREATE INDEX IX_SchedAppr_Sched   ON ScheduleApprovals (ScheduleId);
+CREATE INDEX IX_SchedChg_Status   ON ScheduleChangeRequests (Status);
+CREATE INDEX IX_SchedChgItem_Req  ON ScheduleChangeItems (RequestId);
 CREATE INDEX IX_EmployeeFiles_Emp ON EmployeeFiles (EmployeeId);
 
 INSERT INTO LongLeaveTypes (TypeCode, TypeName, IsLimited, MaxMonths, IsActive, Notes)
