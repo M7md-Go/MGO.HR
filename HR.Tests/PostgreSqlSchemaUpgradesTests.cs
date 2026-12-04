@@ -44,7 +44,12 @@ namespace HR.Tests
 
         private static void TestLegacyStateFullPlan()
         {
-            List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(new PostgreSqlSchemaUpgrades.UpgradeState());
+            // A legacy database has all the tables (IsInitialized only checks
+            // the core ones) but none of the columns/seeds added afterwards.
+            PostgreSqlSchemaUpgrades.UpgradeState legacy = new PostgreSqlSchemaUpgrades.UpgradeState();
+            legacy.Tables.Add("overtime");
+            legacy.Tables.Add("missions");
+            List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
             Check.Equal(7, plan.Count, "2 columns + 4 settings + 1 permission");
 
             List<string> alters = plan.Where(s => s.StartsWith("ALTER TABLE", StringComparison.Ordinal)).ToList();
@@ -68,7 +73,10 @@ namespace HR.Tests
 
         private static void TestIdempotentReplan()
         {
-            List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(new PostgreSqlSchemaUpgrades.UpgradeState());
+            PostgreSqlSchemaUpgrades.UpgradeState legacy = new PostgreSqlSchemaUpgrades.UpgradeState();
+            legacy.Tables.Add("overtime");
+            legacy.Tables.Add("missions");
+            List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
             Check.True(plan.Count > 0, "legacy state starts with pending work");
 
             PostgreSqlSchemaUpgrades.UpgradeState after = new PostgreSqlSchemaUpgrades.UpgradeState();
