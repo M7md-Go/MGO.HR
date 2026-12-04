@@ -122,14 +122,17 @@ namespace HR.UI.UI
             miFile.DropDownItems.Add(new ToolStripSeparator());
 
             ToolStripMenuItem miChangePassword = new ToolStripMenuItem("تغيير كلمة المرور");
+            miChangePassword.Image = MenuIcons.For("changepassword");
             miChangePassword.Click += OnChangePasswordClick;
             miFile.DropDownItems.Add(miChangePassword);
 
             ToolStripMenuItem miLogout = new ToolStripMenuItem("تسجيل الخروج");
+            miLogout.Image = MenuIcons.For("logout");
             miLogout.Click += OnLogoutClick;
             miFile.DropDownItems.Add(miLogout);
 
             ToolStripMenuItem miExit = new ToolStripMenuItem("إنهاء البرنامج");
+            miExit.Image = MenuIcons.For("exit");
             miExit.Click += delegate { Close(); };
             miFile.DropDownItems.Add(miExit);
 
@@ -225,9 +228,11 @@ namespace HR.UI.UI
             // Tab 6: عن النظام والمطور.
             ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
             ToolStripMenuItem miAboutSystem = new ToolStripMenuItem("عن النظام");
+            miAboutSystem.Image = MenuIcons.For("about");
             miAboutSystem.Click += OnAboutClick;
             miAbout.DropDownItems.Add(miAboutSystem);
             ToolStripMenuItem miAboutDeveloper = new ToolStripMenuItem("المطور");
+            miAboutDeveloper.Image = MenuIcons.For("developer");
             miAboutDeveloper.Click += OnDeveloperClick;
             miAbout.DropDownItems.Add(miAboutDeveloper);
 
@@ -247,6 +252,7 @@ namespace HR.UI.UI
         private ToolStripMenuItem StoreAndMenu(NavItem item, Keys? shortcut)
         {
             ToolStripMenuItem menu = new ToolStripMenuItem(item.Label);
+            menu.Image = MenuIcons.For(item.Id);
             if (shortcut.HasValue)
             {
                 menu.ShortcutKeys = shortcut.Value;
