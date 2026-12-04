@@ -26,8 +26,8 @@
 | 5 | HR.DAL/EmployeeDAL.cs:262 | `CountAttendanceLinks` | حماية من الحذف (فحص روابط حضور) |
 | 6 | HR.DAL/EmployeeFileDAL.cs:45 | `CountByEmployee` | عدّ ملفات موظف |
 | 7 | HR.DAL/LongLeaveDAL.cs:24 | `GetAllTypes` | أنواع الإجازات الطويلة |
-| 8 | HR.DAL/LookupDAL.cs:193 | `GetShifts` | مكرر وظيفيًا مع ShiftDAL — مرشّح توحيد لاحق (R-xx) لا حذف |
-| 9 | HR.DAL/LookupDAL.cs:199 | `GetShiftByCode` | كذلك |
+| 8 | ~~HR.DAL/LookupDAL.cs~~ | `GetShifts` | **حُلَّت (R-05):** النسخة المكررة حُذفت — `ShiftDAL.GetAll` هو المصدر الوحيد |
+| 9 | ~~HR.DAL/LookupDAL.cs~~ | `GetShiftByCode` | **حُلَّت (R-05):** النسخة المكررة حُذفت — `ShiftDAL.GetByCode` هو المصدر الوحيد |
 | 10 | HR.DAL/ScheduleDAL.cs:218 | `GetApprovals` | اعتمادات الجدول |
 | 11 | HR.DAL/UserDAL.cs:248 | `GetPermissionByKey` | صلاحية بمفتاح |
 | 12 | HR.Helpers/TimeHelper.cs:37 | `MinutesToText` | مساعد تنسيق |

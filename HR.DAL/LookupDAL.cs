@@ -96,24 +96,6 @@ namespace HR.DAL
             return entity;
         }
 
-        private static Shift MapShift(DbDataReader r)
-        {
-            Shift entity = new Shift();
-            entity.ShiftId = r.GetInt32(0);
-            entity.ShiftCode = Text(r, 1);
-            entity.ShiftName = Text(r, 2);
-            entity.StartTime = Text(r, 3);
-            entity.EndTime = Text(r, 4);
-            entity.CrossDay = r.IsDBNull(5) ? (bool?)null : r.GetBoolean(5);
-            entity.DurationHrs = r.IsDBNull(6) ? (float?)null : Convert.ToSingle(r.GetValue(6));
-            entity.NormalHours = r.IsDBNull(7) ? (float?)null : Convert.ToSingle(r.GetValue(7));
-            entity.BreakMinutes = r.IsDBNull(8) ? (int?)null : r.GetInt32(8);
-            entity.CategoryCode = Text(r, 9);
-            entity.RequireCheck = r.IsDBNull(10) ? (bool?)null : r.GetBoolean(10);
-            entity.IsActive = r.IsDBNull(11) ? (bool?)null : r.GetBoolean(11);
-            return entity;
-        }
-
         private static string Text(DbDataReader r, int ordinal)
         {
             return r.IsDBNull(ordinal) ? null : r.GetString(ordinal);
@@ -189,19 +171,6 @@ namespace HR.DAL
         {
             return Db.ReadList("SELECT EmployeeStatusId, StatusCode, StatusName FROM EmployeeStatus ORDER BY EmployeeStatusId",
                 MapEmployeeStatus);
-        }
-
-        public static List<Shift> GetShifts(bool activeOnly)
-        {
-            return Db.ReadList("SELECT ShiftId, ShiftCode, ShiftName, StartTime, EndTime, CrossDay, DurationHrs, NormalHours, BreakMinutes, CategoryCode, RequireCheck, IsActive FROM Shifts" + WhereActive(activeOnly) + " ORDER BY ShiftCode",
-                MapShift);
-        }
-
-        public static Shift GetShiftByCode(string shiftCode)
-        {
-            return Db.ReadOne(
-                "SELECT ShiftId, ShiftCode, ShiftName, StartTime, EndTime, CrossDay, DurationHrs, NormalHours, BreakMinutes, CategoryCode, RequireCheck, IsActive FROM Shifts WHERE ShiftCode = ?",
-                MapShift, Db.P(shiftCode));
         }
 
         // ---------------- write ----------------
