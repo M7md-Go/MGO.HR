@@ -259,7 +259,7 @@ namespace HR.UI.UI
                         request.EndDate.Value.ToString("yyyy-MM-dd");
                     row.Cells["DaysCount"].Value = request.DaysCount;
                     row.Cells["Status"].Value = TranslateStatus(request.Status);
-                    row.Cells["ApprovedBy"].Value = request.ApprovedBy;
+                    row.Cells["ApprovedBy"].Value = UserNames.For(request.ApprovedBy);
                     row.Cells["Reason"].Value = request.Reason;
                     row.Cells["RejectReason"].Value = request.RejectReason;
                 }

@@ -29,7 +29,6 @@ namespace HR.UI.UI
         private Button _btnExecute;
         private Button _btnItems;
         private DataGridView _grid;
-        private Dictionary<int, string> _userNames;
 
         public FrmScheduleChanges()
         {
@@ -166,14 +165,6 @@ namespace HR.UI.UI
         {
             try
             {
-                if (_userNames == null)
-                {
-                    _userNames = new Dictionary<int, string>();
-                    foreach (UserView user in UserBLL.ListUsers())
-                    {
-                        _userNames[user.UserId] = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName;
-                    }
-                }
                 string statusKey = StatusKeyFromIndex(_cboStatus.SelectedIndex < 0 ? 0 : _cboStatus.SelectedIndex);
                 List<ScheduleChangeRequest> requests = ScheduleChangeBLL.List(statusKey);
                 _grid.Rows.Clear();
@@ -186,8 +177,8 @@ namespace HR.UI.UI
                     row.Cells["Month"].Value = request.YearVal + "-" + request.MonthVal.ToString("00");
                     row.Cells["Status"].Value = ScheduleChangeBLL.StatusAr(request.Status);
                     row.Cells["Reason"].Value = request.Reason;
-                    row.Cells["RequestedBy"].Value = UserName(request.RequestedBy);
-                    row.Cells["DecidedBy"].Value = UserName(request.DecidedBy);
+                    row.Cells["RequestedBy"].Value = UserNames.For(request.RequestedBy);
+                    row.Cells["DecidedBy"].Value = UserNames.For(request.DecidedBy);
                     row.Cells["DecideReason"].Value = request.DecideReason;
                     row.Cells["CreatedAt"].Value = request.CreatedAt == null ? "" : request.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
@@ -201,15 +192,6 @@ namespace HR.UI.UI
                 Logger.LogError(unexpected, "FrmScheduleChanges.Reload");
                 Theme.ShowError("حدث خطأ أثناء تحميل الطلبات.");
             }
-        }
-
-        private string UserName(int? userId)
-        {
-            if (userId == null || _userNames == null || !_userNames.ContainsKey(userId.Value))
-            {
-                return "";
-            }
-            return _userNames[userId.Value];
         }
 
         private ScheduleChangeRequest SelectedRequest()

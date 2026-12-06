@@ -200,7 +200,7 @@ namespace HR.UI.UI
                     row.Cells["Amount"].Value = penalty.Amount == null ? "-" :
                         penalty.Amount.Value.ToString("N2");
                     row.Cells["Reason"].Value = penalty.Reason;
-                    row.Cells["IssuedBy"].Value = penalty.IssuedBy;
+                    row.Cells["IssuedBy"].Value = UserNames.For(penalty.IssuedBy);
                 }
             }
             catch (BusinessException expected)

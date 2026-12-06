@@ -242,7 +242,7 @@ namespace HR.UI.UI
                     row.Cells["Purpose"].Value = mission.Purpose;
                     row.Cells["IsExemptAtt"].Value = mission.IsExemptAtt == true ? "نعم" : "لا";
                     row.Cells["Status"].Value = TranslateStatus(mission.Status);
-                    row.Cells["ApprovedBy"].Value = mission.ApprovedBy;
+                    row.Cells["ApprovedBy"].Value = UserNames.For(mission.ApprovedBy);
                 }
             }
             catch (BusinessException expected)

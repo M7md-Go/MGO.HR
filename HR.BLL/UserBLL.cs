@@ -271,6 +271,21 @@ namespace HR.BLL
             return UserDAL.ListUsers();
         }
 
+        /// <summary>UserId-to-display-name map (FullName, falling back to Username)
+        /// for grids that show who approved/edited/recorded a row. Intentionally
+        /// ungated: it exposes colleague display names only - no roles, no
+        /// permissions, no login data - the same data the audit log already shows
+        /// to Audit.View users.</summary>
+        public static Dictionary<int, string> GetUserDisplayNames()
+        {
+            Dictionary<int, string> map = new Dictionary<int, string>();
+            foreach (UserView user in UserDAL.ListUsers())
+            {
+                map[user.UserId] = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName;
+            }
+            return map;
+        }
+
         /// <summary>Raw permission keys granted to a role (permission "Users.Manage").</summary>
         public static List<string> GetRoleKeys(int roleId)
         {

@@ -141,8 +141,7 @@ namespace HR.UI.UI
                     gridRow.Cells["FieldName"].Value = row.FieldName ?? "";
                     gridRow.Cells["OldValue"].Value = row.OldValue ?? "";
                     gridRow.Cells["NewValue"].Value = row.NewValue ?? "";
-                    gridRow.Cells["ChangedBy"].Value = row.ChangedBy == null ? "" :
-                        row.ChangedBy.Value.ToString();
+                    gridRow.Cells["ChangedBy"].Value = UserNames.For(row.ChangedBy);
                 }
                 if (_rows.Count == 0)
                 {

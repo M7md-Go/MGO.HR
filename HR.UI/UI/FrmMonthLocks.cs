@@ -196,7 +196,7 @@ namespace HR.UI.UI
 
                 AddColumn("Month", "الشهر", 20);
                 AddColumn("LockedAt", "وقت القفل", 25);
-                AddColumn("LockedBy", "بواسطة (رقم المستخدم)", 25);
+                AddColumn("LockedBy", "بواسطة", 25);
                 AddColumn("UnlockedAt", "وقت الفتح", 15);
                 AddColumn("UnlockReason", "سبب الفتح", 15);
 
@@ -212,7 +212,7 @@ namespace HR.UI.UI
                         : MonthLockBLL.MonthKey(year, month) + " (مفتوح)";
                     row.Cells["LockedAt"].Value = lockRow.LockedAt == null ? "-" :
                         lockRow.LockedAt.Value.ToString("yyyy-MM-dd HH:mm");
-                    row.Cells["LockedBy"].Value = lockRow.LockedBy == null ? "-" : lockRow.LockedBy.Value.ToString();
+                    row.Cells["LockedBy"].Value = UserNames.For(lockRow.LockedBy);
                     row.Cells["UnlockedAt"].Value = lockRow.UnlockedAt == null ? "-" :
                         lockRow.UnlockedAt.Value.ToString("yyyy-MM-dd HH:mm");
                     row.Cells["UnlockReason"].Value = string.IsNullOrEmpty(lockRow.UnlockReason) ? "-" : lockRow.UnlockReason;
