@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using HR.BLL;
 using HR.Helpers;
 
 namespace HR.UI.UI
@@ -50,6 +51,15 @@ namespace HR.UI.UI
             info.BackColor = Color.White;
             info.Font = Theme.Font(9.75f);
             Version version = typeof(FrmMain).Assembly.GetName().Version;
+            string licenseLine;
+            try
+            {
+                licenseLine = LicenseBLL.StatusLine();
+            }
+            catch (Exception)
+            {
+                licenseLine = null; // the About dialog must open even if the licence state cannot be read
+            }
             info.Text =
                 "نظام Modern Time لإدارة الموارد البشرية والحضور والانصراف.\r\n" +
                 "\r\n" +
@@ -64,6 +74,7 @@ namespace HR.UI.UI
                 "\r\n" +
                 "البنية التقنية: C# / WinForms / .NET Framework 4.0\r\n" +
                 "قاعدة البيانات: Microsoft Access (Jet OLEDB 4.0)\r\n" +
+                (licenseLine == null ? "\r\n" : licenseLine + "\r\n\r\n") +
                 "\r\n" +
                 "المطور: M7md-Go\r\n" +
                 "github.com/M7md-Go/MGO.HR";

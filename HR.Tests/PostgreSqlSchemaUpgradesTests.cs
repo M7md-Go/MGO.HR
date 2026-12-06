@@ -32,6 +32,7 @@ namespace HR.Tests
             state.SettingKeys.Add("Att.MonthlyLateAllowanceMin");
             state.SettingKeys.Add("Fp.ManualEntryEnabled");
             state.SettingKeys.Add("Fp.ManualEntryMaxDaysBack");
+            state.SettingKeys.Add("Sec.LicenseExpiry");
             state.PermissionKeys.Add("Fingerprint.ManualEntry");
             state.PermissionKeys.Add("System.MonthLock");
             return state;
@@ -51,7 +52,7 @@ namespace HR.Tests
             legacy.Tables.Add("overtime");
             legacy.Tables.Add("missions");
             List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
-            Check.Equal(8, plan.Count, "2 columns + 4 settings + 2 permissions");
+            Check.Equal(9, plan.Count, "2 columns + 5 settings + 2 permissions");
 
             List<string> alters = plan.Where(s => s.StartsWith("ALTER TABLE", StringComparison.Ordinal)).ToList();
             Check.Equal(2, alters.Count, "two ALTER TABLE statements");
@@ -61,10 +62,10 @@ namespace HR.Tests
                 "Missions.CreatedBy emitted with lowercase unquoted identifiers matching the catalog");
 
             List<string> inserts = plan.Where(s => s.StartsWith("INSERT INTO", StringComparison.Ordinal)).ToList();
-            Check.Equal(6, inserts.Count, "four AppSettings seeds + two Permissions seeds");
+            Check.Equal(7, inserts.Count, "five AppSettings seeds + two Permissions seeds");
             Check.True(inserts.All(s => s.Contains("WHERE NOT EXISTS")),
                 "every INSERT is guarded so a re-run can never duplicate a row");
-            Check.True(inserts.Count(s => s.Contains("INSERT INTO AppSettings")) == 4, "four AppSettings seeds");
+            Check.True(inserts.Count(s => s.Contains("INSERT INTO AppSettings")) == 5, "five AppSettings seeds");
             Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 2, "two Permissions seeds");
             Check.True(inserts.Any(s => s.Contains("'Fingerprint.ManualEntry'")),
                 "the manual-entry permission seed is present");
@@ -110,11 +111,12 @@ namespace HR.Tests
             Check.True(after.Columns.Contains("overtime.createdat")
                 && after.Columns.Contains("missions.createdby"),
                 "simulated apply registered the added columns");
-            Check.Equal(4, after.SettingKeys.Count, "four setting seeds applied");
+            Check.Equal(5, after.SettingKeys.Count, "five setting seeds applied");
             Check.True(after.SettingKeys.Contains("Att.MaxAllowedLatePerIncident")
                 && after.SettingKeys.Contains("Att.MonthlyLateAllowanceMin")
                 && after.SettingKeys.Contains("Fp.ManualEntryEnabled")
-                && after.SettingKeys.Contains("Fp.ManualEntryMaxDaysBack"),
+                && after.SettingKeys.Contains("Fp.ManualEntryMaxDaysBack")
+                && after.SettingKeys.Contains("Sec.LicenseExpiry"),
                 "the setting seed keys were extracted from the guarded INSERTs");
             Check.True(after.PermissionKeys.Contains("Fingerprint.ManualEntry"),
                 "the permission seed key was extracted from the guarded INSERT");

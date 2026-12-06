@@ -15,6 +15,7 @@ namespace HR.Tests
             PostgreSqlSqlTranslatorTests.RunAll();
             PostgreSqlSchemaUpgradesTests.RunAll();
             MonthLockTests.RunAll();
+            LicenseTests.RunAll();
             DataTransferTests.RunAll();
             return TestRunner.Finish();
         }

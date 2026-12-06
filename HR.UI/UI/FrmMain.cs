@@ -48,6 +48,13 @@ namespace HR.UI.UI
                 BackupBLL.RunAutoBackupIfDue();
                 FingerprintBLL.RunAutoDownloadIfDue();
                 RefreshAlertsCounter();
+                if (LicenseBLL.IsExpired())
+                {
+                    // Time-based licence: a running session must not outlive the agreed period.
+                    Theme.ShowError("انتهت صلاحية ترخيص النظام. سيُغلق النظام الآن — يُرجى التواصل مع مطوّر النظام للتجديد.");
+                    Close();
+                    return;
+                }
             };
             _backupTimer.Start();
         }
@@ -55,7 +62,43 @@ namespace HR.UI.UI
         protected override void OnShown(EventArgs args)
         {
             base.OnShown(args);
+            if (!CheckLicenseOnStartup())
+            {
+                return; // expired: CheckLicenseOnStartup already showed the error and asked the form to close
+            }
             OpenModule("dashboard");
+        }
+
+        /// <summary>
+        /// Time-based licence check at startup: expired → error + close (never opens the dashboard);
+        /// 30 days or less remaining → a non-blocking warning. Returns false only when the form must close.
+        /// </summary>
+        private bool CheckLicenseOnStartup()
+        {
+            try
+            {
+                if (LicenseBLL.IsExpired())
+                {
+                    DateTime? expiry = LicenseBLL.GetExpiry();
+                    string when = expiry == null ? string.Empty : " (" + expiry.Value.ToString("yyyy-MM-dd") + ")";
+                    Theme.ShowError("انتهت صلاحية ترخيص النظام" + when + ". سيُغلق النظام الآن — يُرجى التواصل مع مطوّر النظام للتجديد.");
+                    Close();
+                    return false;
+                }
+                int? days = LicenseBLL.DaysRemaining();
+                if (days != null && days.Value <= 30)
+                {
+                    string message = days.Value <= 0
+                        ? "ينتهي ترخيص النظام اليوم."
+                        : "تنبيه: ترخيص النظام ينتهي خلال " + days.Value + " يوم.";
+                    Theme.ShowInfo(message + "\nيُرجى التواصل مع مطوّر النظام للتجديد.");
+                }
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmMain.OnShown license check");
+            }
+            return true;
         }
 
         // ---------------- menu item model ----------------

@@ -47,9 +47,18 @@ namespace HR.UI.UI
             lastBackup.Dock = DockStyle.Bottom;
             lastBackup.TextAlign = ContentAlignment.MiddleCenter;
 
+            Label license = new Label();
+            license.Text = DescribeLicense();
+            license.Font = Theme.Font(8.75f);
+            license.ForeColor = Color.FromArgb(178, 198, 226);
+            license.Height = 22;
+            license.Dock = DockStyle.Bottom;
+            license.TextAlign = ContentAlignment.MiddleCenter;
+
             Controls.Add(title);
             Controls.Add(subtitle);
             Controls.Add(lastBackup);
+            Controls.Add(license);
 
             Panel versionBand = new Panel();
             versionBand.Height = 30;
@@ -90,6 +99,20 @@ namespace HR.UI.UI
                 // splash must never block startup — unknown backup date is fine here
             }
             return "آخر نسخة احتياطية: لا يوجد سجل";
+        }
+
+        /// <summary>One-line licence status (period agreed with the client company); empty when unknown — the splash must never block startup.</summary>
+        private static string DescribeLicense()
+        {
+            try
+            {
+                return LicenseBLL.StatusLine();
+            }
+            catch (Exception)
+            {
+                // splash must never block startup — unknown licence state is fine here
+                return string.Empty;
+            }
         }
     }
 }
