@@ -370,12 +370,14 @@ namespace HR.BLL
         }
 
         /// <summary>Pure: splits file text (with or without the PEM-like markers) into
-        /// payload Base64 + signature Base64.</summary>
+        /// payload Base64 + signature Base64. The payload header is NOT looked for
+        /// here because the payload only appears Base64-encoded in the file - the
+        /// header is verified after decoding in ParsePayload.</summary>
         public static bool SplitLicenseText(string text, out string payloadBase64, out string signatureBase64)
         {
             payloadBase64 = null;
             signatureBase64 = null;
-            if (text == null || text.IndexOf(PayloadHeader, StringComparison.Ordinal) < 0)
+            if (text == null)
             {
                 return false;
             }
@@ -386,10 +388,8 @@ namespace HR.BLL
             }
             int payloadStart = text.IndexOf(FileBeginMarker, StringComparison.Ordinal);
             payloadStart = payloadStart < 0 ? 0 : payloadStart + FileBeginMarker.Length;
-            int payloadEnd = sigIndex;
-            payloadBase64 = ExtractBase64(text.Substring(payloadStart, payloadEnd - payloadStart));
-            int sigValueStart = sigIndex + SignatureMarker.Length;
-            signatureBase64 = ExtractBase64(text.Substring(sigValueStart));
+            payloadBase64 = ExtractBase64(text.Substring(payloadStart, sigIndex - payloadStart));
+            signatureBase64 = ExtractBase64(text.Substring(sigIndex + SignatureMarker.Length));
             return payloadBase64.Length > 0 && signatureBase64.Length > 0;
         }
 
