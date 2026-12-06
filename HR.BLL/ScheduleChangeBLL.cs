@@ -166,10 +166,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("لا يمكن التنفيذ إلا لطلب معتمد (الحالة الحالية: " + StatusAr(request.Status) + ").");
             }
-            if (request.YearVal != null && request.MonthVal != null)
-            {
-                MonthLockBLL.EnforceOpen(new DateTime(request.YearVal.Value, request.MonthVal.Value, 1));
-            }
+            MonthLockBLL.EnforceOpen(new DateTime(request.YearVal, request.MonthVal, 1));
             MonthData md = ScheduleBLL.LoadMonth(request.YearVal, request.MonthVal, null, null);
             if (md.ScheduleId == null)
             {
