@@ -48,10 +48,11 @@ namespace HR.UI.UI
                 BackupBLL.RunAutoBackupIfDue();
                 FingerprintBLL.RunAutoDownloadIfDue();
                 RefreshAlertsCounter();
-                if (LicenseBLL.IsExpired())
+                string blockReason = LicenseBLL.GetBlockReason();
+                if (blockReason != null)
                 {
-                    // Time-based licence: a running session must not outlive the agreed period.
-                    Theme.ShowError("انتهت صلاحية ترخيص النظام. سيُغلق النظام الآن — يُرجى التواصل مع مطوّر النظام للتجديد.");
+                    // Signed licence: a running session must not outlive its validity.
+                    Theme.ShowError(blockReason + "\nسيُغلق النظام الآن.");
                     Close();
                     return;
                 }
@@ -70,27 +71,27 @@ namespace HR.UI.UI
         }
 
         /// <summary>
-        /// Time-based licence check at startup: expired → error + close (never opens the dashboard);
-        /// 30 days or less remaining → a non-blocking warning. Returns false only when the form must close.
+        /// Signed licence check at startup: anything other than a valid licence → error + close
+        /// (never opens the dashboard); 30 days or less remaining → a non-blocking warning.
+        /// Returns false only when the form must close.
         /// </summary>
         private bool CheckLicenseOnStartup()
         {
             try
             {
-                if (LicenseBLL.IsExpired())
+                string blockReason = LicenseBLL.GetBlockReason();
+                if (blockReason != null)
                 {
-                    DateTime? expiry = LicenseBLL.GetExpiry();
-                    string when = expiry == null ? string.Empty : " (" + expiry.Value.ToString("yyyy-MM-dd") + ")";
-                    Theme.ShowError("انتهت صلاحية ترخيص النظام" + when + ". سيُغلق النظام الآن — يُرجى التواصل مع مطوّر النظام للتجديد.");
+                    Theme.ShowError(blockReason + "\nسيُغلق النظام الآن.");
                     Close();
                     return false;
                 }
-                int? days = LicenseBLL.DaysRemaining();
-                if (days != null && days.Value <= 30)
+                LicenseState state = LicenseBLL.Evaluate();
+                if (state.DaysRemaining != null && state.DaysRemaining.Value <= 30)
                 {
-                    string message = days.Value <= 0
+                    string message = state.DaysRemaining.Value <= 0
                         ? "ينتهي ترخيص النظام اليوم."
-                        : "تنبيه: ترخيص النظام ينتهي خلال " + days.Value + " يوم.";
+                        : "تنبيه: ترخيص النظام ينتهي خلال " + state.DaysRemaining.Value + " يوم.";
                     Theme.ShowInfo(message + "\nيُرجى التواصل مع مطوّر النظام للتجديد.");
                 }
             }
@@ -280,6 +281,10 @@ namespace HR.UI.UI
             miAboutDeveloper.Image = MenuIcons.For("developer");
             miAboutDeveloper.Click += OnDeveloperClick;
             miAbout.DropDownItems.Add(miAboutDeveloper);
+            ToolStripMenuItem miAboutLicense = new ToolStripMenuItem("الترخيص والتفعيل");
+            miAboutLicense.Image = MenuIcons.For("license");
+            miAboutLicense.Click += delegate { OpenModule("license"); };
+            miAbout.DropDownItems.Add(miAboutLicense);
 
             menu.Items.Add(miFile);
             menu.Items.Add(miEmployees);
@@ -481,6 +486,7 @@ namespace HR.UI.UI
                 case "users": form = new FrmUsers(); break;
                 case "audit": form = new FrmAuditLog(); break;
                 case "monthlocks": form = new FrmMonthLocks(); break;
+                case "license": form = new FrmLicense(); break;
                 case "logins": form = new FrmLoginHistory(); break;
                 case "backup": form = new FrmBackupRestore(); break;
                 case "archive": form = new FrmArchive(); break;

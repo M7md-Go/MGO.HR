@@ -97,6 +97,7 @@ namespace HR.UI.UI
                         case "about": Info(g, p); break;
                         case "developer": Code(g, p); break;
                         case "monthlocks": LockGlyph(g, p); break;
+                        case "license": Certificate(g, p); break;
                         default: Generic(g, p); break;
                     }
                 }
@@ -473,6 +474,17 @@ namespace HR.UI.UI
             g.DrawEllipse(p, 1.5f, 1.5f, 13f, 13f);
             g.DrawLine(p, 8f, 4.5f, 8f, 4.6f);
             g.DrawLine(p, 8f, 7f, 8f, 11.5f);
+        }
+
+        private static void Certificate(Graphics g, Pen p)
+        {
+            // certificate: bordered card with text lines and a seal ribbon
+            g.DrawRectangle(p, 1.5f, 2f, 13f, 10f);
+            g.DrawLine(p, 3.5f, 4.5f, 9f, 4.5f);
+            g.DrawLine(p, 3.5f, 6.5f, 7.5f, 6.5f);
+            g.DrawEllipse(p, 9.5f, 7.5f, 4f, 4f);
+            g.DrawLine(p, 10.5f, 11.5f, 10.5f, 14f);
+            g.DrawLine(p, 12.5f, 11.5f, 12.5f, 14f);
         }
 
         private static void Code(Graphics g, Pen p)

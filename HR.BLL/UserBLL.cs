@@ -56,8 +56,8 @@ namespace HR.BLL
                 throw new BusinessException("اسم المستخدم أو كلمة المرور غير صحيحة. المحاولات المتبقية: " + (maxAttempts - failedLogins));
             }
 
-            // Time-based licence: once Sec.LicenseExpiry has passed nobody can
-            // log in (renewal is done on the AppSettings row by the developer).
+            // Signed licence: without a valid licence covering this machine
+            // nobody can log in (renewal is a new developer-signed licence file).
             LicenseBLL.EnsureLoginAllowed();
 
             UserDAL.RecordSuccessfulLogin(user.UserId);

@@ -261,18 +261,6 @@ namespace HR.DAL
                             "', Now())");
                     }
                 }
-                using (OleDbCommand licenseExpiryCount = new OleDbCommand(
-                    "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Sec.LicenseExpiry'", connection))
-                {
-                    if (Convert.ToInt32(licenseExpiryCount.ExecuteScalar()) == 0)
-                    {
-                        ExecuteUpgrade(connection,
-                            "INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt) " +
-                            "VALUES ('Sec.LicenseExpiry', '', '" +
-                            "تاريخ انتهاء ترخيص النظام بصيغة yyyy-MM-dd حسب الاتفاق — فارغ = غير محدود؛ بعد التاريخ يُمنع تسجيل الدخول (يُدار من شاشة الإعدادات قبل الانتهاء)" +
-                            "', Now())");
-                    }
-                }
                 // Fine-grained permission matrix upgrade: seeds every newly
                 // introduced permission key (idempotent count-checked loop).
                 string[][] newPermissions = new string[][]

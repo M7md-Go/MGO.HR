@@ -1,28 +1,362 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using HR.Helpers;
 
 using AppContext = HR.Helpers.AppContext;
 
 namespace HR.BLL
 {
+    /// <summary>Status of the licence as evaluated against the embedded developer key.</summary>
+    public enum LicenseStatus
+    {
+        /// <summary>A signed, machine-matching, unexpired licence was found.</summary>
+        Valid,
+        /// <summary>A valid licence exists but today is past ExpiresAt.</summary>
+        Expired,
+        /// <summary>A valid licence exists but it is bound to another machine.</summary>
+        WrongMachine,
+        /// <summary>Licence text exists but the signature/format check failed (tampered or corrupt).</summary>
+        Invalid,
+        /// <summary>No licence file and no imported licence anywhere.</summary>
+        Unlicensed
+    }
+
+    /// <summary>Parsed licence payload (fields exactly as signed by the developer).</summary>
+    public class LicenseInfo
+    {
+        public string LicenseId;
+        public string Licensee;
+        public DateTime? IssuedAt;
+        public DateTime? ExpiresAt;   // null = unlimited
+        public string MachineCode;    // empty = any machine
+        public string Notes;
+    }
+
+    /// <summary>Full evaluation result: status + parsed info + machine context.</summary>
+    public class LicenseState
+    {
+        public LicenseStatus Status;
+        public LicenseInfo Info;
+        public int? DaysRemaining;    // negative = expired; null = unlimited
+        public string MachineCode;
+    }
+
     /// <summary>
-    /// Time-based licensing: the agreement expiry date lives in the
-    /// Sec.LicenseExpiry setting (yyyy-MM-dd; empty = unlimited). Login is
-    /// hard-gated once today is past the expiry date, the running session is
-    /// closed by the FrmMain timer, and the status is surfaced in the splash
-    /// and About screens. Renewal per the developer/company agreement: set a
-    /// new date from the Settings screen (Settings.Manage) before expiry, or
-    /// directly in the AppSettings row afterwards.
+    /// Professional time-based licensing: a licence FILE signed with the
+    /// developer's RSA-2048 private key (SHA-256) is the single source of
+    /// truth - a client can never forge, extend or edit one because only the
+    /// embedded public key can verify signatures. A licence can bind to one
+    /// machine (MachineCode) or float per company (empty MachineCode).
+    /// Lookup order: licence.key next to the executable, then the
+    /// Sec.LicenseData AppSettings row filled by the licence screen import.
+    /// Enforcement: UserBLL.Login refuses every login, FrmMain closes the app
+    /// at startup and from its 60-second timer, and the splash/About screens
+    /// surface the status. Issuing and renewal are the developer's job via
+    /// Tools/LicenseManager.ps1 (see Docs/LICENSING.md).
     /// </summary>
     public static class LicenseBLL
     {
-        public const string ExpirySettingKey = "Sec.LicenseExpiry";
+        /// <summary>AppSettings key holding an imported licence (exact signed file text).</summary>
+        public const string LicenseDataKey = "Sec.LicenseData";
 
-        /// <summary>Pure parse: yyyy-MM-dd (invariant). Empty/null/unparsable = null (unlimited) - unit-tested.</summary>
-        public static DateTime? ParseExpiry(string raw)
+        private const string PayloadHeader = "ModernTime-License-V1";
+        private const string FileBeginMarker = "-----BEGIN MODERNTIME LICENSE-----";
+        private const string FileEndMarker = "-----END MODERNTIME LICENSE-----";
+        private const string SignatureMarker = "-----BEGIN SIGNATURE-----";
+
+        /// <summary>Machine code of THIS machine (SHA-256 of MachineGuid + name, XXXX-XXXX-XXXX-XXXX).</summary>
+        public static string CurrentMachineCode()
         {
-            string text = (raw ?? string.Empty).Trim();
+            string guid = ReadMachineGuid();
+            string raw = (guid ?? "") + "|" + Environment.MachineName;
+            using (SHA256Managed sha = new SHA256Managed())
+            {
+                return FormatMachineCode(sha.ComputeHash(Encoding.UTF8.GetBytes(raw)));
+            }
+        }
+
+        /// <summary>Pure formatter: first 8 bytes of a hash as XXXX-XXXX-XXXX-XXXX (unit-tested).</summary>
+        public static string FormatMachineCode(byte[] hash)
+        {
+            if (hash == null)
+            {
+                return "????-????-????-????";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 8; i++)
+            {
+                if (i > 0 && i % 2 == 0)
+                {
+                    sb.Append('-');
+                }
+                sb.Append(hash[i].ToString("X2", CultureInfo.InvariantCulture));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Evaluates every licence source and returns the best state (never throws).</summary>
+        public static LicenseState Evaluate()
+        {
+            string machineCode = CurrentMachineCode();
+            List<string> candidates = new List<string>();
+            string fileText = ReadLicenceFileText();
+            if (fileText != null)
+            {
+                candidates.Add(fileText);
+            }
+            string dbText = ReadStoredLicenceText();
+            if (dbText != null)
+            {
+                candidates.Add(dbText);
+            }
+
+            LicenseState best = null;
+            foreach (string text in candidates)
+            {
+                LicenseState state = EvaluateText(text, machineCode);
+                if (best == null || (int)state.Status < (int)best.Status)
+                {
+                    best = state;
+                }
+            }
+            if (best == null)
+            {
+                best = new LicenseState();
+                best.Status = LicenseStatus.Unlicensed;
+                best.MachineCode = machineCode;
+            }
+            return best;
+        }
+
+        public static bool IsValid()
+        {
+            return Evaluate().Status == LicenseStatus.Valid;
+        }
+
+        /// <summary>Arabic block reason when the licence does not allow running (null = allowed).</summary>
+        public static string GetBlockReason()
+        {
+            LicenseState state = Evaluate();
+            switch (state.Status)
+            {
+                case LicenseStatus.Valid:
+                    return null;
+                case LicenseStatus.Expired:
+                    return "انتهت صلاحية ترخيص النظام بتاريخ " + state.Info.ExpiresAt.Value.ToString("yyyy-MM-dd") +
+                        ".\nيُرجى التواصل مع مطوّر النظام للتجديد.";
+                case LicenseStatus.WrongMachine:
+                    return "ملف الترخيص مرتبط بجهاز آخر (رمز هذا الجهاز: " + state.MachineCode + ").\n" +
+                        "يُرجى التواصل مع مطوّر النظام لإصدار ترخيص لهذا الجهاز.";
+                case LicenseStatus.Invalid:
+                    return "ملف الترخيص غير صالح أو تم التلاعب به.\n" +
+                        "يُرجى التواصل مع مطوّر النظام للحصول على ملف ترخيص صحيح (رمز هذا الجهاز: " + state.MachineCode + ").";
+                default:
+                    return "النظام غير مُرخَّص على هذا الجهاز.\n" +
+                        "يُرجى وضع ملف الترخيص license.key بجوار " + AppExecutableName() +
+                        " أو التواصل مع مطوّر النظام.\nرمز هذا الجهاز: " + state.MachineCode;
+            }
+        }
+
+        /// <summary>Hard login gate: refuses every login unless a valid licence covers this machine.</summary>
+        public static void EnsureLoginAllowed()
+        {
+            string reason = GetBlockReason();
+            if (reason != null)
+            {
+                throw new BusinessException(reason);
+            }
+        }
+
+        /// <summary>Arabic one-line status for the splash/About screens (never throws).</summary>
+        public static string StatusLine()
+        {
+            LicenseState state = Evaluate();
+            string licensee = state.Info == null || string.IsNullOrEmpty(state.Info.Licensee)
+                ? ""
+                : " — " + state.Info.Licensee;
+            switch (state.Status)
+            {
+                case LicenseStatus.Valid:
+                    if (state.Info.ExpiresAt == null)
+                    {
+                        return "الترخيص: سارٍ" + licensee + " (غير محدود)";
+                    }
+                    if (state.DaysRemaining.Value == 0)
+                    {
+                        return "الترخيص: ينتهي اليوم" + licensee;
+                    }
+                    return "الترخيص: سارٍ حتى " + state.Info.ExpiresAt.Value.ToString("yyyy-MM-dd") +
+                        " (باقي " + state.DaysRemaining.Value + " يومًا)" + licensee;
+                case LicenseStatus.Expired:
+                    return "الترخيص: منتهٍ منذ " + (-state.DaysRemaining.Value) + " يوم — التواصل مع المطوّر للتجديد";
+                case LicenseStatus.WrongMachine:
+                    return "الترخيص: مرتبط بجهاز آخر — التواصل مع المطوّر";
+                case LicenseStatus.Invalid:
+                    return "الترخيص: ملف غير صالح — التواصل مع المطوّر";
+                default:
+                    return "الترخيص: غير مُرخَّص — التواصل مع المطوّر";
+            }
+        }
+
+        /// <summary>Imports a licence through the licence screen: verifies the signature
+        /// BEFORE saving (permission "Settings.Manage"; the write is audited by
+        /// SettingsBLL.Save). Throws BusinessException with the exact reason on failure.</summary>
+        public static void SetLicenseData(string licenseText)
+        {
+            AppContext.RequirePermission("Settings.Manage");
+            string text = (licenseText ?? "").Trim();
+            if (text.Length == 0)
+            {
+                throw new BusinessException("لا يوجد نص ترخيص للاستيراد.");
+            }
+            LicenseInfo info;
+            string parseError;
+            if (!TryParseLicense(text, CurrentMachineCode(), out info, out parseError))
+            {
+                throw new BusinessException("لم يتم استيراد الترخيص: " + parseError);
+            }
+            SettingsBLL.Save(LicenseDataKey, text);
+        }
+
+        // ---------------- parsing + verification (pure where marked) ----------------
+
+        /// <summary>Pure: verifies an RSA/SHA-256 signature against the embedded public key.</summary>
+        public static bool VerifySignature(byte[] payload, byte[] signature)
+        {
+            if (payload == null || signature == null)
+            {
+                return false;
+            }
+            try
+            {
+                using (RSACryptoServiceProvider rsa = new RSACryptoServiceProvider())
+                {
+                    rsa.ImportParameters(new RSAParameters
+                    {
+                        Modulus = Convert.FromBase64String(LicenseKeys.ModulusBase64),
+                        Exponent = Convert.FromBase64String(LicenseKeys.ExponentBase64)
+                    });
+                    return rsa.VerifyData(payload, new SHA256Managed(), signature);
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Pure: true when the licence machine code covers this machine
+        /// (empty = any machine; otherwise case-insensitive exact match).</summary>
+        public static bool MatchMachine(string licensedMachineCode, string actualMachineCode)
+        {
+            string licensed = (licensedMachineCode ?? "").Trim();
+            if (licensed.Length == 0)
+            {
+                return true;
+            }
+            return string.Equals(licensed, (actualMachineCode ?? "").Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Pure: parses a signed licence text (file format or raw) and fully validates it:
+        /// signature, machine binding and expiry - all in one call. On failure parseError
+        /// carries an Arabic reason.</summary>
+        public static bool TryParseLicense(string text, string machineCode, out LicenseInfo info, out string parseError)
+        {
+            info = null;
+            parseError = null;
+            if (text == null)
+            {
+                parseError = "نص الترخيص فارغ.";
+                return false;
+            }
+            string payloadBase64;
+            string signatureBase64;
+            if (!SplitLicenseText(text.Trim(), out payloadBase64, out signatureBase64))
+            {
+                parseError = "الصيغة غير معروفة — الملف يجب أن يحتوي " + FileBeginMarker + " و" + SignatureMarker + ".";
+                return false;
+            }
+            byte[] payload;
+            byte[] signature;
+            try
+            {
+                payload = Convert.FromBase64String(payloadBase64);
+                signature = Convert.FromBase64String(signatureBase64);
+            }
+            catch (FormatException)
+            {
+                parseError = "محتوى الملف ليس Base64 صالحًا.";
+                return false;
+            }
+            if (!VerifySignature(payload, signature))
+            {
+                parseError = "التوقيع الرقمي غير صحيح — الملف معدَّل أو غير صادر من المطوّر.";
+                return false;
+            }
+            LicenseInfo parsed = ParsePayload(Encoding.UTF8.GetString(payload));
+            if (parsed == null)
+            {
+                parseError = "بنية الترخيص غير مفهومة بعد التحقق من التوقيع.";
+                return false;
+            }
+            if (!MatchMachine(parsed.MachineCode, machineCode))
+            {
+                parseError = "الترخيص مرتبط بجهاز آخر (رمز هذا الجهاز: " + machineCode + ").";
+                return false;
+            }
+            if (parsed.ExpiresAt != null && parsed.ExpiresAt.Value < DateTime.Now.Date)
+            {
+                parseError = "انتهت صلاحية الترخيص بتاريخ " + parsed.ExpiresAt.Value.ToString("yyyy-MM-dd") + ".";
+                return false;
+            }
+            info = parsed;
+            return true;
+        }
+
+        /// <summary>Pure: payload bytes → fields; null when the header/structure is wrong.</summary>
+        public static LicenseInfo ParsePayload(string payloadText)
+        {
+            string[] lines = (payloadText ?? "").Replace("\r\n", "\n").Split('\n');
+            if (lines.Length == 0 || lines[0].Trim() != PayloadHeader)
+            {
+                return null;
+            }
+            LicenseInfo info = new LicenseInfo();
+            for (int i = 1; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                int sep = line.IndexOf(':');
+                if (sep <= 0)
+                {
+                    continue;
+                }
+                string key = line.Substring(0, sep).Trim();
+                string value = line.Substring(sep + 1).Trim();
+                switch (key)
+                {
+                    case "LicenseId": info.LicenseId = value; break;
+                    case "Licensee": info.Licensee = value; break;
+                    case "IssuedAt": info.IssuedAt = ParseDate(value); break;
+                    case "ExpiresAt": info.ExpiresAt = ParseDate(value); break;
+                    case "MachineCode": info.MachineCode = value; break;
+                    case "Notes": info.Notes = value; break;
+                }
+            }
+            if (string.IsNullOrEmpty(info.Licensee))
+            {
+                return null;
+            }
+            return info;
+        }
+
+        /// <summary>Pure: yyyy-MM-dd invariant; anything else = null.</summary>
+        public static DateTime? ParseDate(string raw)
+        {
+            string text = (raw ?? "").Trim();
             if (text.Length == 0)
             {
                 return null;
@@ -35,65 +369,164 @@ namespace HR.BLL
             return parsed.Date;
         }
 
-        public static DateTime? GetExpiry()
+        /// <summary>Pure: splits file text (with or without the PEM-like markers) into
+        /// payload Base64 + signature Base64.</summary>
+        public static bool SplitLicenseText(string text, out string payloadBase64, out string signatureBase64)
         {
-            return ParseExpiry(SettingsBLL.GetString(ExpirySettingKey, null));
+            payloadBase64 = null;
+            signatureBase64 = null;
+            if (text == null || text.IndexOf(PayloadHeader, StringComparison.Ordinal) < 0)
+            {
+                return false;
+            }
+            int sigIndex = text.IndexOf(SignatureMarker, StringComparison.Ordinal);
+            if (sigIndex < 0)
+            {
+                return false;
+            }
+            int payloadStart = text.IndexOf(FileBeginMarker, StringComparison.Ordinal);
+            payloadStart = payloadStart < 0 ? 0 : payloadStart + FileBeginMarker.Length;
+            int payloadEnd = sigIndex;
+            payloadBase64 = ExtractBase64(text.Substring(payloadStart, payloadEnd - payloadStart));
+            int sigValueStart = sigIndex + SignatureMarker.Length;
+            signatureBase64 = ExtractBase64(text.Substring(sigValueStart));
+            return payloadBase64.Length > 0 && signatureBase64.Length > 0;
         }
 
-        /// <summary>Days left (negative = expired); null = unlimited.</summary>
-        public static int? DaysRemaining()
+        /// <summary>Pure: keeps Base64 characters only (strips markers, whitespace, BOM).</summary>
+        public static string ExtractBase64(string text)
         {
-            DateTime? expiry = GetExpiry();
-            if (expiry == null)
+            StringBuilder sb = new StringBuilder();
+            foreach (char c in text)
+            {
+                bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+                    || c == '+' || c == '/' || c == '=';
+                if (ok)
+                {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        // ---------------- internals ----------------
+
+        private static LicenseState EvaluateText(string text, string machineCode)
+        {
+            LicenseState state = new LicenseState();
+            state.MachineCode = machineCode;
+            LicenseInfo info;
+            string parseError;
+            if (!TryParseLicense(text, machineCode, out info, out parseError))
+            {
+                // Distinguish "bound to another machine / expired" (still authentic) from tampering.
+                info = null;
+                string payloadCheck;
+                string signatureCheck;
+                if (SplitLicenseText(text.Trim(), out payloadCheck, out signatureCheck))
+                {
+                    byte[] payload;
+                    byte[] signature;
+                    try
+                    {
+                        payload = Convert.FromBase64String(payloadCheck);
+                        signature = Convert.FromBase64String(signatureCheck);
+                        if (VerifySignature(payload, signature))
+                        {
+                            LicenseInfo authentic = ParsePayload(Encoding.UTF8.GetString(payload));
+                            if (authentic != null)
+                            {
+                                if (!MatchMachine(authentic.MachineCode, machineCode))
+                                {
+                                    state.Status = LicenseStatus.WrongMachine;
+                                }
+                                else
+                                {
+                                    state.Status = LicenseStatus.Expired;
+                                    state.Info = authentic;
+                                    state.DaysRemaining = DaysBetween(DateTime.Now.Date, authentic.ExpiresAt);
+                                }
+                                return state;
+                            }
+                        }
+                    }
+                    catch (FormatException)
+                    {
+                        // fall through to Invalid
+                    }
+                }
+                state.Status = LicenseStatus.Invalid;
+                return state;
+            }
+            state.Status = LicenseStatus.Valid;
+            state.Info = info;
+            state.DaysRemaining = DaysBetween(DateTime.Now.Date, info.ExpiresAt);
+            return state;
+        }
+
+        /// <summary>Pure: days from today until expiry (negative = expired; null = unlimited).</summary>
+        public static int? DaysBetween(DateTime today, DateTime? expiresAt)
+        {
+            if (expiresAt == null)
             {
                 return null;
             }
-            return (int)(expiry.Value - DateTime.Now.Date).TotalDays;
+            return (int)(expiresAt.Value.Date - today.Date).TotalDays;
         }
 
-        public static bool IsExpired()
+        private static string ReadLicenceFileText()
         {
-            int? days = DaysRemaining();
-            return days != null && days.Value < 0;
-        }
-
-        /// <summary>Hard login gate: refuses every login once the licence expired.</summary>
-        public static void EnsureLoginAllowed()
-        {
-            if (IsExpired())
+            try
             {
-                throw new BusinessException("انتهت صلاحية ترخيص النظام بتاريخ " + GetExpiry().Value.ToString("yyyy-MM-dd") + ".\n"
-                    + "يُرجى التواصل مع مطوّر النظام للتجديد.");
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license.key");
+                if (File.Exists(path))
+                {
+                    return File.ReadAllText(path, Encoding.UTF8);
+                }
+            }
+            catch (Exception)
+            {
+                // a missing/unreadable file is not fatal - the stored licence may still exist
+            }
+            return null;
+        }
+
+        private static string ReadStoredLicenceText()
+        {
+            try
+            {
+                return SettingsBLL.GetString(LicenseDataKey, null);
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
-        /// <summary>Arabic one-line status for the splash/About screens (never throws).</summary>
-        public static string StatusLine()
+        private static string ReadMachineGuid()
         {
-            int? days = DaysRemaining();
-            if (days == null)
+            try
             {
-                return "الترخيص: غير محدود";
+                object value = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "MachineGuid", null);
+                return value == null ? null : value.ToString();
             }
-            if (days.Value < 0)
+            catch (Exception)
             {
-                return "الترخيص: منتهٍ منذ " + (-days.Value) + " يوم — التواصل مع المطوّر للتجديد";
+                return null;
             }
-            if (days.Value == 0)
-            {
-                return "الترخيص: ينتهي اليوم";
-            }
-            return "الترخيص: سارٍ حتى " + GetExpiry().Value.ToString("yyyy-MM-dd") + " (باقي " + days.Value + " يومًا)";
         }
 
-        /// <summary>Sets/clears the expiry date (permission "Settings.Manage";
-        /// the change is audited by SettingsBLL.Save as Settings.Save).</summary>
-        public static void SetExpiry(DateTime? expiry)
+        private static string AppExecutableName()
         {
-            AppContext.RequirePermission("Settings.Manage");
-            SettingsBLL.Save(ExpirySettingKey, expiry == null
-                ? string.Empty
-                : expiry.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            try
+            {
+                return Path.GetFileName(System.Reflection.Assembly.GetEntryAssembly().Location);
+            }
+            catch (Exception)
+            {
+                return "ModernTime.exe";
+            }
         }
     }
 }
