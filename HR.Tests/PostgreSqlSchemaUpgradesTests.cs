@@ -33,6 +33,7 @@ namespace HR.Tests
             state.SettingKeys.Add("Fp.ManualEntryEnabled");
             state.SettingKeys.Add("Fp.ManualEntryMaxDaysBack");
             state.PermissionKeys.Add("Fingerprint.ManualEntry");
+            state.PermissionKeys.Add("System.MonthLock");
             return state;
         }
 
@@ -50,7 +51,7 @@ namespace HR.Tests
             legacy.Tables.Add("overtime");
             legacy.Tables.Add("missions");
             List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
-            Check.Equal(7, plan.Count, "2 columns + 4 settings + 1 permission");
+            Check.Equal(8, plan.Count, "2 columns + 4 settings + 2 permissions");
 
             List<string> alters = plan.Where(s => s.StartsWith("ALTER TABLE", StringComparison.Ordinal)).ToList();
             Check.Equal(2, alters.Count, "two ALTER TABLE statements");
@@ -60,13 +61,15 @@ namespace HR.Tests
                 "Missions.CreatedBy emitted with lowercase unquoted identifiers matching the catalog");
 
             List<string> inserts = plan.Where(s => s.StartsWith("INSERT INTO", StringComparison.Ordinal)).ToList();
-            Check.Equal(5, inserts.Count, "four AppSettings seeds + one Permissions seed");
+            Check.Equal(6, inserts.Count, "four AppSettings seeds + two Permissions seeds");
             Check.True(inserts.All(s => s.Contains("WHERE NOT EXISTS")),
                 "every INSERT is guarded so a re-run can never duplicate a row");
             Check.True(inserts.Count(s => s.Contains("INSERT INTO AppSettings")) == 4, "four AppSettings seeds");
-            Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 1, "one Permissions seed");
+            Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 2, "two Permissions seeds");
             Check.True(inserts.Any(s => s.Contains("'Fingerprint.ManualEntry'")),
                 "the manual-entry permission seed is present");
+            Check.True(inserts.Any(s => s.Contains("'System.MonthLock'")),
+                "the month-lock permission seed is present");
             Check.True(inserts.Any(s => s.Contains("'Att.MonthlyLateAllowanceMin'")),
                 "the monthly late allowance seed is present");
         }
