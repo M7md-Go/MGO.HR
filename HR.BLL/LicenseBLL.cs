@@ -389,7 +389,15 @@ namespace HR.BLL
             int payloadStart = text.IndexOf(FileBeginMarker, StringComparison.Ordinal);
             payloadStart = payloadStart < 0 ? 0 : payloadStart + FileBeginMarker.Length;
             payloadBase64 = ExtractBase64(text.Substring(payloadStart, sigIndex - payloadStart));
-            signatureBase64 = ExtractBase64(text.Substring(sigIndex + SignatureMarker.Length));
+            // cut at the END marker first: it is made of letters, which are also
+            // valid Base64 characters, so ExtractBase64 alone cannot strip it
+            string tail = text.Substring(sigIndex + SignatureMarker.Length);
+            int endIndex = tail.IndexOf(FileEndMarker, StringComparison.Ordinal);
+            if (endIndex >= 0)
+            {
+                tail = tail.Substring(0, endIndex);
+            }
+            signatureBase64 = ExtractBase64(tail);
             return payloadBase64.Length > 0 && signatureBase64.Length > 0;
         }
 
