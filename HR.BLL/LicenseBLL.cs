@@ -63,10 +63,12 @@ namespace HR.BLL
         /// <summary>AppSettings key holding an imported licence (exact signed file text).</summary>
         public const string LicenseDataKey = "Sec.LicenseData";
 
-        private const string PayloadHeader = "ModernTime-License-V1";
-        private const string FileBeginMarker = "-----BEGIN MODERNTIME LICENSE-----";
-        private const string FileEndMarker = "-----END MODERNTIME LICENSE-----";
-        private const string SignatureMarker = "-----BEGIN SIGNATURE-----";
+        // public so LicenseIssuerBLL (in-app issuing) builds files in the exact
+        // same format the parser accepts - single source of truth for the format
+        public const string PayloadHeader = "ModernTime-License-V1";
+        public const string FileBeginMarker = "-----BEGIN MODERNTIME LICENSE-----";
+        public const string FileEndMarker = "-----END MODERNTIME LICENSE-----";
+        public const string SignatureMarker = "-----BEGIN SIGNATURE-----";
 
         /// <summary>Machine code of THIS machine (SHA-256 of MachineGuid + name, XXXX-XXXX-XXXX-XXXX).</summary>
         public static string CurrentMachineCode()

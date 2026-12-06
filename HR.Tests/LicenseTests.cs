@@ -14,13 +14,14 @@ namespace HR.Tests
     /// </summary>
     internal static class LicenseTests
     {
-        private const string SamplePayloadBase64 =
+        // internal so LicenseIssuerTests (LM5) can reuse the same authentic sample
+        internal const string SamplePayloadBase64 =
             "TW9kZXJuVGltZS1MaWNlbnNlLVYxDQpMaWNlbnNlSWQ6IE1ULVNBTVBMRS0wMDAxDQpMaWNlbnNlZTog2LTYsdmD2Kkg2KfY" +
             "rtiq2KjYp9ixINin2YTZhti42KfZhQ0KSXNzdWVkQXQ6IDIwMjYtMTItMDENCkV4cGlyZXNBdDogMjA5OS0xMi0zMQ0KTWFj" +
             "aGluZUNvZGU6DQpOb3Rlczog2LnZitmG2Kkg2YXZiNmC2ZHYudipINmF2LPYqNmC2YvYpyDZhNin2K7Yqtio2KfYsdin2Kog" +
             "UUE=";
 
-        private const string SampleSignatureBase64 =
+        internal const string SampleSignatureBase64 =
             "kUSwG+O1wyuTCBhPmXNgV6dk76T8NehDyX9MrCa8R9c3EcYA283ZxFlw4GeckBegw2CDPficpCykz/T1AVLmrnvheziQfc4U" +
             "RPtEQm7FOjM+PxQy9h/T59HNdLXVuDcrWuDawC/4wLRulxWsbBlHpAHgNnjuFslguWoRGubjupqs8bPwJPquQ7j/3GQ6v1lT" +
             "i26JalApMf5wepMKe+9lcDb87zo/zz4kKiz/Oc05b/IqPdo6YYrjTN5U75AByrcMc51qVApdUvfZMCWRVrPpPUAUqyjsWBcr" +

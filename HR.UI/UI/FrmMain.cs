@@ -285,6 +285,14 @@ namespace HR.UI.UI
             miAboutLicense.Image = MenuIcons.For("license");
             miAboutLicense.Click += delegate { OpenModule("license"); };
             miAbout.DropDownItems.Add(miAboutLicense);
+            if (AppContext.IsCurrentUserAdmin)
+            {
+                // developer-only: full in-app licence management (issue / inspect / key generation)
+                ToolStripMenuItem miAboutLicenseManager = new ToolStripMenuItem("إدارة التراخيص (المطوّر)");
+                miAboutLicenseManager.Image = MenuIcons.For("licensemanager");
+                miAboutLicenseManager.Click += delegate { OpenModule("licensemanager"); };
+                miAbout.DropDownItems.Add(miAboutLicenseManager);
+            }
 
             menu.Items.Add(miFile);
             menu.Items.Add(miEmployees);
@@ -487,6 +495,7 @@ namespace HR.UI.UI
                 case "audit": form = new FrmAuditLog(); break;
                 case "monthlocks": form = new FrmMonthLocks(); break;
                 case "license": form = new FrmLicense(); break;
+                case "licensemanager": form = new FrmLicenseManager(); break;
                 case "logins": form = new FrmLoginHistory(); break;
                 case "backup": form = new FrmBackupRestore(); break;
                 case "archive": form = new FrmArchive(); break;
