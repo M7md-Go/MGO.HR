@@ -21,7 +21,7 @@ namespace HR.BLL
         /// <summary>Month of the schedule.</summary>
         public int Month { get; set; }
 
-        /// <summary>True when the month is locked (edits: Admin only, audited).</summary>
+        /// <summary>True when the month is locked (a hard lock: nothing can be added or modified in the month until it is unlocked with a reason).</summary>
         public bool IsLocked { get; set; }
 
         /// <summary>Employees included in this view (active, filtered).</summary>
@@ -123,10 +123,9 @@ namespace HR.BLL
             {
                 throw new BusinessException("لا يوجد جدول لحفظه.");
             }
-            bool locked = IsLocked(year, month);
-            if (locked && !AppContext.IsCurrentUserAdmin)
+            if (IsLocked(year, month))
             {
-                throw new BusinessException("الشهر " + year + "-" + month + " مقفل. لا يمكن التعديل إلا بواسطة مسؤول النظام، وتُسجَّل العملية في سجل العمليات.");
+                throw new BusinessException("الشهر " + year + "-" + month + " مُقفل — لا يمكن الإضافة أو التعديل على أي بيانات فيه.\nللتعديل: افتح الشهر من شاشة أقفال الأشهر مع تسجيل السبب (يُسجَّل في سجل العمليات).");
             }
             ValidateCells(year, month, employees, cells, shifts, allowContinuousOverrun);
 
@@ -151,9 +150,9 @@ namespace HR.BLL
             }
 
             string newSummary = "Year=" + year + ", Month=" + month + ", Employees=" + savedEmployees +
-                                ", Rows=" + CountCells(cells) + (locked ? ", LockedEdit=Admin" : "") +
+                                ", Rows=" + CountCells(cells) +
                                 (allowContinuousOverrun ? ", ContinuousOverrun=PreApproved" : "");
-            AuditBLL.Log(locked ? "Schedule.SaveLocked" : "Schedule.Save", "ScheduleDetails",
+            AuditBLL.Log("Schedule.Save", "ScheduleDetails",
                 year + "-" + month, null, newSummary);
         }
 

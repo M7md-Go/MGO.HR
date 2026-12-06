@@ -43,6 +43,17 @@ namespace HR.DAL
         }
 
         /// <summary>Sets the approval state of one overtime row.</summary>
+        /// <summary>Reads the OtDate of one overtime row (month-lock guard of Approve/Reject).</summary>
+        public static DateTime? GetOtDate(int overtimeId)
+        {
+            object raw = Db.ExecuteScalar("SELECT OtDate FROM Overtime WHERE OvertimeId = ?", Db.P(overtimeId));
+            if (raw == null || raw is DBNull)
+            {
+                return null;
+            }
+            return Convert.ToDateTime(raw);
+        }
+
         public static void SetStatus(int overtimeId, string status, int? approvedBy)
         {
             Db.ExecuteNonQuery(

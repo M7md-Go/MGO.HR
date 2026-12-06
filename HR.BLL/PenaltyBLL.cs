@@ -54,6 +54,7 @@ namespace HR.BLL
             AppContext.RequirePermission("Penalties.Add");
             ValidateContent(penalty);
             penalty.IssuedBy = CurrentUserId();
+            MonthLockBLL.EnforceOpen(penalty.PenaltyDate.Value, penalty.AttDate ?? penalty.PenaltyDate.Value);
             int penaltyId = PenaltyDAL.Insert(penalty, penalty.IssuedBy);
             AuditBLL.Log("Penalty.Create", "Penalties", penaltyId.ToString(), null,
                 "Employee=" + penalty.EmployeeId + ", Type=" + penalty.TypeCode +
@@ -71,6 +72,15 @@ namespace HR.BLL
             }
             ValidateContent(penalty);
             penalty.IssuedBy = CurrentUserId();
+            MonthLockBLL.EnforceOpen(penalty.PenaltyDate.Value, penalty.AttDate ?? penalty.PenaltyDate.Value);
+            if (stored.PenaltyDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.PenaltyDate.Value, stored.AttDate ?? stored.PenaltyDate.Value);
+            }
+            else if (stored.AttDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.AttDate.Value);
+            }
             PenaltyDAL.Update(penaltyId, penalty);
             AuditBLL.Log("Penalty.Update", "Penalties", penaltyId.ToString(),
                 stored.TypeCode + "/" + (stored.Amount.HasValue ? stored.Amount.Value.ToString() : "-"),
@@ -84,6 +94,14 @@ namespace HR.BLL
             if (stored == null)
             {
                 throw new BusinessException("الجزاء غير موجود.");
+            }
+            if (stored.PenaltyDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.PenaltyDate.Value, stored.AttDate ?? stored.PenaltyDate.Value);
+            }
+            else if (stored.AttDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.AttDate.Value);
             }
             PenaltyDAL.Delete(penaltyId);
             AuditBLL.Log("Penalty.Delete", "Penalties", penaltyId.ToString(),

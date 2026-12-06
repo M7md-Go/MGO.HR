@@ -60,6 +60,7 @@ namespace HR.BLL
                 throw new BusinessException("الفترة أطول من " + MaxRecalcDays +
                     " يوماً — قسّمها على مرات حتى تظل المعاملة قصيرة.");
             }
+            MonthLockBLL.EnforceOpen(fromDate, toDate);
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             // MODERNTIME 2.0 P0 fix: cell maps of DIFFERENT months are merged

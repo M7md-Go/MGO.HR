@@ -44,6 +44,7 @@ namespace HR.BLL
         {
             AppContext.RequirePermission("Attendance.Edit");
             Validate(employeeId, attDate, adjustmentType, newInTime, newOutTime, newStatus, reason);
+            MonthLockBLL.EnforceOpen(attDate);
             AttendanceAdjustment adjustment = new AttendanceAdjustment();
             adjustment.EmployeeId = employeeId;
             adjustment.AttDate = attDate.Date;
@@ -72,6 +73,8 @@ namespace HR.BLL
                 throw new BusinessException("لا يمكن تعديل طلب مصحّح معتمد أو مرفوض.");
             }
             Validate(employeeId, attDate, adjustmentType, newInTime, newOutTime, newStatus, reason);
+            MonthLockBLL.EnforceOpen(stored.AttDate.Value);
+            MonthLockBLL.EnforceOpen(attDate);
             stored.EmployeeId = employeeId;
             stored.AttDate = attDate.Date;
             stored.AdjustmentType = adjustmentType;
@@ -97,6 +100,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("الطلب معتمد أو مرفوض بالفعل.");
             }
+            MonthLockBLL.EnforceOpen(stored.AttDate.Value);
             int? approverId = CurrentUserId();
             DateTime? startTime = null;
             DateTime? endTime = null;
@@ -133,6 +137,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("الطلب معتمد أو مرفوض بالفعل.");
             }
+            MonthLockBLL.EnforceOpen(stored.AttDate.Value);
             AttendanceAdjustmentDAL.SetStatus(adjustmentId, StatusRejected, CurrentUserId());
             AuditBLL.Log("Att.RejectAdjust", "AttendanceAdjustments", adjustmentId.ToString(),
                 StatusPending, StatusRejected);

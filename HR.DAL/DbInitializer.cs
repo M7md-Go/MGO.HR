@@ -277,6 +277,7 @@ namespace HR.DAL
                     new string[] { "Fingerprint.Download", "البصمات: تنزيل بيانات الحضور من الأجهزة" },
                     new string[] { "Fingerprint.Import", "البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)" },
                     new string[] { "Fingerprint.ReadUsers", "البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)" },
+                    new string[] { "System.MonthLock", "النظام: قفل/فتح الأشهر — منع الإضافة والتعديل على بيانات الشهر المقفل" },
                     new string[] { "Fingerprint.ManualEntry", "البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي" },
                     new string[] { "Employees.View", "الموظفون: عرض الموظفين والبحث دون تعديل" },
                     new string[] { "Employees.Files", "الموظفون: إدارة ملفات ومرفقات الموظفين" },

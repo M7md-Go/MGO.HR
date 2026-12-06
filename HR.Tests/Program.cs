@@ -14,6 +14,7 @@ namespace HR.Tests
             DalSignatureTests.RunAll();
             PostgreSqlSqlTranslatorTests.RunAll();
             PostgreSqlSchemaUpgradesTests.RunAll();
+            MonthLockTests.RunAll();
             DataTransferTests.RunAll();
             return TestRunner.Finish();
         }

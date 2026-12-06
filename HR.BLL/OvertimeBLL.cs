@@ -54,6 +54,11 @@ namespace HR.BLL
         public static void Approve(int overtimeId)
         {
             AppContext.RequireAnyPermission(new string[] { "Overtime.Approve", "Attendance.Overtime", "Attendance.Edit" });
+            DateTime? otDate = OvertimeDAL.GetOtDate(overtimeId);
+            if (otDate != null)
+            {
+                MonthLockBLL.EnforceOpen(otDate.Value);
+            }
             OvertimeDAL.SetStatus(overtimeId, StatusApproved,
                 AppContext.CurrentUser == null ? (int?)null : AppContext.CurrentUser.UserId);
             AuditBLL.Log("Overtime.Approve", "Overtime", overtimeId.ToString(), StatusPending, StatusApproved);
@@ -63,6 +68,11 @@ namespace HR.BLL
         public static void Reject(int overtimeId)
         {
             AppContext.RequireAnyPermission(new string[] { "Overtime.Approve", "Attendance.Overtime", "Attendance.Edit" });
+            DateTime? otDate = OvertimeDAL.GetOtDate(overtimeId);
+            if (otDate != null)
+            {
+                MonthLockBLL.EnforceOpen(otDate.Value);
+            }
             OvertimeDAL.SetStatus(overtimeId, StatusRejected,
                 AppContext.CurrentUser == null ? (int?)null : AppContext.CurrentUser.UserId);
             AuditBLL.Log("Overtime.Reject", "Overtime", overtimeId.ToString(), StatusPending, StatusRejected);

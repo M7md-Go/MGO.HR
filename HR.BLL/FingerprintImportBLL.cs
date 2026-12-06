@@ -172,6 +172,20 @@ namespace HR.BLL
                 entry.SourceFile = fileName;
                 fresh.Add(entry);
             }
+            DateTime? minLogTime = null;
+            DateTime? maxLogTime = null;
+            foreach (FingerprintLog entry in fresh)
+            {
+                if (entry.LogTime != null)
+                {
+                    minLogTime = minLogTime == null || entry.LogTime.Value < minLogTime.Value ? entry.LogTime : minLogTime;
+                    maxLogTime = maxLogTime == null || entry.LogTime.Value > maxLogTime.Value ? entry.LogTime : maxLogTime;
+                }
+            }
+            if (minLogTime != null)
+            {
+                MonthLockBLL.EnforceOpen(minLogTime.Value, maxLogTime.Value);
+            }
             ImportCommitResult result = new ImportCommitResult();
             result.Inserted = FingerprintDAL.InsertImportedLogs(fresh);
             result.Duplicates = analysis.DuplicateCount + analysis.FileDuplicateCount;

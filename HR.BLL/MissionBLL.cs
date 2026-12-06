@@ -45,6 +45,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Mission.Create", "Missions.Approve" });
             ValidateContent(mission);
+            MonthLockBLL.EnforceOpen(mission.StartDate.Value, mission.EndDate.Value);
             int missionId = MissionDAL.Insert(mission, CurrentUserId());
             AuditBLL.Log("Mission.Create", "Missions", missionId.ToString(), null,
                 "Employee=" + mission.EmployeeId +
@@ -73,6 +74,8 @@ namespace HR.BLL
             {
                 throw new BusinessException("لا يمكن تعديل مأمورية مرفوضة — أنشئ مأمورية جديدة.");
             }
+            MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate.Value);
+            MonthLockBLL.EnforceOpen(mission.StartDate.Value, mission.EndDate.Value);
             MissionDAL.Update(missionId, mission);
             AuditBLL.Log("Mission.Update", "Missions", missionId.ToString(),
                 stored.StartDate.Value.ToString("yyyy-MM-dd") + " → " + stored.EndDate.Value.ToString("yyyy-MM-dd"),
@@ -91,6 +94,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("الاعتماد متاح للمأموريات المعلّقة فقط — الحالة الحالية: " + stored.Status + ".");
             }
+            MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate.Value);
             MissionDAL.SetStatus(missionId, StatusApproved, CurrentUserId());
             AuditBLL.Log("Mission.Approve", "Missions", missionId.ToString(), StatusPending, StatusApproved);
         }
@@ -107,6 +111,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("الرفض متاح للمأموريات المعلّقة فقط — الحالة الحالية: " + stored.Status + ".");
             }
+            MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate.Value);
             MissionDAL.SetStatus(missionId, StatusRejected, CurrentUserId());
             AuditBLL.Log("Mission.Reject", "Missions", missionId.ToString(), StatusPending, StatusRejected);
         }

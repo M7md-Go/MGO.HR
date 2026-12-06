@@ -117,6 +117,8 @@ namespace HR.UI.UI
             miFile.DropDownItems.Add(new ToolStripSeparator());
             miFile.DropDownItems.Add(StoreAndMenu(new NavItem("logins", "سجل الدخول",
                 new string[] { "Audit.View" }), null));
+            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("monthlocks", "أقفال الأشهر",
+                new string[] { "System.MonthLock", "Schedule.Approve" }), null));
             miFile.DropDownItems.Add(StoreAndMenu(new NavItem("audit", "سجل العمليات",
                 new string[] { "Audit.View" }), null));
             miFile.DropDownItems.Add(new ToolStripSeparator());
@@ -435,6 +437,7 @@ namespace HR.UI.UI
                 case "reports": form = new FrmReports(); break;
                 case "users": form = new FrmUsers(); break;
                 case "audit": form = new FrmAuditLog(); break;
+                case "monthlocks": form = new FrmMonthLocks(); break;
                 case "logins": form = new FrmLoginHistory(); break;
                 case "backup": form = new FrmBackupRestore(); break;
                 case "archive": form = new FrmArchive(); break;

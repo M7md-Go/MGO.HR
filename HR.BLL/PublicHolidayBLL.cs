@@ -63,6 +63,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Attendance.Holidays", "Attendance.Edit" });
             Validate(date, name);
+            MonthLockBLL.EnforceOpen(date);
             if (!isRecurring && PublicHolidayDAL.DateExists(date, null))
             {
                 throw new BusinessException("يوجد عطلة أخرى مسجّلة بنفس التاريخ: " + date.ToString("yyyy-MM-dd"));
@@ -86,6 +87,11 @@ namespace HR.BLL
             {
                 throw new BusinessException("العطلة المطلوب تعديلها غير موجودة.");
             }
+            MonthLockBLL.EnforceOpen(date);
+            if (stored.HolidayDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.HolidayDate.Value);
+            }
             if (!isRecurring && PublicHolidayDAL.DateExists(date, holidayId))
             {
                 throw new BusinessException("يوجد عطلة أخرى مسجّلة بنفس التاريخ: " + date.ToString("yyyy-MM-dd"));
@@ -106,6 +112,10 @@ namespace HR.BLL
             if (stored == null)
             {
                 throw new BusinessException("العطلة المطلوب حذفها غير موجودة.");
+            }
+            if (stored.HolidayDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.HolidayDate.Value);
             }
             PublicHolidayDAL.Delete(holidayId);
             AuditBLL.Log("Att.DeleteHoliday", "PublicHolidays", holidayId.ToString(),

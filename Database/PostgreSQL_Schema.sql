@@ -690,6 +690,7 @@ INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Attendance.Overt
 INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Fingerprint.Download', 'البصمات: تنزيل بيانات الحضور من الأجهزة');
 INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Fingerprint.ReadUsers', 'البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)');
 INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Fingerprint.Import', 'البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)');
+INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('System.MonthLock', 'النظام: قفل/فتح الأشهر — منع الإضافة والتعديل على بيانات الشهر المقفل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Fingerprint.ManualEntry', 'البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي');
 INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Employees.View', 'الموظفون: عرض الموظفين والبحث دون تعديل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES ('Employees.Files', 'الموظفون: إدارة ملفات ومرفقات الموظفين');

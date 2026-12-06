@@ -168,6 +168,15 @@ namespace HR.DAL
             }
         }
 
+        /// <summary>Lists every currently locked month (MonthLockBLL screen + engine guards).</summary>
+        public static List<MonthlyShiftLock> GetLockedMonths()
+        {
+            return Db.ReadList(
+                "SELECT LockId, YearVal, MonthVal, IsLocked, LockedBy, LockedAt, UnlockedBy, UnlockedAt, UnlockReason " +
+                "FROM MonthlyShiftLocks WHERE IsLocked = ? ORDER BY YearVal DESC, MonthVal DESC",
+                MapLock, Db.P(true));
+        }
+
         // ---------------- approval workflow (order RosterCore lessons) ----------------
 
         private static ScheduleApproval MapApproval(DbDataReader r)

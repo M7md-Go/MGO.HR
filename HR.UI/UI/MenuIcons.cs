@@ -96,6 +96,7 @@ namespace HR.UI.UI
                         case "demo": Wand(g, p); break;
                         case "about": Info(g, p); break;
                         case "developer": Code(g, p); break;
+                        case "monthlocks": LockGlyph(g, p); break;
                         default: Generic(g, p); break;
                     }
                 }
@@ -480,6 +481,13 @@ namespace HR.UI.UI
             g.DrawLine(p, 2f, 8f, 5.5f, 12f);
             g.DrawLine(p, 10.5f, 4f, 14f, 8f);
             g.DrawLine(p, 14f, 8f, 10.5f, 12f);
+        }
+
+        private static void LockGlyph(Graphics g, Pen p)
+        {
+            g.DrawRectangle(p, 3f, 7f, 10f, 7f);
+            g.DrawArc(p, 5f, 2.5f, 6f, 7f, 180f, 180f);
+            g.DrawLine(p, 8f, 10f, 8f, 11.5f);
         }
 
         private static void Generic(Graphics g, Pen p)

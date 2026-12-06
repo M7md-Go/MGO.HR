@@ -113,6 +113,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("لا يمكن إدخال بصمة بوقت مستقبلي.");
             }
+            MonthLockBLL.EnforceOpen(logTime);
             int maxDaysBack = SettingsBLL.GetInt("Fp.ManualEntryMaxDaysBack", 7);
             if (maxDaysBack > 0 && logTime.Date < DateTime.Today.AddDays(-maxDaysBack))
             {

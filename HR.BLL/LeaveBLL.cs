@@ -52,6 +52,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Leave.Create", "Leaves.Approve" });
             ValidateContent(request);
+            MonthLockBLL.EnforceOpen(request.StartDate.Value, request.EndDate.Value);
             int leaveTypeId = request.LeaveTypeId ?? 0;
             LeaveType type = LeaveDAL.GetTypeById(leaveTypeId);
             if (type == null)
@@ -82,6 +83,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Leaves.Edit", "Leaves.Approve" });
             ValidateContent(request);
+            MonthLockBLL.EnforceOpen(request.StartDate.Value, request.EndDate.Value);
             LeaveRequestView stored = LeaveDAL.GetRequestView(leaveId);
             if (stored == null)
             {
@@ -131,6 +133,14 @@ namespace HR.BLL
             {
                 throw new BusinessException("الاعتماد متاح للطلبات المعلّقة فقط — حالة الطلب الحالية: " + stored.Status + ".");
             }
+            if (stored.StartDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate ?? stored.StartDate.Value);
+            }
+            else if (stored.EndDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.EndDate.Value);
+            }
             LeaveType type = LeaveDAL.GetTypeById(stored.LeaveTypeId ?? 0);
             LeaveRequest request = new LeaveRequest();
             request.EmployeeId = stored.EmployeeId;
@@ -156,6 +166,14 @@ namespace HR.BLL
             {
                 throw new BusinessException("الرفض متاح للطلبات المعلّقة فقط — حالة الطلب الحالية: " + stored.Status + ".");
             }
+            if (stored.StartDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate ?? stored.StartDate.Value);
+            }
+            else if (stored.EndDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.EndDate.Value);
+            }
             LeaveDAL.SetRequestStatus(leaveId, StatusRejected, CurrentUserId(), rejectReason);
             AuditBLL.Log("Leave.Reject", "LeaveRequests", leaveId.ToString(), StatusPending,
                 StatusRejected + (string.IsNullOrEmpty(rejectReason) ? string.Empty : " — السبب: " + rejectReason));
@@ -172,6 +190,14 @@ namespace HR.BLL
             if (stored.Status != StatusRejected)
             {
                 throw new BusinessException("تحديث سبب الرفض متاح للطلبات المرفوضة فقط.");
+            }
+            if (stored.StartDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate ?? stored.StartDate.Value);
+            }
+            else if (stored.EndDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.EndDate.Value);
             }
             LeaveDAL.SetRejectReason(leaveId, rejectReason);
             AuditBLL.Log("Leave.RejectReason", "LeaveRequests", leaveId.ToString(),
