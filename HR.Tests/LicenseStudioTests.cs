@@ -32,9 +32,8 @@ namespace HR.Tests
             string defaultPath = CompanyStore.DefaultPrivateKeyPath();
             Check.True(defaultPath.EndsWith("license-private.xml", StringComparison.Ordinal),
                 "the default private-key path is license-private.xml beside the exe");
-            Check.True(defaultPath.IndexOf("LicenseStudio", StringComparison.OrdinalIgnoreCase) >= 0
-                || !Path.IsPathRooted(defaultPath),
-                "the default private-key path is rooted beside the executable");
+            Check.True(Path.IsPathRooted(defaultPath),
+                "the default private-key path is an absolute location beside the executable");
 
             // EnsureStoreFile creates the store XML on first run (never overwrites)
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xml");
