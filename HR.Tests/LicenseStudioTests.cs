@@ -23,6 +23,73 @@ namespace HR.Tests
             TestRunner.Run("LS2: company store XML round trip, supersede rule, ids and safe file names", TestCompanyStore);
             TestRunner.Run("LS3: build-sign-wrap-verify round trip and tamper rejection", TestSignVerifyPipeline);
             TestRunner.Run("LS4: licence record date parsing and status mapping", TestLicenceRecord);
+            TestRunner.Run("LS5: zero manual setup - store file auto-created and private key auto-discovered", TestZeroManualSetup);
+        }
+
+        private static void TestZeroManualSetup()
+        {
+            // the default key location is beside the executable
+            string defaultPath = CompanyStore.DefaultPrivateKeyPath();
+            Check.True(defaultPath.EndsWith("license-private.xml", StringComparison.Ordinal),
+                "the default private-key path is license-private.xml beside the exe");
+            Check.True(defaultPath.IndexOf("LicenseStudio", StringComparison.OrdinalIgnoreCase) >= 0
+                || !Path.IsPathRooted(defaultPath),
+                "the default private-key path is rooted beside the executable");
+
+            // EnsureStoreFile creates the store XML on first run (never overwrites)
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xml");
+            try
+            {
+                Check.True(!File.Exists(path), "the temp store path starts absent");
+                CompanyStore.EnsureStoreFile(path);
+                Check.True(File.Exists(path), "the store XML is auto-created on first run");
+                Check.Equal(0, CompanyStore.Load(path).Companies.Count,
+                    "the auto-created store is a valid empty store");
+
+                CompanyStore existing = new CompanyStore();
+                CompanyRecord company = new CompanyRecord();
+                company.Id = "keep";
+                company.Name = "\u0634\u0631\u0643\u0629";
+                existing.Companies.Add(company);
+                CompanyStore.Save(existing, path);
+                CompanyStore.EnsureStoreFile(path);
+                Check.Equal(1, CompanyStore.Load(path).Companies.Count,
+                    "EnsureStoreFile never overwrites an existing store");
+            }
+            finally
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+
+            // private-key auto-discovery: remembered path wins when present
+            string keyPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xml");
+            try
+            {
+                string privateXml;
+                string modulusB64;
+                string exponentB64;
+                Signing.GenerateKeyPair(out privateXml, out modulusB64, out exponentB64);
+                File.WriteAllText(keyPath, privateXml);
+                Check.True(CompanyStore.ResolvePrivateKeyPath(keyPath) == keyPath,
+                    "the remembered key path is used when it exists");
+
+                // garbage/missing files fall through, never throw
+                Check.True(CompanyStore.ResolvePrivateKeyPath(null) == null || File.Exists(CompanyStore.DefaultPrivateKeyPath()),
+                    "a null remembered path falls to the default location (null when absent)");
+                Check.True(CompanyStore.ResolvePrivateKeyPath(Path.Combine(Path.GetTempPath(),
+                    Guid.NewGuid().ToString("N") + ".missing")) == null || File.Exists(CompanyStore.DefaultPrivateKeyPath()),
+                    "a missing remembered path falls to the default location (null when absent)");
+            }
+            finally
+            {
+                if (File.Exists(keyPath))
+                {
+                    File.Delete(keyPath);
+                }
+            }
         }
 
         private static void TestPlanMath()

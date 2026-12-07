@@ -179,8 +179,55 @@ namespace LicenseStudio
                 _store = new CompanyStore();
                 SetStatus("\u062a\u0639\u0630\u0651\u0631 \u0642\u0631\u0627\u0621\u0629 \u0645\u0644\u0641 \u0627\u0644\u0645\u062e\u0632\u0646 \u2014 \u062a\u0645 \u0627\u0644\u0628\u062f\u0621 \u0628\u0645\u062e\u0632\u0646 \u0641\u0627\u0631\u063a.", true);
             }
+            // zero manual setup: create the store XML and the Licenses folder
+            // on the very first run, and discover the private key automatically
+            try
+            {
+                CompanyStore.EnsureStoreFile(_storePath);
+            }
+            catch (Exception)
+            {
+            }
+            try
+            {
+                CompanyStore.LicensesFolder();
+            }
+            catch (Exception)
+            {
+            }
+            AutoLoadPrivateKey();
             RefreshCompanies();
             RefreshKeyStatus();
+        }
+
+        /// <summary>Zero-manual-setup: silently loads the private key from the
+        /// remembered path or the default license-private.xml beside the exe.
+        /// The file dialog is only a LAST-RESORT fallback via EnsurePrivateKey.</summary>
+        private void AutoLoadPrivateKey()
+        {
+            if (_privateKeyXml != null)
+            {
+                return;
+            }
+            string resolved = CompanyStore.ResolvePrivateKeyPath(_store.PrivateKeyPath);
+            if (resolved == null)
+            {
+                return;
+            }
+            try
+            {
+                string xml = File.ReadAllText(resolved, Encoding.UTF8);
+                if (!Signing.IsPrivateKey(xml))
+                {
+                    return;
+                }
+                _privateKeyXml = xml.Trim();
+                _store.PrivateKeyPath = resolved;
+                SaveStore();
+            }
+            catch (Exception)
+            {
+            }
         }
 
         private void RefreshKeyStatus()
@@ -219,24 +266,40 @@ namespace LicenseStudio
             {
                 return true;
             }
-            if (!string.IsNullOrEmpty(_store.PrivateKeyPath) && File.Exists(_store.PrivateKeyPath))
+            // automatic: remembered path, then the default beside the exe;
+            // the dialog is only the last resort when nothing is found
+            if (TryLoadKeyFrom(_store.PrivateKeyPath) || TryLoadKeyFrom(CompanyStore.DefaultPrivateKeyPath()))
             {
-                try
-                {
-                    string xml = File.ReadAllText(_store.PrivateKeyPath, Encoding.UTF8);
-                    if (Signing.IsPrivateKey(xml))
-                    {
-                        _privateKeyXml = xml.Trim();
-                        RefreshKeyStatus();
-                        return true;
-                    }
-                }
-                catch (Exception)
-                {
-                    // fall through to the file dialog
-                }
+                return true;
             }
             return PickPrivateKey();
+        }
+
+        /// <summary>Silently loads and caches a private key from one path;
+        /// remembers the path in the store on success, never throws.</summary>
+        private bool TryLoadKeyFrom(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                return false;
+            }
+            try
+            {
+                string xml = File.ReadAllText(path, Encoding.UTF8);
+                if (!Signing.IsPrivateKey(xml))
+                {
+                    return false;
+                }
+                _privateKeyXml = xml.Trim();
+                _store.PrivateKeyPath = path;
+                SaveStore();
+                RefreshKeyStatus();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private bool PickPrivateKey()

@@ -95,6 +95,45 @@ namespace LicenseStudio
             return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LicenseStudio.xml");
         }
 
+        /// <summary>The default private-key location NEXT TO THE EXECUTABLE -
+        /// the studio discovers it automatically on startup so the developer
+        /// never opens a file dialog (drop license-private.xml beside
+        /// LicenseStudio.exe and everything just works).</summary>
+        public static string DefaultPrivateKeyPath()
+        {
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license-private.xml");
+        }
+
+        /// <summary>Pure-ish: creates the store XML file on first run so the
+        /// tool starts with ZERO manual setup; an existing file is never
+        /// touched.</summary>
+        public static void EnsureStoreFile(string path)
+        {
+            if (File.Exists(path))
+            {
+                return;
+            }
+            Save(new CompanyStore(), path);
+        }
+
+        /// <summary>Pure: automatic private-key discovery - the remembered path
+        /// when it exists, else the default license-private.xml beside the
+        /// executable, else null (caller decides whether to fall back to a
+        /// dialog).</summary>
+        public static string ResolvePrivateKeyPath(string rememberedPath)
+        {
+            if (!string.IsNullOrEmpty(rememberedPath) && File.Exists(rememberedPath))
+            {
+                return rememberedPath;
+            }
+            string defaultPath = DefaultPrivateKeyPath();
+            if (File.Exists(defaultPath))
+            {
+                return defaultPath;
+            }
+            return null;
+        }
+
         public static string LicensesFolder()
         {
             string folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Licenses");
