@@ -17,6 +17,7 @@ namespace HR.Tests
             MonthLockTests.RunAll();
             LicenseTests.RunAll();
             LicenseIssuerTests.RunAll();
+            LicenseStudioTests.RunAll();
             DataTransferTests.RunAll();
             return TestRunner.Finish();
         }

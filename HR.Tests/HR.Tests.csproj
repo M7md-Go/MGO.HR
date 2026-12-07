@@ -59,6 +59,10 @@
       <Project>{d797a58a-82c1-4d67-8d7f-fae50f0fb02e}</Project>
       <Name>HR.BLL</Name>
     </ProjectReference>
+    <ProjectReference Include="..\LicenseStudio\LicenseStudio.csproj">
+      <Project>{532d6a5e-4f9b-4505-8510-bed8c2e52047}</Project>
+      <Name>LicenseStudio</Name>
+    </ProjectReference>
   </ItemGroup>
 
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
