@@ -8,7 +8,7 @@
 - **المشروع الثامن** في `ModernTime.sln` (`LicenseStudio/LicenseStudio.csproj`) — تطبيق WinForms مستقل **بلا أي مرجع** إلى
   `HR.BLL`/`HR.DAL`/`HR.Entities` أو غيرها؛ لا يفتح قاعدة بيانات ولا يحتاج تثبيتًا.
 - الملف التنفيذي بعد البناء: `LicenseStudio\bin\Release\LicenseStudio.exe`.
-- لا يُرفَق مع أصول إصدار العميل (أصول الـ Release تبقى `MGO.HR-Setup.exe` و`ModernTime.zip`) — إنه أداة للمطوّر فقط.
+- يُضمَّن `LicenseStudio.exe` ضمن أصول كل وسم إصدار (إلى جانب `MGO.HR-Setup.exe` و`ModernTime.zip`، وحزمة أدوات النسخ من CI إن احتجتها) — إنه أداة للمطوّر فقط ولا يُثبَّت مع برنامج العميل.
 
 ## 2. الفكرة
 

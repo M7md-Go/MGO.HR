@@ -78,6 +78,16 @@ jobs:
           Copy-Item Database\PostgreSQL_Schema.sql output\Database\ -Force
           Compress-Archive -Path output\* -Force -DestinationPath ModernTime.zip
 
+      - name: Collect LicenseStudio developer tool
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tool = 'LicenseStudio\bin\Release\LicenseStudio.exe'
+          if (-not (Test-Path $tool)) { Write-Host 'ERROR: LicenseStudio.exe missing from the solution build'; exit 1 }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item $tool dist\ -Force
+          Write-Host ("licence studio tool collected: {0:N0} bytes" -f (Get-Item $tool).Length)
+
       - name: Build installer (Inno Setup)
         shell: pwsh
         run: |
@@ -102,6 +112,13 @@ jobs:
           name: ModernTime-win-x86
           path: ModernTime.zip
 
+      - name: Upload LicenseStudio tool artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LicenseStudio-tool
+          path: dist/LicenseStudio.exe
+          if-no-files-found: ignore
+
       - name: Create release (tags only)
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
@@ -110,4 +127,5 @@ jobs:
         run: |
           $assets = @('ModernTime.zip')
           if (Test-Path 'dist\MGO.HR-Setup.exe') { $assets += 'dist\MGO.HR-Setup.exe' }
+          if (Test-Path 'dist\LicenseStudio.exe') { $assets += 'dist\LicenseStudio.exe' }
           gh release create "$env:GITHUB_REF_NAME" @assets --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
