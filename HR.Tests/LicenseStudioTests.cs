@@ -39,8 +39,7 @@ namespace HR.Tests
                 "a full private key produces no problem message");
 
             // the LicenseStudio.xml store is NOT a key - the message must say so
-            string storeXml = "<?xml version=\"1.0\"?><CompanyStore xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">
-  <Companies />\n</CompanyStore>";
+            string storeXml = "<?xml version=\"1.0\"?><CompanyStore xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <Companies />\n</CompanyStore>";
             string storeReason = Signing.DescribeKeyProblem(storeXml);
             Check.True(storeReason != null
                 && storeReason.IndexOf("\u0645\u062e\u0632\u0646 \u0627\u0644\u0634\u0631\u0643\u0627\u062a", StringComparison.Ordinal) >= 0,
