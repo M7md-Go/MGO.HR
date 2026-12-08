@@ -15,7 +15,7 @@ namespace HR.BLL
     {
         /// <summary>RSA-2048 modulus (Base64, big-endian) of the developer's signing key.</summary>
         public const string ModulusBase64 =
-            "qxDloe5Mt2GoYU8Utt7ZJCQ6WGWt8s/x0vFuV0+r94f1RQVPW5Ob8xH5modUeRW+X5r210sTBe1nkddXrt7qxIF5bXvrRcR2jy+d3h++ZzexdMrB21w0MwxshLaekx1ClnOV7FxgGRj7vThXqupvBLIzqjwDhV9P6p94t8lB9ZNG+QvgDqr/z87T8XF8VpKqZNqQWxiPE7gAuu3n8IObIz9hIV3/JywNKnKLei5bTqF5o8Y4KM0wfqD45EnpCvtw2/uueEBUOmkjFayvqjIoLohi8My+SLQ/GJ3EqgF/N+D2VMWnmcZoKsdnr3WhziM6DRAl0m11BNYa1PO9VtEU6w==";
+            "0D41aMiW1UlXFxQsUOqzh+T/OhcIszhpkZop7VWADhggP/OsKljb4oI2mC2ViDY6Zt/YZUBI/kHBS0z5BOgB79Vip8YDgE7Mp60H5+8DsWFOgJlqxJT0Dzuq0QxrFyzHBOYqDjfyG2Ytcyb86hUrBQNd/gP6vZoyPsYgq7oxfTRSMauG/S/C1eq1N9EsdBpmjT2nxqKVDArswQWq/MxYEe9NZKurmPcHqDert6jymlyJEnoVKhIklQpiWGAgKEMM1XCxpQjhRlf3twJpthLksgr5Q9+4s2PSTauNmGvrnaXnR2AOAD50mBaUD9i/uyfyO+G1PKVbgLFCqGUvbdlVeQ==";
 
         /// <summary>RSA public exponent (Base64) - the standard 65537.</summary>
         public const string ExponentBase64 = "AQAB";

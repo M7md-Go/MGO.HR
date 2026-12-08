@@ -22,10 +22,10 @@ namespace HR.Tests
             "UUE=";
 
         internal const string SampleSignatureBase64 =
-            "kUSwG+O1wyuTCBhPmXNgV6dk76T8NehDyX9MrCa8R9c3EcYA283ZxFlw4GeckBegw2CDPficpCykz/T1AVLmrnvheziQfc4U" +
-            "RPtEQm7FOjM+PxQy9h/T59HNdLXVuDcrWuDawC/4wLRulxWsbBlHpAHgNnjuFslguWoRGubjupqs8bPwJPquQ7j/3GQ6v1lT" +
-            "i26JalApMf5wepMKe+9lcDb87zo/zz4kKiz/Oc05b/IqPdo6YYrjTN5U75AByrcMc51qVApdUvfZMCWRVrPpPUAUqyjsWBcr" +
-            "F9ZFkLHuuimKQCdEE9jd7n6fMU5MVqTgHgphkzDRBlv4Aegvm6Aliw==";
+            "HCoB+8V06KxWKBl3731P9JMqhzFfZdDU9fuZlLWzo4FgcYjN4aliaPojWIFwwSN3J1F3myQNqAHRBfLECRAC5l9kXouHDpo0" +
+            "4bxZ0ZB/ob9EjeA+db5Kcm8j0ZS3NhoEGFKGC1nwA3yszItZUjSeLOntmAZygQVZRCb1yJ11fXCNNhJkWo6nCLg0RuyLYjHt" +
+            "ndok9be2zUqZ83fXcxO6d+Ebg8wT2qf/YsqjaTecqAzDwZhhaI5FsAlxEWr1sZHv3eKFnBxXkrhM/Hu94uR07O24P6GzFXiZ" +
+            "BWTH8SgWXgZzpWh5sLCfYnz5Hehy7ScAT0ptc7YxQWbB+Dill18CMQ==";
 
         public static void RunAll()
         {
