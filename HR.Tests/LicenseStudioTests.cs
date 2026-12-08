@@ -24,6 +24,47 @@ namespace HR.Tests
             TestRunner.Run("LS3: build-sign-wrap-verify round trip and tamper rejection", TestSignVerifyPipeline);
             TestRunner.Run("LS4: licence record date parsing and status mapping", TestLicenceRecord);
             TestRunner.Run("LS5: zero manual setup - store file auto-created and private key auto-discovered", TestZeroManualSetup);
+            TestRunner.Run("LS6: precise key-file rejection reasons (store file vs public key vs private key)", TestKeyProblemMessages);
+        }
+
+        private static void TestKeyProblemMessages()
+        {
+            string privateXml;
+            string modulusB64;
+            string exponentB64;
+            Signing.GenerateKeyPair(out privateXml, out modulusB64, out exponentB64);
+
+            // a genuine private key passes with no problem
+            Check.True(Signing.DescribeKeyProblem(privateXml) == null,
+                "a full private key produces no problem message");
+
+            // the LicenseStudio.xml store is NOT a key - the message must say so
+            string storeXml = "<?xml version=\"1.0\"?><CompanyStore xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">
+  <Companies />\n</CompanyStore>";
+            string storeReason = Signing.DescribeKeyProblem(storeXml);
+            Check.True(storeReason != null
+                && storeReason.IndexOf("\u0645\u062e\u0632\u0646 \u0627\u0644\u0634\u0631\u0643\u0627\u062a", StringComparison.Ordinal) >= 0,
+                "picking the company-store XML is explained as 'this is the store, not a key'");
+            Check.True(storeReason.IndexOf("license-private.xml", StringComparison.Ordinal) >= 0,
+                "the store-file reason points to license-private.xml");
+
+            // a PUBLIC-only key is distinguished from a non-key XML
+            string publicXml = Signing.BuildPublicXml(modulusB64, exponentB64);
+            string publicReason = Signing.DescribeKeyProblem(publicXml);
+            Check.True(publicReason != null
+                && publicReason.IndexOf("\u0639\u0627\u0645\u064b\u0627", StringComparison.Ordinal) >= 0
+                && publicReason.IndexOf("D", StringComparison.Ordinal) >= 0,
+                "a public-only key is called out as public (missing <D>)");
+            Check.True(Signing.DescribeKeyProblem("") != null, "an empty file is rejected with a reason");
+            Check.True(Signing.DescribeKeyProblem(null) != null, "null is rejected with a reason");
+            Check.True(Signing.DescribeKeyProblem("not xml at all") != null,
+                "non-XML content is rejected with a reason");
+
+            // consistency with the validator: no problem <=> IsPrivateKey true
+            Check.True((Signing.DescribeKeyProblem(privateXml) == null) == Signing.IsPrivateKey(privateXml),
+                "DescribeKeyProblem and IsPrivateKey agree on the private key");
+            Check.True((Signing.DescribeKeyProblem(publicXml) == null) == Signing.IsPrivateKey(publicXml),
+                "DescribeKeyProblem and IsPrivateKey agree on the public key");
         }
 
         private static void TestZeroManualSetup()

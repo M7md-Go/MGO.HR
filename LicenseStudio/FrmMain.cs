@@ -308,6 +308,8 @@ namespace LicenseStudio
             {
                 dialog.Title = "\u0627\u062e\u062a\u0631 \u0645\u0644\u0641 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0627\u0644\u062e\u0627\u0635 (license-private.xml)";
                 dialog.Filter = "RSA key XML (*.xml)|*.xml|\u0643\u0644 \u0627\u0644\u0645\u0644\u0641\u0627\u062a (*.*)|*.*";
+                dialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                dialog.FileName = "license-private.xml";
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                 {
                     return false;
@@ -315,9 +317,11 @@ namespace LicenseStudio
                 try
                 {
                     string xml = File.ReadAllText(dialog.FileName, Encoding.UTF8);
-                    if (!Signing.IsPrivateKey(xml))
+                    string problem = Signing.DescribeKeyProblem(xml);
+                    if (problem != null)
                     {
-                        MessageBox.Show(this, "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0645\u062d\u062f\u062f \u0644\u064a\u0633 \u0645\u0641\u062a\u0627\u062d\u064b\u0627 \u062e\u0627\u0635\u064b\u0627 \u0635\u0627\u0644\u062d\u064b\u0627 (\u064a\u062c\u0628 \u0623\u0646 \u064a\u062d\u0648\u064a RSAKeyValue \u0643\u0627\u0645\u0644\u0629 \u0645\u0639 \u0639\u0646\u0635\u0631 D).",
+                        MessageBox.Show(this, problem
+                                + "\n\n\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0645\u062d\u062f\u062f: " + Path.GetFileName(dialog.FileName),
                             "\u0627\u0633\u062a\u0648\u062f\u064a\u0648 \u0627\u0644\u062a\u0631\u0627\u062e\u064a\u0635", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return false;
                     }

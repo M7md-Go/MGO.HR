@@ -40,6 +40,30 @@ namespace LicenseStudio
                 && xml.IndexOf("<D>", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        /// <summary>Pure: a precise Arabic reason why the given XML is NOT a
+        /// usable private key (null = it IS one). Distinguishes the three real
+        /// cases the developer hits in practice: empty file, a completely
+        /// different XML (e.g. picking LicenseStudio.xml - the COMPANY STORE -
+        /// instead of the key), and a PUBLIC-only key (missing &lt;D&gt;).</summary>
+        public static string DescribeKeyProblem(string keyXml)
+        {
+            string xml = (keyXml ?? "").Trim();
+            if (xml.Length == 0)
+            {
+                return "\u0627\u0644\u0645\u0644\u0641 \u0641\u0627\u0631\u063a \u2014 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0645\u0644\u0641 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0627\u0644\u062e\u0627\u0635 license-private.xml.";
+            }
+            if (xml.IndexOf("<RSAKeyValue>", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0645\u062d\u062f\u062f \u0644\u064a\u0633 \u0645\u0644\u0641 \u0645\u0641\u062a\u0627\u062d \u0625\u0637\u0644\u0627\u064b\u064b (\u0644\u0627 \u064a\u062d\u0648\u064a RSAKeyValue).\n"
+                    + "\u0645\u0644\u0641 LicenseStudio.xml \u0647\u0648 \u0645\u062e\u0632\u0646 \u0627\u0644\u0634\u0631\u0643\u0627\u062a \u0648\u0644\u064a\u0633 \u0645\u0641\u062a\u0627\u062d\u064b\u0627 \u2014 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0645\u0644\u0641 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0627\u0644\u062e\u0627\u0635 license-private.xml \u0628\u062c\u0648\u0627\u0631 LicenseStudio.exe.";
+            }
+            if (xml.IndexOf("<D>", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return "\u0627\u0644\u0645\u0644\u0641 \u064a\u062d\u0648\u064a \u0645\u0641\u062a\u0627\u062d\u064b\u0627 \u0639\u0627\u0645\u064b\u0627 \u0641\u0642\u0637 (\u0628\u062f\u0648\u0646 \u0639\u0646\u0635\u0631 D) \u2014 \u0627\u0644\u062a\u0648\u0642\u064a\u0639 \u064a\u062a\u0637\u0644\u0628 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0627\u0644\u062e\u0627\u0635 \u0627\u0644\u0643\u0627\u0645\u0644 (RSAKeyValue \u0643\u0627\u0645\u0644\u0629 \u0645\u0639 \u0639\u0646\u0635\u0631 D) \u0645\u0646 \u0645\u0644\u0641 license-private.xml.";
+            }
+            return null;
+        }
+
         /// <summary>Verifies a signature with an ARBITRARY RSA key XML (public-only or full).</summary>
         public static bool VerifyWithKey(string keyXml, byte[] payload, byte[] signature)
         {
