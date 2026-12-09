@@ -150,7 +150,11 @@ namespace LicenseStudio
 
             SplitContainer split = new SplitContainer();
             split.Dock = DockStyle.Fill;
-            split.SplitterDistance = 310;
+            // companies take ONE QUARTER of the width; the licences grid takes
+            // the remaining three quarters (FixedPanel.None keeps the ratio on resize)
+            split.Panel1MinSize = 200;
+            split.Panel2MinSize = 400;
+            split.SplitterDistance = ClientSize.Width / 4;
             split.Panel1.Controls.Add(companiesPanel);
             split.Panel2.Controls.Add(detailsPanel);
 

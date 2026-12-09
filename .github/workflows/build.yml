@@ -26,6 +26,20 @@ jobs:
         shell: pwsh
         run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net48 -NonInteractive -ExcludeVersion -OutputDirectory "$env:GITHUB_WORKSPACE\refs"
 
+      - name: Stamp version from tag (release builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($tag -notmatch '^\d+\.\d+\.\d+$') { Write-Host "tag '$env:GITHUB_REF_NAME' is not a plain vMAJOR.MINOR.PATCH - skipping stamp"; exit 0 }
+          $path = 'HR.UI\Properties\AssemblyInfo.cs'
+          $text = [System.IO.File]::ReadAllText($path)
+          $text = [System.Text.RegularExpressions.Regex]::Replace($text, 'AssemblyVersion\("[^"]+"\)', ('AssemblyVersion("' + $tag + '.0")'))
+          $text = [System.Text.RegularExpressions.Regex]::Replace($text, 'AssemblyFileVersion\("[^"]+"\)', ('AssemblyFileVersion("' + $tag + '.0")'))
+          [System.IO.File]::WriteAllText($path, $text)
+          Write-Host ("stamped assembly version {0} from tag {1}" -f $tag, $env:GITHUB_REF_NAME)
+
       - name: Build solution (Release, x86, full 4.8 profile)
         run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net48\build\.NETFramework\v4.8"
 
@@ -76,9 +90,9 @@ jobs:
           Copy-Item HR.UI\bin\Release\* output\ -Force
           Copy-Item Database\ModernTime_Schema.sql output\Database\ -Force
           Copy-Item Database\PostgreSQL_Schema.sql output\Database\ -Force
-          $tool = 'LicenseStudio\bin\Release\LicenseStudio.exe'
-          if (-not (Test-Path $tool)) { Write-Host 'ERROR: LicenseStudio.exe missing from the solution build'; exit 1 }
-          Copy-Item $tool output\ -Force
+          # LicenseStudio deliberately ships ONLY as its own LicenseStudio.zip -
+          # it is a developer tool and must never travel inside the client zip
+          if (Test-Path 'output\LicenseStudio.exe') { Write-Host 'ERROR: LicenseStudio.exe leaked into the client output folder'; exit 1 }
           Compress-Archive -Path output\* -Force -DestinationPath ModernTime.zip
 
       - name: Collect LicenseStudio developer tool
@@ -133,5 +147,4 @@ jobs:
           $assets = @('ModernTime.zip')
           if (Test-Path 'dist\MGO.HR-Setup.exe') { $assets += 'dist\MGO.HR-Setup.exe' }
           if (Test-Path 'dist\LicenseStudio.zip') { $assets += 'dist\LicenseStudio.zip' }
-          if (Test-Path 'dist\LicenseStudio.exe') { $assets += 'dist\LicenseStudio.exe' }
           gh release create "$env:GITHUB_REF_NAME" @assets --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
