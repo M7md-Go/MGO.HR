@@ -87,7 +87,12 @@ namespace HR.UI.UI
                     return false;
                 }
                 LicenseState state = LicenseBLL.Evaluate();
-                if (state.DaysRemaining != null && state.DaysRemaining.Value <= 30)
+                if (state.Status == LicenseStatus.Trial)
+                {
+                    // the trial warning fires on EVERY open, as long as the trial lasts
+                    Theme.ShowInfo("نسخة تجريبية: متبقٍ " + state.DaysRemaining.Value + " يوم من أصل " + LicenseBLL.TrialDays + " يوم.\nعند انتهاء المدة سيُغلق النظام حتى إضافة ملف ترخيص license.key.");
+                }
+                else if (state.DaysRemaining != null && state.DaysRemaining.Value <= 30)
                 {
                     string message = state.DaysRemaining.Value <= 0
                         ? "ينتهي ترخيص النظام اليوم."

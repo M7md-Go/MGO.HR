@@ -15,6 +15,8 @@ namespace HR.BLL
     {
         /// <summary>A signed, machine-matching, unexpired licence was found.</summary>
         Valid,
+        /// <summary>No signed licence (or an unusable one) - the built-in trial is running.</summary>
+        Trial,
         /// <summary>A valid licence exists but today is past ExpiresAt.</summary>
         Expired,
         /// <summary>A valid licence exists but it is bound to another machine.</summary>
@@ -62,6 +64,11 @@ namespace HR.BLL
     {
         /// <summary>AppSettings key holding an imported licence (exact signed file text).</summary>
         public const string LicenseDataKey = "Sec.LicenseData";
+
+        /// <summary>Built-in trial length in days. The trial starts automatically (lazily,
+        /// on the first evaluation) when no valid licence exists, and every startup shows
+        /// a non-blocking warning with the remaining days until it expires.</summary>
+        public const int TrialDays = 15;
 
         // public so the standalone LicenseStudio developer tool builds files in
         // the exact same format this parser accepts - single source of truth for
@@ -132,6 +139,16 @@ namespace HR.BLL
                 best.Status = LicenseStatus.Unlicensed;
                 best.MachineCode = machineCode;
             }
+            if (best.Status != LicenseStatus.Valid)
+            {
+                // built-in trial: a real licence always wins (Trial ranks just under
+                // Valid); when the trial is exhausted the underlying blocking state stays
+                LicenseState trial = ComputeTrialState(machineCode);
+                if (trial != null && (int)trial.Status < (int)best.Status)
+                {
+                    best = trial;
+                }
+            }
             return best;
         }
 
@@ -147,6 +164,7 @@ namespace HR.BLL
             switch (state.Status)
             {
                 case LicenseStatus.Valid:
+                case LicenseStatus.Trial:
                     return null;
                 case LicenseStatus.Expired:
                     return "انتهت صلاحية ترخيص النظام بتاريخ " + state.Info.ExpiresAt.Value.ToString("yyyy-MM-dd") +
@@ -194,6 +212,9 @@ namespace HR.BLL
                     }
                     return "الترخيص: سارٍ حتى " + state.Info.ExpiresAt.Value.ToString("yyyy-MM-dd") +
                         " (باقي " + state.DaysRemaining.Value + " يومًا)" + licensee;
+                case LicenseStatus.Trial:
+                    return "الترخيص: نسخة تجريبية — متبقٍ " + state.DaysRemaining.Value +
+                        " يوم — أضف ملف ترخيص license.key للتفعيل الكامل";
                 case LicenseStatus.Expired:
                     return "الترخيص: منتهٍ منذ " + (-state.DaysRemaining.Value) + " يوم — التواصل مع المطوّر للتجديد";
                 case LicenseStatus.WrongMachine:
@@ -507,6 +528,201 @@ namespace HR.BLL
             try
             {
                 return SettingsBLL.GetString(LicenseDataKey, null);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        // ---------------- built-in trial (no valid licence -> 15 days) ----------------
+        //
+        // The trial start date is stamped in TWO independent places and the reader
+        // takes the EARLIEST valid one, so deleting either record does not reset or
+        // extend the trial; both records carry a SHA-256 stamp bound to the machine
+        // GUID so editing the date or copying a file from another machine is ignored.
+
+        /// <summary>Pure: first 16 hex chars of SHA-256("ModernTime-Trial-v1|" + machineGuid + "|" + dateText).</summary>
+        public static string TrialStamp(string dateText, string machineGuid)
+        {
+            using (SHA256Managed sha = new SHA256Managed())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(
+                    "ModernTime-Trial-v1|" + (machineGuid ?? "") + "|" + dateText));
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < 8; i++)
+                {
+                    sb.Append(hash[i].ToString("X2", CultureInfo.InvariantCulture));
+                }
+                return sb.ToString();
+            }
+        }
+
+        /// <summary>Pure: the stored trial line is "yyyy-MM-dd;stamp16".</summary>
+        public static string BuildTrialLine(string dateText, string machineGuid)
+        {
+            return dateText + ";" + TrialStamp(dateText, machineGuid);
+        }
+
+        /// <summary>Pure: parses a trial line for THIS machine - wrong date format,
+        /// wrong stamp or another machine's guid is rejected (returns false).</summary>
+        public static bool TryParseTrialLine(string line, string machineGuid, out DateTime start)
+        {
+            start = DateTime.MinValue;
+            if (line == null)
+            {
+                return false;
+            }
+            string trimmed = line.Trim();
+            if (trimmed.Length < 12 || trimmed[10] != ';')
+            {
+                return false;
+            }
+            string dateText = trimmed.Substring(0, 10);
+            string stamp = trimmed.Substring(11);
+            if (stamp.Length != 16 || !string.Equals(stamp, TrialStamp(dateText, machineGuid), StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            DateTime parsed;
+            if (!DateTime.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
+            {
+                return false;
+            }
+            start = parsed;
+            return true;
+        }
+
+        /// <summary>Pure: days left in the trial, null when it is exhausted; a future
+        /// start (clock moved back) is clamped to day one so it can never extend the trial.</summary>
+        public static int? ComputeTrialDaysRemaining(DateTime start, DateTime today)
+        {
+            int elapsed = (int)(today.Date - start.Date).TotalDays;
+            if (elapsed < 0)
+            {
+                elapsed = 0;
+            }
+            if (elapsed >= TrialDays)
+            {
+                return null;
+            }
+            return TrialDays - elapsed;
+        }
+
+        /// <summary>Computes the running trial state for this machine, lazily starting
+        /// it on first use; null = no trial to apply (exhausted or storage unavailable).</summary>
+        private static LicenseState ComputeTrialState(string machineCode)
+        {
+            try
+            {
+                DateTime today = DateTime.Now.Date;
+                DateTime? start = ReadTrialStart();
+                if (start == null)
+                {
+                    EnsureTrialStarted(today);
+                    start = ReadTrialStart();
+                }
+                if (start == null)
+                {
+                    return null;
+                }
+                int? daysLeft = ComputeTrialDaysRemaining(start.Value, today);
+                if (daysLeft == null)
+                {
+                    return null;
+                }
+                LicenseState trial = new LicenseState();
+                trial.Status = LicenseStatus.Trial;
+                trial.DaysRemaining = daysLeft;
+                trial.MachineCode = machineCode;
+                return trial;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Earliest valid trial start across the registry stamp and the
+        /// %APPDATA% file; every read failure is non-fatal (returns null).</summary>
+        private static DateTime? ReadTrialStart()
+        {
+            string machineGuid = ReadMachineGuid();
+            DateTime? earliest = null;
+            try
+            {
+                object value = Microsoft.Win32.Registry.GetValue(
+                    @"HKEY_CURRENT_USER\Software\ModernTime", "TrialStart", null);
+                DateTime parsed;
+                if (value != null && TryParseTrialLine(value.ToString(), machineGuid, out parsed)
+                    && (earliest == null || parsed < earliest.Value))
+                {
+                    earliest = parsed;
+                }
+            }
+            catch (Exception)
+            {
+            }
+            try
+            {
+                string path = TrialFilePath();
+                if (path != null && File.Exists(path))
+                {
+                    string text = File.ReadAllText(path, Encoding.UTF8);
+                    string firstLine = text == null ? null : text.Split('\n')[0];
+                    DateTime parsed;
+                    if (firstLine != null && TryParseTrialLine(firstLine, machineGuid, out parsed)
+                        && (earliest == null || parsed < earliest.Value))
+                    {
+                        earliest = parsed;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return earliest;
+        }
+
+        /// <summary>Writes today's stamped trial line to BOTH storage locations
+        /// (best effort - Evaluate never throws even if both writes fail).</summary>
+        private static void EnsureTrialStarted(DateTime today)
+        {
+            string dateText = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string line = BuildTrialLine(dateText, ReadMachineGuid());
+            try
+            {
+                Microsoft.Win32.Registry.SetValue(
+                    @"HKEY_CURRENT_USER\Software\ModernTime", "TrialStart", line);
+            }
+            catch (Exception)
+            {
+            }
+            try
+            {
+                string path = TrialFilePath();
+                if (path != null)
+                {
+                    string dir = Path.GetDirectoryName(path);
+                    if (dir != null && !Directory.Exists(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+                    File.WriteAllText(path, line + Environment.NewLine, new UTF8Encoding(false));
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static string TrialFilePath()
+        {
+            try
+            {
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "ModernTime", "trial.start");
             }
             catch (Exception)
             {

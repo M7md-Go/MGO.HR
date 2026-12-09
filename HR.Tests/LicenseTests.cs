@@ -36,6 +36,9 @@ namespace HR.Tests
             TestRunner.Run("LC4: expiry days - negative when passed, null when unlimited", TestExpiryDays);
             TestRunner.Run("LC5: FormatMachineCode renders XXXX-XXXX-XXXX-XXXX", TestMachineCodeFormat);
             TestRunner.Run("LC6: garbage text is rejected as a licence", TestGarbageRejected);
+            TestRunner.Run("TR1: trial days - 15 on day one, 1 on the last day, null after", TestTrialDaysRemaining);
+            TestRunner.Run("TR2: trial line round-trip (build + parse with the same machine guid)", TestTrialLineRoundTrip);
+            TestRunner.Run("TR3: tampered trial lines are rejected (date, stamp, foreign machine)", TestTrialTamper);
         }
 
         private static string BuildLicenseFile(string payloadBase64, string signatureBase64)
@@ -118,6 +121,63 @@ namespace HR.Tests
             string signature;
             Check.True(!LicenseBLL.SplitLicenseText("no markers here", out payload, out signature),
                 "SplitLicenseText refuses text without the signature marker");
+        }
+
+        private static void TestTrialDaysRemaining()
+        {
+            DateTime today = new DateTime(2026, 12, 7);
+            Check.Equal(15, LicenseBLL.ComputeTrialDaysRemaining(today, today).Value,
+                "the trial shows 15 days on its first day");
+            Check.Equal(1, LicenseBLL.ComputeTrialDaysRemaining(today.AddDays(-14), today).Value,
+                "the last trial day still shows 1 remaining day");
+            Check.True(LicenseBLL.ComputeTrialDaysRemaining(today.AddDays(-15), today) == null,
+                "the day after the trial ends there is no remaining time");
+            Check.Equal(15, LicenseBLL.ComputeTrialDaysRemaining(today.AddDays(5), today).Value,
+                "a future start (clock moved back) clamps to day one instead of extending the trial");
+            Check.True(LicenseBLL.TrialDays == 15, "the built-in trial lasts exactly 15 days");
+        }
+
+        private static void TestTrialLineRoundTrip()
+        {
+            string guid = "8c4f2a10-77d3-4e5a-9b1c-2f6e0d8a5b33";
+            string line = LicenseBLL.BuildTrialLine("2026-12-07", guid);
+            Check.True(line.Length == 27 && line[10] == ';', "the line is yyyy-MM-dd;stamp16");
+            Check.True(line.EndsWith(";") == false, "no trailing separator");
+            DateTime start;
+            Check.True(LicenseBLL.TryParseTrialLine(line, guid, out start),
+                "the same machine guid parses its own trial line");
+            Check.Equal(new DateTime(2026, 12, 7), start, "the parsed start date matches");
+            Check.True(LicenseBLL.TryParseTrialLine("  " + line + "  ", guid, out start),
+                "surrounding whitespace is tolerated");
+            Check.True(LicenseBLL.TryParseTrialLine(line.ToUpperInvariant(), guid, out start),
+                "the hex stamp is case-insensitive");
+        }
+
+        private static void TestTrialTamper()
+        {
+            string guid = "8c4f2a10-77d3-4e5a-9b1c-2f6e0d8a5b33";
+            string line = LicenseBLL.BuildTrialLine("2026-12-07", guid);
+            DateTime start;
+            // a rolled-back date no longer matches the stamp
+            string olderDate = "2026-11-07" + line.Substring(10);
+            Check.True(!LicenseBLL.TryParseTrialLine(olderDate, guid, out start),
+                "editing the start date invalidates the machine-bound stamp");
+            // a flipped stamp character is rejected
+            string stamp = line.Substring(11);
+            string flippedStamp = line.Substring(0, 11)
+                + (stamp[0] == 'A' ? 'B' : 'A') + stamp.Substring(1);
+            Check.True(!LicenseBLL.TryParseTrialLine(flippedStamp, guid, out start),
+                "a corrupted stamp is rejected");
+            // a line copied from another machine is worthless here
+            Check.True(!LicenseBLL.TryParseTrialLine(line, "another-machine-guid", out start),
+                "a trial record from a foreign machine is rejected");
+            // malformed lines are rejected outright
+            Check.True(!LicenseBLL.TryParseTrialLine(null, guid, out start), "null is rejected");
+            Check.True(!LicenseBLL.TryParseTrialLine("", guid, out start), "empty is rejected");
+            Check.True(!LicenseBLL.TryParseTrialLine("2026-12-07", guid, out start),
+                "a line without the stamp separator is rejected");
+            Check.True(!LicenseBLL.TryParseTrialLine("2026/12/07;" + stamp, guid, out start),
+                "a non yyyy-MM-dd date is rejected");
         }
     }
 }
