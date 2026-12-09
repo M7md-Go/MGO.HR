@@ -101,9 +101,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $tool = 'LicenseStudio\bin\Release\LicenseStudio.exe'
           if (-not (Test-Path $tool)) { Write-Host 'ERROR: LicenseStudio.exe missing from the solution build'; exit 1 }
+          $config = 'LicenseStudio\bin\Release\LicenseStudio.exe.config'
+          if (-not (Test-Path $config)) { Write-Host 'ERROR: LicenseStudio.exe.config missing (App.config must ship with the tool so a fatal startup error surfaces instead of failing silently)'; exit 1 }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item $tool dist\ -Force
-          Compress-Archive -Path dist\LicenseStudio.exe -Force -DestinationPath dist\LicenseStudio.zip
+          Copy-Item $config dist\ -Force
+          Compress-Archive -Path dist\LicenseStudio.exe, dist\LicenseStudio.exe.config -Force -DestinationPath dist\LicenseStudio.zip
           Write-Host ("licence studio tool collected: {0:N0} bytes" -f (Get-Item $tool).Length)
           Write-Host ("licence studio zip collected: {0:N0} bytes" -f (Get-Item 'dist\LicenseStudio.zip').Length)
 
