@@ -98,7 +98,6 @@ namespace HR.UI.UI
                         case "developer": Code(g, p); break;
                         case "monthlocks": LockGlyph(g, p); break;
                         case "license": Certificate(g, p); break;
-                        case "licensemanager": Key(g, p); break;
                         default: Generic(g, p); break;
                     }
                 }

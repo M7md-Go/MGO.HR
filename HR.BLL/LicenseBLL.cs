@@ -63,8 +63,9 @@ namespace HR.BLL
         /// <summary>AppSettings key holding an imported licence (exact signed file text).</summary>
         public const string LicenseDataKey = "Sec.LicenseData";
 
-        // public so LicenseIssuerBLL (in-app issuing) builds files in the exact
-        // same format the parser accepts - single source of truth for the format
+        // public so the standalone LicenseStudio developer tool builds files in
+        // the exact same format this parser accepts - single source of truth for
+        // the format (licence issuing lives ONLY in LicenseStudio, never in-app)
         public const string PayloadHeader = "ModernTime-License-V1";
         public const string FileBeginMarker = "-----BEGIN MODERNTIME LICENSE-----";
         public const string FileEndMarker = "-----END MODERNTIME LICENSE-----";

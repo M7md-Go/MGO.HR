@@ -7,8 +7,9 @@ namespace HR.BLL
     /// is held exclusively by the developer. Every licence file is verified
     /// against this key, so a client can never forge, extend or modify a
     /// licence - only the developer's private key can produce a valid
-    /// signature. To rotate the key pair: Tools/LicenseManager.ps1
-    /// generate-keys, then paste the new Modulus/Exponent here and refresh the
+    /// signature. Licence issuing and key rotation live in the standalone
+    /// developer tool LicenseStudio (never inside this application): generate
+    /// a new pair there, paste the new Modulus/Exponent here and refresh the
     /// known-good sample in HR.Tests/LicenseTests.cs (the tool prints both).
     /// </summary>
     public static class LicenseKeys

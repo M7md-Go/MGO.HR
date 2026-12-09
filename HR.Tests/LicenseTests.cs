@@ -14,7 +14,8 @@ namespace HR.Tests
     /// </summary>
     internal static class LicenseTests
     {
-        // internal so LicenseIssuerTests (LM5) can reuse the same authentic sample
+        // internal so other test suites (e.g. LicenseStudioTests) can reuse the
+        // same authentic sample
         internal const string SamplePayloadBase64 =
             "TW9kZXJuVGltZS1MaWNlbnNlLVYxDQpMaWNlbnNlSWQ6IE1ULVNBTVBMRS0wMDAxDQpMaWNlbnNlZTog2LTYsdmD2Kkg2KfY" +
             "rtiq2KjYp9ixINin2YTZhti42KfZhQ0KSXNzdWVkQXQ6IDIwMjYtMTItMDENCkV4cGlyZXNBdDogMjA5OS0xMi0zMQ0KTWFj" +
