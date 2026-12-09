@@ -101,7 +101,14 @@ namespace LicenseStudio
             btnCancel.SetBounds(346, 300, 84, 30);
             btnCancel.DialogResult = DialogResult.Cancel;
 
-            _cboPlan.SelectedIndexChanged += delegate { UpdatePreview(); };
+            _cboPlan.SelectedIndexChanged += delegate
+            {
+                // the months field is only meaningful for the custom plan - its
+                // enabled state must follow the selection at every change, not
+                // just once when the form is shown
+                _numMonths.Enabled = _cboPlan.SelectedIndex == SubscriptionPlan.Standard.Length;
+                UpdatePreview();
+            };
             _numMonths.ValueChanged += delegate { UpdatePreview(); };
             UpdatePreview();
 
@@ -155,12 +162,6 @@ namespace LicenseStudio
                 return SubscriptionPlan.Standard[index].Months;
             }
             return (int)_numMonths.Value;
-        }
-
-        protected override void OnShown(EventArgs e)
-        {
-            base.OnShown(e);
-            _numMonths.Enabled = _cboPlan.SelectedIndex == SubscriptionPlan.Standard.Length;
         }
     }
 }
