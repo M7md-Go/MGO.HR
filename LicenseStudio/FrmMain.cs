@@ -33,6 +33,7 @@ namespace LicenseStudio
         private readonly Label _lblKeyStatus = new Label();
         private readonly DataGridView _grid = new DataGridView();
         private readonly StatusStrip _status = new StatusStrip();
+        private SplitContainer _split;
         private readonly ToolStripStatusLabel _statusText = new ToolStripStatusLabel();
 
         public FrmMain()
@@ -148,29 +149,61 @@ namespace LicenseStudio
             detailsPanel.Controls.Add(actionsToolbar);
             detailsPanel.Controls.Add(lblInfo);
 
-            SplitContainer split = new SplitContainer();
-            split.Dock = DockStyle.Fill;
+            _split = new SplitContainer();
+            _split.Dock = DockStyle.Fill;
             // companies take ONE QUARTER of the width; the licences grid takes
-            // the remaining three quarters (FixedPanel.None keeps the ratio on resize)
-            split.Panel1MinSize = 200;
-            split.Panel2MinSize = 400;
-            split.SplitterDistance = ClientSize.Width / 4;
-            split.Panel1.Controls.Add(companiesPanel);
-            split.Panel2.Controls.Add(detailsPanel);
+            // the remaining three quarters (FixedPanel.None keeps the ratio on resize).
+            // NOTE: the min sizes and the splitter distance are applied in OnFormLoad -
+            // at constructor time the SplitContainer still has its default 150px width,
+            // so Panel2MinSize = 400 would throw
+            // "SplitterDistance must be between Panel1MinSize and Width - Panel2MinSize"
+            // and the tool could never start.
+            _split.Panel1.Controls.Add(companiesPanel);
+            _split.Panel2.Controls.Add(detailsPanel);
 
             _status.Items.Add(_statusText);
 
-            Controls.Add(split);
+            Controls.Add(_split);
             Controls.Add(header);
             Controls.Add(_status);
             MainMenuStrip = null;
 
-            Load += delegate { OnFormLoad(); };
+            Load += delegate { ApplySplitterLayout(); OnFormLoad(); };
         }
 
         // ----------------------------------------------------------------
         // Initialization
         // ----------------------------------------------------------------
+
+        /// <summary>Applies the quarter/three-quarters splitter layout AFTER the
+        /// form is laid out: at constructor time the SplitContainer still has its
+        /// default 150px width, so raising the panel min sizes there throws
+        /// "SplitterDistance must be between Panel1MinSize and Width - Panel2MinSize".
+        /// The order and the clamps below make the call safe at any real width.</summary>
+        private void ApplySplitterLayout()
+        {
+            try
+            {
+                if (_split.Width < 400)
+                {
+                    PerformLayout(); // force the dock layout so _split carries its real width
+                }
+                int width = _split.Width > 0 ? _split.Width : ClientSize.Width;
+                // target: companies = width / 4, clamped into the CURRENT legal range
+                // (default min sizes 25/25); WinForms validates every setter against the
+                // SplitterDistance, so order matters: distance first, then raise the min sizes
+                int lo = _split.Panel1MinSize;
+                int hi = Math.Max(lo, width - _split.Panel2MinSize);
+                int distance = Math.Max(lo, Math.Min(width / 4, hi));
+                _split.SplitterDistance = distance;
+                _split.Panel1MinSize = Math.Min(200, Math.Max(lo, distance));
+                _split.Panel2MinSize = Math.Min(400, Math.Max(_split.Panel2MinSize, width - distance - 10));
+            }
+            catch (Exception)
+            {
+                // layout preference only - never let it kill the tool
+            }
+        }
 
         private void OnFormLoad()
         {
