@@ -163,8 +163,9 @@ namespace HR.UI.UI
             g.SmoothingMode = SmoothingMode.AntiAlias;
             int cx = _logoPanel.Width / 2;
             // the app icon (the "logo") centred in the upper half
+            // (DrawIcon(Icon, Rectangle) is the overload that scales the icon to the box)
             int iconSize = 44;
-            g.DrawIcon(Theme.AppIcon, cx - iconSize / 2, 6, iconSize, iconSize);
+            g.DrawIcon(Theme.AppIcon, new Rectangle(cx - iconSize / 2, 6, iconSize, iconSize));
             // rotating arc segment beneath it: the loading ring
             Rectangle bounds = new Rectangle(cx - 19, iconSize + 12, 30, 30);
             using (Pen track = new Pen(Color.FromArgb(70, 214, 226, 244), 4f))
