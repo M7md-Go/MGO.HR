@@ -15,6 +15,9 @@ namespace HR.UI.UI
 
         public static Color HeaderColor { get { return Color.FromArgb(43, 87, 154); } }
         public static Color HeaderTextColor { get { return Color.White; } }
+        /// <summary>Dark body text for labels on the form default (light grey) background -
+        /// white HeaderTextColor is only for text sitting on HeaderColor surfaces.</summary>
+        public static Color BodyTextColor { get { return Color.FromArgb(45, 55, 70); } }
         public static Color RowAlternateColor { get { return Color.FromArgb(240, 245, 250); } }
         public static Color ToolbarColor { get { return Color.FromArgb(238, 242, 247); } }
         public static Color StatusOk { get { return Color.FromArgb(46, 128, 89); } }

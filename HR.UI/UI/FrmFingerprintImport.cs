@@ -128,7 +128,7 @@ namespace HR.UI.UI
             _lblSummary = new Label();
             _lblSummary.Text = "اختر ملفًا ثم اضغط «تحليل الملف».";
             _lblSummary.AutoSize = true;
-            _lblSummary.ForeColor = Theme.HeaderTextColor;
+            _lblSummary.ForeColor = Theme.BodyTextColor;
             _lblSummary.Margin = new Padding(3, 10, 3, 0);
 
             _btnImport = new Button();

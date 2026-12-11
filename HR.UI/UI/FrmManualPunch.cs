@@ -91,7 +91,7 @@ namespace HR.UI.UI
             Label lblNote = new Label();
             lblNote.Text = "تُحفظ البصمة موسومة (إدخال يدوي) وتُحتسب في محرك الحضور مثل أي بصمة — الإدخال محدود بعدد أيام إلى الخلف من الإعدادات.";
             lblNote.AutoSize = true;
-            lblNote.ForeColor = Theme.HeaderTextColor;
+            lblNote.ForeColor = Theme.BodyTextColor;
             lblNote.Location = new Point(20, 234);
 
             Button btnOk = new Button();

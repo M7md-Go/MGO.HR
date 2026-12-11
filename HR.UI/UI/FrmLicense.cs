@@ -105,7 +105,7 @@ namespace HR.UI.UI
             Label lblMachine = new Label();
             lblMachine.Text = "رمز هذا الجهاز:";
             lblMachine.Font = Theme.Font(9.75f);
-            lblMachine.ForeColor = Theme.HeaderTextColor;
+            lblMachine.ForeColor = Theme.BodyTextColor;
             lblMachine.TextAlign = ContentAlignment.TopLeft;
             lblMachine.Dock = DockStyle.Fill;
             lblMachine.Margin = new Padding(2, 10, 2, 2);
@@ -160,7 +160,7 @@ namespace HR.UI.UI
             Label label = new Label();
             label.Text = caption;
             label.Font = Theme.Font(9.75f);
-            label.ForeColor = Theme.HeaderTextColor;
+            label.ForeColor = Theme.BodyTextColor;
             label.TextAlign = ContentAlignment.TopLeft;
             label.Dock = DockStyle.Fill;
             label.Margin = new Padding(2, 10, 2, 2);

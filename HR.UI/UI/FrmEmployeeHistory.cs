@@ -62,7 +62,7 @@ namespace HR.UI.UI
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.AutoSize = true;
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
             _lblEmployeeName.Margin = new Padding(3, 10, 3, 0);
 
             Button btnRefresh = new Button();

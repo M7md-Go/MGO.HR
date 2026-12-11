@@ -85,7 +85,7 @@ namespace HR.UI.UI
             _lblRunResult = new Label();
             _lblRunResult.Text = "";
             _lblRunResult.AutoSize = true;
-            _lblRunResult.ForeColor = Theme.HeaderTextColor;
+            _lblRunResult.ForeColor = Theme.BodyTextColor;
             _lblRunResult.Margin = new Padding(14, 10, 3, 0);
 
             runBar.Controls.Add(lblFrom);

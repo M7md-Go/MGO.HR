@@ -54,7 +54,7 @@ namespace HR.UI.UI
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
             lblType.Text = "نوع الإجازة *:";
@@ -99,7 +99,7 @@ namespace HR.UI.UI
             _lblBalance = new Label();
             _lblBalance.Location = new Point(20, 250);
             _lblBalance.Size = new Size(415, 40);
-            _lblBalance.ForeColor = Theme.HeaderTextColor;
+            _lblBalance.ForeColor = Theme.BodyTextColor;
 
             _lblStatus = new Label();
             _lblStatus.Location = new Point(20, 295);

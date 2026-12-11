@@ -334,7 +334,7 @@ namespace HR.UI.UI
                 if (status.Status == "Approved") { _lblApproval.ForeColor = Theme.StatusOk; }
                 else if (status.Status == "Submitted") { _lblApproval.ForeColor = Theme.StatusWarn; }
                 else if (status.Status == "Rejected") { _lblApproval.ForeColor = Theme.StatusBad; }
-                else { _lblApproval.ForeColor = Theme.HeaderTextColor; }
+                else { _lblApproval.ForeColor = Theme.BodyTextColor; }
             }
             catch (Exception unexpected)
             {

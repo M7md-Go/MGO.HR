@@ -111,7 +111,7 @@ namespace HR.UI.UI
             _lblCount = new Label();
             _lblCount.Text = "";
             _lblCount.AutoSize = true;
-            _lblCount.ForeColor = Theme.HeaderTextColor;
+            _lblCount.ForeColor = Theme.BodyTextColor;
             _lblCount.Margin = new Padding(14, 10, 3, 0);
 
             filterBar.Controls.Add(lblDevice);

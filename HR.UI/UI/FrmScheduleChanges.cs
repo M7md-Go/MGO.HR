@@ -433,7 +433,7 @@ namespace HR.UI.UI
                 _txtEmployee = new TextBox();
                 _txtEmployee.Width = 150;
                 _lblEmployeeName = MakeLabel("");
-                _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+                _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
                 _btnResolve = new Button();
                 _btnResolve.Text = "تحديد الموظف";
