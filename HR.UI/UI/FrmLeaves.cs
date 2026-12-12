@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using HR.BLL;
+using HR.BLL.LeaveManagement;
 using HR.Entities;
 using HR.Helpers;
 
@@ -12,14 +13,15 @@ namespace HR.UI.UI
 {
     /// <summary>
     /// Leave request browser (rule 15): status/employee/date filters, request
-    /// life-cycle (add, edit, approve, reject) and a balance viewer. Approval
-    /// and rejection are gated by "Leaves.Approve"; add/edit is available to
-    /// any authenticated user. All logic lives in LeaveBLL.
+    /// life-cycle (add, edit, approve, reject, POST, cancel-post) and a
+    /// balance viewer. Approval and rejection are gated by "Leaves.Approve";
+    /// posting (the final balance deduction of rule 13) is gated by
+    /// "Leave.Post". All logic lives in LeaveBLL/LeaveWorkflowBLL.
     /// </summary>
     public class FrmLeaves : Form
     {
         private static readonly string[] StatusValues =
-            new string[] { "", "Pending", "Approved", "Rejected" };
+            new string[] { "", "Pending", "Approved", "Rejected", "Posted", "Cancelled" };
 
         private ComboBox _cboStatus;
         private TextBox _txtEmployee;
@@ -32,6 +34,9 @@ namespace HR.UI.UI
         private Button _btnReject;
         private Button _btnBalances;
         private Button _btnLong;
+        private Button _btnPost;
+        private Button _btnCancelPost;
+        private Button _btnLedger;
         private DataGridView _grid;
         private List<LeaveRequestView> _rows;
 
@@ -71,6 +76,8 @@ namespace HR.UI.UI
             statusLabels.Add("معلّق");
             statusLabels.Add("معتمد");
             statusLabels.Add("مرفوض");
+            statusLabels.Add("مُرحَّل");
+            statusLabels.Add("ملغى");
             foreach (string label in statusLabels)
             {
                 _cboStatus.Items.Add(label);
@@ -136,6 +143,23 @@ namespace HR.UI.UI
             _btnLong.Height = 30;
             _btnLong.Click += delegate { OnLongLeavesClick(); };
 
+            // rule 13: posting is the SEPARATE final step after approval -
+            // approval records the decision, posting records the balance impact
+            _btnPost = new Button();
+            _btnPost.Text = "ترحيل";
+            _btnPost.Height = 30;
+            _btnPost.Click += delegate { OnPostClick(); };
+
+            _btnCancelPost = new Button();
+            _btnCancelPost.Text = "إلغاء الترحيل";
+            _btnCancelPost.Height = 30;
+            _btnCancelPost.Click += delegate { OnCancelPostClick(); };
+
+            _btnLedger = new Button();
+            _btnLedger.Text = "دفتر الحركات";
+            _btnLedger.Height = 30;
+            _btnLedger.Click += delegate { OnLedgerClick(); };
+
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(lblEmployee);
             toolbar.Controls.Add(_txtEmployee);
@@ -148,6 +172,9 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnReject);
             toolbar.Controls.Add(_btnBalances);
             toolbar.Controls.Add(_btnLong);
+            toolbar.Controls.Add(_btnPost);
+            toolbar.Controls.Add(_btnCancelPost);
+            toolbar.Controls.Add(_btnLedger);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -167,12 +194,18 @@ namespace HR.UI.UI
             miApprove.Click += delegate { OnApproveClick(); };
             ToolStripMenuItem miReject = new ToolStripMenuItem("رفض");
             miReject.Click += delegate { OnRejectClick(); };
+            ToolStripMenuItem miPost = new ToolStripMenuItem("ترحيل");
+            miPost.Click += delegate { OnPostClick(); };
+            ToolStripMenuItem miCancelPost = new ToolStripMenuItem("إلغاء الترحيل");
+            miCancelPost.Click += delegate { OnCancelPostClick(); };
             ToolStripMenuItem miOpen = new ToolStripMenuItem("فتح / عرض");
             miOpen.Click += delegate { OnEditClick(); };
             ToolStripMenuItem miPrint = new ToolStripMenuItem("طباعة");
             miPrint.Click += delegate { GridPrintHelper.Print(_grid, "قائمة طلبات الإجازات"); };
             gridMenu.Items.Add(miApprove);
             gridMenu.Items.Add(miReject);
+            gridMenu.Items.Add(miPost);
+            gridMenu.Items.Add(miCancelPost);
             gridMenu.Items.Add(miOpen);
             gridMenu.Items.Add(new ToolStripSeparator());
             gridMenu.Items.Add(miPrint);
@@ -184,6 +217,12 @@ namespace HR.UI.UI
 
             _btnApprove.Enabled = AppContext.HasPermission("Leaves.Approve");
             _btnReject.Enabled = AppContext.HasPermission("Leaves.Approve");
+            _btnPost.Enabled = AppContext.HasPermission("Leave.Post");
+            _btnCancelPost.Enabled = AppContext.HasPermission("Leave.Post");
+            _btnLedger.Enabled = AppContext.HasPermission("Leave.Post")
+                || AppContext.HasPermission("Leaves.Adjust")
+                || AppContext.HasPermission("Leaves.Approve")
+                || AppContext.HasPermission("Leaves.Balances");
             Reload();
         }
 
@@ -207,9 +246,17 @@ namespace HR.UI.UI
             {
                 _grid.CurrentRow.DefaultCellStyle.BackColor = Theme.StatusOk;
             }
+            else if (request.Status == LeaveWorkflowBLL.StatusPosted)
+            {
+                _grid.CurrentRow.DefaultCellStyle.BackColor = Theme.StatusOk;
+            }
             else if (request.Status == LeaveBLL.StatusRejected)
             {
                 _grid.CurrentRow.DefaultCellStyle.BackColor = Theme.StatusBad;
+            }
+            else if (request.Status == LeaveWorkflowBLL.StatusCancelled)
+            {
+                _grid.CurrentRow.DefaultCellStyle.BackColor = Color.Empty;
             }
             else
             {
@@ -302,6 +349,16 @@ namespace HR.UI.UI
                 Theme.ShowError("لا يمكن تعديل طلب مرفوض — استخدم زر سبب الرفض.");
                 return;
             }
+            if (request.Status == LeaveWorkflowBLL.StatusPosted)
+            {
+                Theme.ShowError("لا يمكن تعديل طلب مُرحَّل — الخصم مسجّل في دفتر الحركات، استخدم إلغاء الترحيل.");
+                return;
+            }
+            if (request.Status == LeaveWorkflowBLL.StatusCancelled)
+            {
+                Theme.ShowError("لا يمكن تعديل طلب ملغى.");
+                return;
+            }
             FrmLeaveEdit dialog = new FrmLeaveEdit(request.LeaveId);
             if (dialog.ShowDialog(this) == DialogResult.OK)
             {
@@ -326,7 +383,9 @@ namespace HR.UI.UI
             try
             {
                 LeaveBLL.Approve(request.LeaveId);
-                Theme.ShowInfo("تم اعتماد الإجازة وخصمها من الرصيد.");
+                // rule 13: approval records the decision; the balance
+                // deduction happens only at posting
+                Theme.ShowInfo("تم اعتماد الإجازة — الخصم النهائي من الرصيد يتم عند الترحيل.");
                 Reload();
             }
             catch (BusinessException expected)
@@ -406,6 +465,90 @@ namespace HR.UI.UI
             }
         }
 
+        private void OnPostClick()
+        {
+            LeaveRequestView request = SelectedRequest();
+            if (request == null)
+            {
+                Theme.ShowInfo("اختر طلبًا من القائمة أولًا.");
+                return;
+            }
+            if (request.Status != LeaveBLL.StatusApproved)
+            {
+                Theme.ShowError("الترحيل متاح للطلبات المعتمدة فقط — الاعتماد أولًا ثم الخصم النهائي عند الترحيل.");
+                return;
+            }
+            if (!Theme.Confirm("ترحيل إجازة الموظف " + request.EmployeeName +
+                " وخصم " + request.DaysCount + " يوم من الرصيد نهائيًا؟"))
+            {
+                return;
+            }
+            try
+            {
+                LeaveWorkflowBLL.PostLeave(request.LeaveId);
+                Theme.ShowInfo("تم ترحيل الطلب وتسجيل الخصم في دفتر الحركات.");
+                Reload();
+            }
+            catch (BusinessException expected)
+            {
+                Theme.ShowError(expected.Message);
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmLeaves.OnPostClick");
+                Theme.ShowError("حدث خطأ أثناء ترحيل طلب الإجازة.");
+            }
+        }
+
+        private void OnCancelPostClick()
+        {
+            LeaveRequestView request = SelectedRequest();
+            if (request == null)
+            {
+                Theme.ShowInfo("اختر طلبًا من القائمة أولًا.");
+                return;
+            }
+            if (request.Status != LeaveWorkflowBLL.StatusPosted)
+            {
+                Theme.ShowError("إلغاء الترحيل متاح للطلبات المُرحَّلة فقط.");
+                return;
+            }
+            FrmRejectReason dialog = new FrmRejectReason("سبب إلغاء الترحيل", null);
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+            if (!Theme.Confirm("إلغاء طلب الإجازة المُرحَّل للموظف " + request.EmployeeName +
+                "؟ ستُسجَّل حركة عكسية تُعيد الأيام إلى الرصيد ويبقى سجل الخصم الأصلي محفوظًا."))
+            {
+                return;
+            }
+            try
+            {
+                LeaveWorkflowBLL.CancelPosted(request.LeaveId, dialog.ReasonText);
+                Theme.ShowInfo("تم إلغاء الترحيل عبر حركة عكسية في دفتر الحركات.");
+                Reload();
+            }
+            catch (BusinessException expected)
+            {
+                Theme.ShowError(expected.Message);
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmLeaves.OnCancelPostClick");
+                Theme.ShowError("حدث خطأ أثناء إلغاء ترحيل طلب الإجازة.");
+            }
+        }
+
+        private void OnLedgerClick()
+        {
+            LeaveRequestView request = SelectedRequest();
+            FrmLeaveLedger dialog = new FrmLeaveLedger(
+                request == null ? null : (int?)request.EmployeeId,
+                request == null ? null : request.EmployeeName);
+            dialog.ShowDialog(this);
+        }
+
         private void OnLongLeavesClick()
         {
             FrmLongLeaves dialog = new FrmLongLeaves();
@@ -432,6 +575,14 @@ namespace HR.UI.UI
             if (status == LeaveBLL.StatusPending)
             {
                 return "معلّق";
+            }
+            if (status == LeaveWorkflowBLL.StatusPosted)
+            {
+                return "مُرحَّل";
+            }
+            if (status == LeaveWorkflowBLL.StatusCancelled)
+            {
+                return "ملغى";
             }
             return status;
         }

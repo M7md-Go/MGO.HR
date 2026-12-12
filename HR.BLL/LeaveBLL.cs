@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HR.BLL.LeaveManagement;
 using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
@@ -36,7 +37,10 @@ namespace HR.BLL
         private static string RequireSearchStatus(string status)
         {
             if (status == StatusPending || status == StatusApproved ||
-                status == StatusRejected || string.IsNullOrEmpty(status))
+                status == StatusRejected ||
+                status == LeaveWorkflowBLL.StatusPosted ||
+                status == LeaveWorkflowBLL.StatusCancelled ||
+                string.IsNullOrEmpty(status))
             {
                 return string.IsNullOrEmpty(status) ? null : status;
             }
