@@ -374,9 +374,12 @@ namespace HR.DAL
                     {
                         transaction.Rollback();
                     }
-                    catch (Exception)
+                    catch (Exception rollbackError)
                     {
-                        // Rollback of an already-broken Jet connection cannot be salvaged.
+                        // Rollback of an already-broken Jet connection cannot be salvaged,
+                        // but the failure must never be silent: it is logged here while the
+                        // ORIGINAL exception is still rethrown to the caller below.
+                        Logger.LogError(rollbackError, "Db transaction rollback");
                     }
                     throw;
                 }

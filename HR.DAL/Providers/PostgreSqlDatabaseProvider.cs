@@ -5,6 +5,7 @@ using System.Data.Common;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using HR.Helpers;
 
 namespace HR.DAL
 {
@@ -171,8 +172,9 @@ namespace HR.DAL
                     {
                         transaction.Rollback();
                     }
-                    catch (Exception)
+                    catch (Exception rollbackError)
                     {
+                        Logger.LogError(rollbackError, "PostgreSQL transaction rollback");
                     }
                     throw;
                 }

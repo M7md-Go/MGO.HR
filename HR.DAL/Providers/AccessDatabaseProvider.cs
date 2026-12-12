@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.OleDb;
 using System.IO;
+using HR.Helpers;
 
 namespace HR.DAL
 {
@@ -144,8 +145,9 @@ namespace HR.DAL
                         {
                             transaction.Rollback();
                         }
-                        catch (Exception)
+                        catch (Exception rollbackError)
                         {
+                            Logger.LogError(rollbackError, "Access transaction rollback");
                         }
                         throw;
                     }
