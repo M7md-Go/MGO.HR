@@ -60,7 +60,7 @@ namespace HR.BLL
                 throw new BusinessException("نوع الإجازة غير موجود.");
             }
             int userId = CurrentUserId();
-            request.DaysCount = SumDeduction(request.EmployeeId ?? 0,
+            request.DaysCount = ComputeDays(request.EmployeeId ?? 0, type,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue);
             if (LeaveDAL.HasOverlappingRequests(request.EmployeeId ?? 0,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue, null))
@@ -103,7 +103,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("نوع الإجازة غير موجود.");
             }
-            request.DaysCount = SumDeduction(request.EmployeeId ?? 0,
+            request.DaysCount = ComputeDays(request.EmployeeId ?? 0, type,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue);
             if (LeaveDAL.HasOverlappingRequests(stored.EmployeeId ?? 0,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue, leaveId))
@@ -487,6 +487,156 @@ namespace HR.BLL
             }
             decimal deduction = Math.Floor(((decimal)hours / 6m) * 2m) * 0.5m;
             return deduction < 0.5m ? 0.5m : deduction;
+        }
+
+        /// <summary>Setting key listing the quota-managed leave type codes.</summary>
+        public const string BalanceTypesKey = "Leave.BalanceTypes";
+        public const string CarryOverKey = "Leave.AllowCarryOver";
+
+        /// <summary>Leave-engine policy keys (prompt 22): every variable rule is
+        /// settings-backed - NO policy number is a constant inside the engine.</summary>
+        public const string CasualMaxDaysKey = "Leave.CasualMaxDays";
+        public const string OrdinaryHolidayExcludedKey = "Leave.OrdinaryHolidayExcluded";
+        public const string OrdinaryRejectShiftedRestKey = "Leave.OrdinaryRejectShiftedRest";
+
+        /// <summary>
+        /// Builds the engine policy from the settings store (defaults = the
+        /// documented rules: holiday excluded, decisive shift-rest rejection,
+        /// casual maximum 2 entitled days per request).
+        /// </summary>
+        private static LeaveEngine.LeavePolicy EnginePolicy()
+        {
+            LeaveEngine.LeavePolicy policy = new LeaveEngine.LeavePolicy();
+            policy.CasualMaxDays = (decimal)SettingsBLL.GetDouble(CasualMaxDaysKey, 2d);
+            policy.OrdinaryHolidayExcluded = SettingsBLL.GetBool(OrdinaryHolidayExcludedKey, true);
+            policy.OrdinaryRejectShiftedRest = SettingsBLL.GetBool(OrdinaryRejectShiftedRestKey, true);
+            return policy;
+        }
+
+        /// <summary>
+        /// Central day computation (prompt 4.1/4.2): the Ordinary type runs the
+        /// new per-day engine (classification, holiday exclusion, decisive
+        /// rejection of rest/holiday days carrying a work shift), the Casual
+        /// type runs its own independent calculator (rest/holidays never count,
+        /// configurable maximum entitled days), and every OTHER type keeps the
+        /// legacy shift-based deduction - backward compatible, nothing else
+        /// changes. The decisive rejection is raised HERE (engine result), not
+        /// only in the UI (prompt 7.3).
+        /// </summary>
+        private static decimal ComputeDays(int employeeId, LeaveType type,
+            DateTime startDate, DateTime endDate)
+        {
+            string code = (type == null || type.LeaveTypeCode == null) ? "" : type.LeaveTypeCode;
+            LeaveEngine.LeavePolicy policy = EnginePolicy();
+            if (string.Equals(code, "Annual", StringComparison.OrdinalIgnoreCase))
+            {
+                LeaveEngine.OrdinaryLeaveResult result = LeaveEngine.OrdinaryLeaveCalculator.Calculate(
+                    BuildDayInputs(employeeId, startDate, endDate), policy);
+                if (!result.Allowed)
+                {
+                    throw new BusinessException(result.RejectReason);
+                }
+                return LeaveEngine.Rounding.Apply(result.DeductedDays, policy.OrdinaryRounding);
+            }
+            if (string.Equals(code, "Casual", StringComparison.OrdinalIgnoreCase))
+            {
+                LeaveEngine.CasualLeaveResult result = LeaveEngine.CasualLeaveCalculator.Calculate(
+                    BuildDayInputs(employeeId, startDate, endDate), policy);
+                if (!result.Allowed)
+                {
+                    throw new BusinessException(result.RejectReason);
+                }
+                return LeaveEngine.Rounding.Apply(result.EntitledDays, policy.CasualRounding);
+            }
+            return SumDeduction(employeeId, startDate, endDate);
+        }
+
+        /// <summary>
+        /// Adapter: builds the pure day inputs the engine consumes from the
+        /// EXISTING schedule and public-holiday sources only - no parallel
+        /// schedule source is created (prompt 7.5/7.6/16). A cell holding the
+        /// FR rest shift or NO cell at all means "no work shift"; any other
+        /// cell means a work shift with its scheduled hours. Official holidays
+        /// come from the central PublicHolidays table (recurring rows match by
+        /// month+day) - Friday/Saturday are NEVER assumed holidays.
+        /// </summary>
+        private static List<LeaveEngine.LeaveDayInput> BuildDayInputs(int employeeId,
+            DateTime startDate, DateTime endDate)
+        {
+            List<LeaveEngine.LeaveDayInput> inputs = new List<LeaveEngine.LeaveDayInput>();
+            Dictionary<string, MonthData> monthCache = new Dictionary<string, MonthData>();
+            List<PublicHoliday> holidays = PublicHolidayDAL.List(startDate.Date, endDate.Date);
+            DateTime cursor = startDate.Date;
+            while (cursor <= endDate.Date)
+            {
+                LeaveEngine.LeaveDayInput input = new LeaveEngine.LeaveDayInput();
+                input.Date = cursor;
+                MonthData month = LoadMonthCached(monthCache, cursor.Year, cursor.Month);
+                int shiftId;
+                if (month != null && month.Cells.ContainsKey(employeeId) &&
+                    month.Cells[employeeId].TryGetValue(cursor.Day, out shiftId))
+                {
+                    Shift shift;
+                    month.Shifts.TryGetValue(shiftId, out shift);
+                    if (shift != null && string.Equals(shift.ShiftCode ?? string.Empty,
+                        "FR", StringComparison.OrdinalIgnoreCase))
+                    {
+                        input.HasWorkShift = false;  // rest cell (FR)
+                        input.ShiftCode = "FR";
+                    }
+                    else
+                    {
+                        input.HasWorkShift = true;
+                        if (shift != null)
+                        {
+                            input.ShiftCode = shift.ShiftCode;
+                            float hours = shift.DurationHrs != null ? shift.DurationHrs.Value :
+                                (shift.NormalHours != null ? shift.NormalHours.Value : 8f);
+                            input.ShiftHours = (decimal)hours;
+                        }
+                    }
+                }
+                // no cell -> unassigned day: HasWorkShift stays false
+                PublicHoliday holiday = FindHoliday(holidays, cursor);
+                if (holiday != null)
+                {
+                    input.IsPublicHoliday = true;
+                    input.HolidayName = holiday.HolidayName;
+                }
+                inputs.Add(input);
+                cursor = cursor.AddDays(1);
+            }
+            return inputs;
+        }
+
+        /// <summary>Finds the holiday ruling one date (recurring rows match month+day).</summary>
+        private static PublicHoliday FindHoliday(List<PublicHoliday> holidays, DateTime date)
+        {
+            if (holidays == null)
+            {
+                return null;
+            }
+            for (int i = 0; i < holidays.Count; i++)
+            {
+                PublicHoliday holiday = holidays[i];
+                if (holiday == null || holiday.HolidayDate == null)
+                {
+                    continue;
+                }
+                if (holiday.IsRecurring == true)
+                {
+                    if (holiday.HolidayDate.Value.Month == date.Month &&
+                        holiday.HolidayDate.Value.Day == date.Day)
+                    {
+                        return holiday;
+                    }
+                }
+                else if (holiday.HolidayDate.Value.Date == date.Date)
+                {
+                    return holiday;
+                }
+            }
+            return null;
         }
 
         private static MonthData LoadMonthCached(Dictionary<string, MonthData> cache, int year, int month)
