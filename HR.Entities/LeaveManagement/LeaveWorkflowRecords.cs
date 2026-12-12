@@ -11,6 +11,9 @@ namespace HR.Entities
 
         public int? EmployeeId { get; set; }
 
+        /// <summary>Display name filled by the list query (LEFT JOIN Employees).</summary>
+        public string EmployeeName { get; set; }
+
         public DateTime? PermissionDate { get; set; }
 
         /// <summary>Duration in hours (1-2 by policy).</summary>

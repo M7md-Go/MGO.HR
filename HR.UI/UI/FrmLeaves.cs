@@ -37,6 +37,7 @@ namespace HR.UI.UI
         private Button _btnPost;
         private Button _btnCancelPost;
         private Button _btnLedger;
+        private Button _btnEarlyReturn;
         private DataGridView _grid;
         private List<LeaveRequestView> _rows;
 
@@ -160,6 +161,12 @@ namespace HR.UI.UI
             _btnLedger.Height = 30;
             _btnLedger.Click += delegate { OnLedgerClick(); };
 
+            // rule 15: early return / cutting a POSTED leave short
+            _btnEarlyReturn = new Button();
+            _btnEarlyReturn.Text = "عودة مبكرة";
+            _btnEarlyReturn.Height = 30;
+            _btnEarlyReturn.Click += delegate { OnEarlyReturnClick(); };
+
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(lblEmployee);
             toolbar.Controls.Add(_txtEmployee);
@@ -175,6 +182,7 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnPost);
             toolbar.Controls.Add(_btnCancelPost);
             toolbar.Controls.Add(_btnLedger);
+            toolbar.Controls.Add(_btnEarlyReturn);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -198,6 +206,8 @@ namespace HR.UI.UI
             miPost.Click += delegate { OnPostClick(); };
             ToolStripMenuItem miCancelPost = new ToolStripMenuItem("إلغاء الترحيل");
             miCancelPost.Click += delegate { OnCancelPostClick(); };
+            ToolStripMenuItem miEarlyReturn = new ToolStripMenuItem("عودة مبكرة");
+            miEarlyReturn.Click += delegate { OnEarlyReturnClick(); };
             ToolStripMenuItem miOpen = new ToolStripMenuItem("فتح / عرض");
             miOpen.Click += delegate { OnEditClick(); };
             ToolStripMenuItem miPrint = new ToolStripMenuItem("طباعة");
@@ -206,6 +216,7 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miReject);
             gridMenu.Items.Add(miPost);
             gridMenu.Items.Add(miCancelPost);
+            gridMenu.Items.Add(miEarlyReturn);
             gridMenu.Items.Add(miOpen);
             gridMenu.Items.Add(new ToolStripSeparator());
             gridMenu.Items.Add(miPrint);
@@ -223,6 +234,7 @@ namespace HR.UI.UI
                 || AppContext.HasPermission("Leaves.Adjust")
                 || AppContext.HasPermission("Leaves.Approve")
                 || AppContext.HasPermission("Leaves.Balances");
+            _btnEarlyReturn.Enabled = AppContext.HasPermission("Leaves.EarlyReturn");
             Reload();
         }
 
@@ -537,6 +549,26 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmLeaves.OnCancelPostClick");
                 Theme.ShowError("حدث خطأ أثناء إلغاء ترحيل طلب الإجازة.");
+            }
+        }
+
+        private void OnEarlyReturnClick()
+        {
+            LeaveRequestView request = SelectedRequest();
+            if (request == null)
+            {
+                Theme.ShowInfo("\u0627\u062e\u062a\u0631 \u0637\u0644\u0628\u064b\u0627 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0623\u0648\u0644\u064b\u0627.");
+                return;
+            }
+            if (request.Status != LeaveWorkflowBLL.StatusPosted)
+            {
+                Theme.ShowError("\u0627\u0644\u0639\u0648\u062f\u0629 \u0627\u0644\u0645\u0628\u0643\u0631\u0629 \u0645\u062a\u0627\u062d\u0629 \u0644\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u064f\u0631\u062d\u064e\u0651\u0644\u0629 \u0641\u0642\u0637.");
+                return;
+            }
+            FrmEarlyReturn dialog = new FrmEarlyReturn(request);
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                Reload();
             }
         }
 

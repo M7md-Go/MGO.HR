@@ -221,6 +221,10 @@ namespace HR.UI.UI
             // Order aa2c7e45: fiscal-year batch balance entry by the authorized staff.
             miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("balanceentry", "إدخال أرصدة الموظفين (فردي أو جماعي)",
                 new string[] { "Leaves.Approve", "Leaves.Balances" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepermissions", "الأذونات بالساعات",
+                new string[] { "Leaves.Permissions", "Leaves.Approve" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت",
+                new string[] { "Leaves.PartTime" }), null));
 
             // Tab 4: الجداول الشهرية.
             ToolStripMenuItem miSchedule = new ToolStripMenuItem("الجداول الشهرية");
@@ -499,6 +503,8 @@ namespace HR.UI.UI
                 case "printsettings": form = new FrmPrintSettings(); break;
                 case "leavetypes": form = new FrmLeaveTypes(); break;
                 case "balanceentry": form = new FrmBalanceEntry(); break;
+                case "leavepermissions": form = new FrmLeavePermissions(); break;
+                case "parttime": form = new FrmPartTime(); break;
                 case "empschedule": form = new FrmEmployeeSchedule(); break;
                 case "schedchanges": form = new FrmScheduleChanges(); break;
                 case "longleavetypes": form = new FrmLongLeaveTypes(); break;
