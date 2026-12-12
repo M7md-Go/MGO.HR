@@ -61,9 +61,9 @@ namespace HR.Tests
             LeavePolicy policy = new LeavePolicy();
             policy.OrdinaryHolidayExcluded = false;
             policy.OrdinaryRejectShiftedRest = false;
-            policy.OrdinaryRounding = DayRounding.RoundHalfUp;
+            policy.OrdinaryRounding = DayRounding.NearestHalf;
             policy.CasualMaxDays = 3m;
-            policy.CasualRounding = DayRounding.Ceil;
+            policy.CasualRounding = DayRounding.Ceiling;
             policy.SickCycleDays = 300;
             policy.SickCycleYears = 2;
             policy.SickSlab1Days = 60;
