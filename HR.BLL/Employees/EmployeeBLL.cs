@@ -262,13 +262,8 @@ namespace HR.BLL
 
         private static bool NationalIdExists(string nationalId, int? excludeEmployeeId)
         {
-            string sql = "SELECT COUNT(*) FROM Employees WHERE NationalId = ? AND IsDeleted = 0";
-            if (excludeEmployeeId != null)
-            {
-                sql = sql + " AND EmployeeId <> ?";
-                return Db.Count(sql, Db.P(nationalId), Db.PNullableId(excludeEmployeeId)) > 0;
-            }
-            return Db.Count(sql, Db.P(nationalId)) > 0;
+            // the SQL itself lives in EmployeeDAL - BLL only carries the validation policy
+            return EmployeeDAL.NationalIdExists(nationalId, excludeEmployeeId);
         }
 
         private static bool IsDigits(string text)

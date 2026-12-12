@@ -414,8 +414,8 @@ namespace HR.BLL
             {
                 if (Db.IsPostgreSqlActive)
                 {
-                    object result = Db.ExecuteScalar("SELECT pg_database_size(current_database())");
-                    return result == null || result is DBNull ? 0 : Convert.ToInt64(result);
+                    // engine-specific SQL lives in BackupDAL - see phase-2 item BL2b
+                    return BackupDAL.PostgreSqlDatabaseSizeBytes();
                 }
                 FileInfo info = new FileInfo(AppContext.DatabasePath);
                 return info.Exists ? info.Length : 0;

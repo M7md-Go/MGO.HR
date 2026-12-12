@@ -117,6 +117,19 @@ namespace HR.DAL
             return Db.ReadList(sql.ToString(), MapRow, parameters.ToArray());
         }
 
+        /// <summary>Duplicate-national-id probe (soft-deleted rows excluded);
+        /// excludeEmployeeId exempts the row being edited. SQL lives here only.</summary>
+        public static bool NationalIdExists(string nationalId, int? excludeEmployeeId)
+        {
+            string sql = "SELECT COUNT(*) FROM Employees WHERE NationalId = ? AND IsDeleted = 0";
+            if (excludeEmployeeId != null)
+            {
+                sql = sql + " AND EmployeeId <> ?";
+                return Db.Count(sql, Db.P(nationalId), Db.PNullableId(excludeEmployeeId)) > 0;
+            }
+            return Db.Count(sql, Db.P(nationalId)) > 0;
+        }
+
         /// <summary>Sequential codes ordered after lastCode (used for grid pagination).</summary>
         public static long CountAll()
         {
