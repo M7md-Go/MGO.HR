@@ -489,10 +489,6 @@ namespace HR.BLL
             return deduction < 0.5m ? 0.5m : deduction;
         }
 
-        /// <summary>Setting key listing the quota-managed leave type codes.</summary>
-        public const string BalanceTypesKey = "Leave.BalanceTypes";
-        public const string CarryOverKey = "Leave.AllowCarryOver";
-
         /// <summary>Leave-engine policy keys (prompt 22): every variable rule is
         /// settings-backed - NO policy number is a constant inside the engine.</summary>
         public const string CasualMaxDaysKey = "Leave.CasualMaxDays";
