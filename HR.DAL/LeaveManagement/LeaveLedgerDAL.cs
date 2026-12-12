@@ -72,9 +72,13 @@ namespace HR.DAL
                 Db.P(leaveId), Db.P(entryKind ?? string.Empty)) > 0;
         }
 
-        /// <summary>Movements of one employee (optionally filtered by type and fiscal year).</summary>
+        /// <summary>Movements of one employee (optionally filtered by type and
+        /// fiscal year). entryKind narrows to ONE movement kind - the
+        /// idempotency probes MUST use it, because a bare row cap could hide
+        /// the probed row behind other kinds and break the no-double-movement
+        /// guarantees (rules 10/23).</summary>
         public static List<LeaveLedgerEntry> List(int? employeeId, int? leaveTypeId,
-            int? fiscalYear, int maxRows)
+            int? fiscalYear, int maxRows, string entryKind = null)
         {
             string sql =
                 "SELECT TOP " + maxRows + " LedgerId, EmployeeId, LeaveTypeId, FiscalYear, EntryKind, " +
@@ -95,6 +99,11 @@ namespace HR.DAL
             {
                 sql += " AND FiscalYear = ?";
                 parameters.Add(Db.PNullableId(fiscalYear));
+            }
+            if (entryKind != null)
+            {
+                sql += " AND EntryKind = ?";
+                parameters.Add(Db.P(entryKind));
             }
             sql += " ORDER BY LedgerId DESC";
             return Db.ReadList(sql, delegate(DbDataReader r) { return Map(r); },

@@ -235,7 +235,7 @@ namespace HR.BLL.LeaveManagement
         private static bool HasCarryForwardOut(int employeeId, int leaveTypeId, int fiscalYear)
         {
             List<LeaveLedgerEntry> entries = LeaveLedgerDAL.List(employeeId, leaveTypeId,
-                fiscalYear);
+                fiscalYear, 1, LeaveWorkflowBLL.EntryCarryForwardOut);
             foreach (LeaveLedgerEntry entry in entries)
             {
                 if (entry != null && string.Equals(entry.EntryKind,
