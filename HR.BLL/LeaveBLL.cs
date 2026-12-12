@@ -562,11 +562,16 @@ namespace HR.BLL
             List<LeaveEngine.LeaveDayInput> inputs = new List<LeaveEngine.LeaveDayInput>();
             Dictionary<string, MonthData> monthCache = new Dictionary<string, MonthData>();
             List<PublicHoliday> holidays = PublicHolidayDAL.List(startDate.Date, endDate.Date);
+            // weekly rest days come from the SAME config the attendance engine
+            // uses (BR-03 / Sch.RestDays) - never assume Friday/Saturday
+            List<DayOfWeek> restDays = WeekRestDays.Parse(
+                SettingsBLL.GetString(WeekRestDays.SettingKey, WeekRestDays.DefaultDays));
             DateTime cursor = startDate.Date;
             while (cursor <= endDate.Date)
             {
                 LeaveEngine.LeaveDayInput input = new LeaveEngine.LeaveDayInput();
                 input.Date = cursor;
+                input.IsRestDayOfWeek = restDays.Contains(cursor.DayOfWeek);
                 MonthData month = LoadMonthCached(monthCache, cursor.Year, cursor.Month);
                 int shiftId;
                 if (month != null && month.Cells.ContainsKey(employeeId) &&

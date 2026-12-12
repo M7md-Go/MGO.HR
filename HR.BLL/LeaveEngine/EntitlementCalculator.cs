@@ -89,15 +89,18 @@ namespace HR.BLL.LeaveEngine
             }
             result.FiscalDays = DaysInclusive(fiscalStart, fiscalEnd);
 
-            // per-day ratio map (anti-double-count 6.3): one resolved ratio per day
+            // per-day ratio map (anti-double-count 6.3): one resolved ratio per day.
+            // Sentinel -1 means "no period claimed this day yet" - a 0-ratio
+            // (no-entitlement) period MUST still win the day, so 1m cannot be
+            // the default during resolution; uncovered days fall back to 1m below.
             decimal[] ordDay = new decimal[result.FiscalDays];
             decimal[] casDay = new decimal[result.FiscalDays];
             string[] reason = new string[result.FiscalDays];
             string[] source = new string[result.FiscalDays];
             for (int i = 0; i < result.FiscalDays; i++)
             {
-                ordDay[i] = 1m;  // default: full-time ratio
-                casDay[i] = 1m;
+                ordDay[i] = -1m;  // sentinel: unclaimed
+                casDay[i] = -1m;
             }
             if (periods != null)
             {
@@ -120,9 +123,19 @@ namespace HR.BLL.LeaveEngine
                     int len = DaysInclusive(s, e);
                     for (int i = idx; i < idx + len; i++)
                     {
+                        // highest non-exempt ratio claimed wins the day (6.3);
+                        // sentinel -1 lets a 0-ratio period claim its days too
                         decimal oldOrd = ordDay[i];
-                        if (per.OrdinaryRatio > ordDay[i]) { ordDay[i] = per.OrdinaryRatio; }
-                        if (per.CasualRatio > casDay[i]) { casDay[i] = per.CasualRatio; }
+                        decimal oldCas = casDay[i];
+                        if (ordDay[i] < 0m || per.OrdinaryRatio > oldOrd)
+                        {
+                            ordDay[i] = per.OrdinaryRatio;
+                            oldOrd = per.OrdinaryRatio;
+                        }
+                        if (casDay[i] < 0m || per.CasualRatio > oldCas)
+                        {
+                            casDay[i] = per.CasualRatio;
+                        }
                         if (reason[i] == null || per.OrdinaryRatio >= oldOrd)
                         {
                             reason[i] = per.Reason;
@@ -130,6 +143,13 @@ namespace HR.BLL.LeaveEngine
                         }
                     }
                 }
+            }
+
+            // uncovered days default to full-time ratio (1m)
+            for (int i = 0; i < result.FiscalDays; i++)
+            {
+                if (ordDay[i] < 0m) { ordDay[i] = 1m; }
+                if (casDay[i] < 0m) { casDay[i] = 1m; }
             }
 
             // build contiguous slices + accumulate

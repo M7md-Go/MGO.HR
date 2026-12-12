@@ -90,7 +90,9 @@ namespace HR.BLL.LeaveEngine
             }
             if (raw.HasWorkShift)
             {
-                return LeaveDayKind.WorkDay;
+                // a work shift scheduled on the employee's weekly-rest day
+                // makes the day a blocking rest-with-shift day (rule 7.2 case 3)
+                return raw.IsRestDayOfWeek ? LeaveDayKind.WeeklyRestWithShift : LeaveDayKind.WorkDay;
             }
             return LeaveDayKind.WeeklyRest;
         }

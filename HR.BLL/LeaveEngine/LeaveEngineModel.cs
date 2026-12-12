@@ -36,6 +36,11 @@ namespace HR.BLL.LeaveEngine
         public string ShiftCode;
         /// <summary>Scheduled shift hours (0 when unknown).</summary>
         public decimal ShiftHours;
+        /// <summary>True when the day-of-week is one of the employee's weekly
+        /// rest days (Sch.RestDays configuration - the same BR-03 source the
+        /// attendance engine uses). A work shift scheduled on such a day makes
+        /// the day WeeklyRestWithShift (rule 7.2 case 3).</summary>
+        public bool IsRestDayOfWeek;
         /// <summary>True when the day exists in the central PublicHolidays table.</summary>
         public bool IsPublicHoliday;
         public string HolidayName;

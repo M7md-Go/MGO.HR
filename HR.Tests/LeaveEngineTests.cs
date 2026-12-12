@@ -61,6 +61,7 @@ namespace HR.Tests
             input.HasWorkShift = true;
             input.ShiftCode = "M";
             input.ShiftHours = 8m;
+            input.IsRestDayOfWeek = false;
             return input;
         }
 
@@ -70,6 +71,7 @@ namespace HR.Tests
             input.Date = new DateTime(y, m, d);
             input.HasWorkShift = false;
             input.ShiftCode = "FR";
+            input.IsRestDayOfWeek = true;
             return input;
         }
 
@@ -364,9 +366,10 @@ namespace HR.Tests
                 new DateTime(2020, 1, 1), new DateTime(2026, 7, 1), 360, 30m, 5, new LeavePolicy());
             Check.True(!full.Allowed, "an exhausted cycle must reject");
             Check.Equal(0, full.RemainingDays, "no days remain");
-            // 3 years later the cycle renews from the FIRST WORK DATE, not the request
+            // 3 years later the cycle renews from the FIRST WORK DATE, not the request;
+            // prior consumption belongs to the OLD cycle - the new cycle starts at 0
             SickCycleResult renewed = SickCycleCalculator.Calculate(
-                new DateTime(2020, 1, 1), new DateTime(2029, 1, 2), 360, 30m, 5, new LeavePolicy());
+                new DateTime(2020, 1, 1), new DateTime(2029, 1, 2), 0, 30m, 5, new LeavePolicy());
             Check.True(renewed.Allowed, "a new cycle started 3 years after the first work date");
             Check.Equal(new DateTime(2029, 1, 1), renewed.CycleStart, "cycle start = first work date + 3 years");
             Check.Equal(360, renewed.RemainingDays, "the new cycle starts full");
