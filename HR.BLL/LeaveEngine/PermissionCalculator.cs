@@ -39,6 +39,15 @@ namespace HR.BLL.LeaveEngine
         public static PermissionResult Calculate(decimal requestedHours, int priorCount,
             decimal priorHours, LeavePolicy policy)
         {
+            return Calculate(requestedHours, priorCount, priorHours, policy, false);
+        }
+
+        /// <summary>Full overload: allowExceed = the policy branch where a
+        /// specially privileged user may register beyond the monthly count cap
+        /// (rule 12.3 "السماح بتجاوز الحد بصلاحية خاصة").</summary>
+        public static PermissionResult Calculate(decimal requestedHours, int priorCount,
+            decimal priorHours, LeavePolicy policy, bool allowExceed)
+        {
             PermissionResult result = new PermissionResult();
             int maxPerMonth = policy != null ? policy.PermissionMaxPerMonth : 3;
             decimal minHours = policy != null ? policy.PermissionMinHours : 1m;

@@ -174,23 +174,27 @@ namespace HR.DAL
 
         public static bool HasOverlappingRequests(int employeeId, DateTime startDate, DateTime endDate, int? excludeLeaveId)
         {
+            // Posted requests still occupy their period (deduction already
+            // registered in the ledger), so the overlap guard includes them.
             return Db.Count(
-                "SELECT COUNT(*) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Pending', 'Approved') " +
+                "SELECT COUNT(*) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Pending', 'Approved', 'Posted') " +
                 "AND StartDate <= ? AND EndDate >= ? AND LeaveId <> ?",
                 Db.P(employeeId), Db.PDate(endDate), Db.PDate(startDate), Db.P(excludeLeaveId ?? 0)) > 0;
         }
 
         /// <summary>
-        /// SUM of DaysCount over approved requests inside an explicit date
+        /// SUM of DaysCount over deducted requests inside an explicit date
         /// window (balance source of truth). The window is the FISCAL YEAR
         /// (default 1/7 → 30/6) resolved by LeaveBLL — the DAL stays
-        /// year-label agnostic.
+        /// year-label agnostic. Deducted statuses are 'Approved' (legacy rows
+        /// predating the ledger) and 'Posted' (deduction registered in the
+        /// ledger) — the amount is deducted exactly once either way.
         /// </summary>
         public static decimal UsedDaysInWindow(int employeeId, int leaveTypeId,
             DateTime fromDate, DateTime toExclusive)
         {
             object value = Db.ExecuteScalar(
-                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status = 'Approved' " +
+                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Approved', 'Posted') " +
                 "AND LeaveTypeId = ? AND StartDate >= ? AND StartDate < ?",
                 Db.P(employeeId), Db.P(leaveTypeId), Db.PDate(fromDate), Db.PDate(toExclusive));
             return value == null || value == DBNull.Value ? 0m : Convert.ToDecimal(value);
@@ -200,7 +204,7 @@ namespace HR.DAL
         public static decimal UsedDaysAllYears(int employeeId, int leaveTypeId)
         {
             object value = Db.ExecuteScalar(
-                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status = 'Approved' AND LeaveTypeId = ?",
+                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Approved', 'Posted') AND LeaveTypeId = ?",
                 Db.P(employeeId), Db.P(leaveTypeId));
             return value == null || value == DBNull.Value ? 0m : Convert.ToDecimal(value);
         }
@@ -328,6 +332,45 @@ namespace HR.DAL
             row.UsedDays = r.IsDBNull(9) ? (decimal?)null : Convert.ToDecimal(r.GetValue(9));
             row.Remaining = r.IsDBNull(10) ? (decimal?)null : Convert.ToDecimal(r.GetValue(10));
             return row;
+        }
+
+        // ---- Posted workflow (LV phase 2) ----------------------------------
+
+        /// <summary>Registers the posting: status → 'Posted' with the posting
+        /// user/time and the policy snapshot used at calculation time (rule
+        /// 22.1 - every request keeps the policy it was decided under).</summary>
+        public static void SetRequestPosted(int leaveId, int? postedBy, string policySnapshot)
+        {
+            Db.ExecuteNonQuery(
+                "UPDATE LeaveRequests SET Status = 'Posted', ApprovedBy = ?, PostedAt = Now(), PostedBy = ?, PolicySnapshot = ? WHERE LeaveId = ?",
+                Db.PNullableId(postedBy), Db.PNullableId(postedBy),
+                Db.P(policySnapshot ?? string.Empty), Db.P(leaveId));
+        }
+
+        /// <summary>Cancellation of a posted request (rule 13.3): status →
+        /// 'Cancelled'. The original ledger row stays; the refund is a NEW
+        /// reverse entry, never an edit or deletion.</summary>
+        public static void SetRequestCancelled(int leaveId, int? cancelledBy)
+        {
+            Db.ExecuteNonQuery(
+                "UPDATE LeaveRequests SET Status = 'Cancelled', PostedAt = NULL, PostedBy = ? WHERE LeaveId = ?",
+                Db.PNullableId(cancelledBy), Db.P(leaveId));
+        }
+
+        /// <summary>Posting state of one request: PostedAt (null = not posted).</summary>
+        public static DateTime? GetPostedAt(int leaveId)
+        {
+            object value = Db.ExecuteScalar(
+                "SELECT PostedAt FROM LeaveRequests WHERE LeaveId = ?", Db.P(leaveId));
+            return value == null || value == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(value);
+        }
+
+        /// <summary>Stores the policy snapshot used when the request was computed.</summary>
+        public static void SetPolicySnapshot(int leaveId, string policySnapshot)
+        {
+            Db.ExecuteNonQuery(
+                "UPDATE LeaveRequests SET PolicySnapshot = ? WHERE LeaveId = ?",
+                Db.P(policySnapshot ?? string.Empty), Db.P(leaveId));
         }
     }
 }

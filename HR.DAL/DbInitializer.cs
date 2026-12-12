@@ -288,6 +288,35 @@ namespace HR.DAL
                     new string[] { "Backup.Restore", "قاعدة البيانات: استعادة النسخ الاحتياطية" },
                     new string[] { "Print.Manage", "النظام: إعدادات الطباعة والشعارات" }
                 };
+                // LV phase 2: ledger/posting/permissions/part-time/early-return
+                // permission keys (admins always pass; these gate the new ops).
+                string[][] lvPermissions = new string[][]
+                {
+                    new string[] { "Leave.Post", "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u062a\u0631\u062d\u064a\u0644 \u0637\u0644\u0628 \u0645\u0639\u062a\u0645\u062f \u0625\u0644\u0649 \u062f\u0641\u062a\u0631 \u0627\u0644\u0623\u0631\u0635\u062f\u0629 (\u0646\u0642\u0637\u0629 \u0627\u0644\u062e\u0635\u0645 \u0627\u0644\u0648\u062d\u064a\u062f\u0629)" },
+                    new string[] { "Leaves.Adjust", "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u062a\u0633\u0648\u064a\u0629 \u0631\u0635\u064a\u062f \u0645\u0648\u062b\u0651\u0642\u0629 \u0628\u062d\u0631\u0643\u0629 \u0641\u064a \u0627\u0644\u062f\u0641\u062a\u0631" },
+                    new string[] { "Leaves.Permissions", "\u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a \u0627\u0644\u0628\u0627\u0644\u0633\u0627\u0639\u0629: \u0625\u062f\u0627\u0631\u0629 \u0648\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a" },
+                    new string[] { "Leaves.PermissionsExceed", "\u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a: \u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f \u0627\u0644\u0634\u0647\u0631\u064a \u0628\u0635\u0644\u0627\u062d\u064a\u0629 \u062e\u0627\u0635\u0629" },
+                    new string[] { "Leaves.PartTime", "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u0625\u062f\u0627\u0631\u0629 \u0641\u062a\u0631\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0628\u0639\u0636 \u0627\u0644\u0648\u0642\u062a" },
+                    new string[] { "Leaves.EarlyReturn", "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u062a\u0633\u062c\u064a\u0644 \u0648\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u0639\u0648\u062f\u0629 \u0627\u0644\u0645\u0628\u0643\u0631\u0629" },
+                    new string[] { "Leaves.Policy", "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u0625\u062f\u0627\u0631\u0629 \u0625\u0635\u062f\u0627\u0631\u0627\u062a \u0633\u064a\u0627\u0633\u0627\u062a \u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a" }
+                };
+                foreach (string[] permEntry in lvPermissions)
+                {
+                    OleDbCommand lvPermCount = new OleDbCommand(
+                        "SELECT COUNT(*) FROM Permissions WHERE PermissionKey = ?", connection);
+                    lvPermCount.Parameters.AddWithValue("?", permEntry[0]);
+                    bool lvMissing = Convert.ToInt32(lvPermCount.ExecuteScalar()) == 0;
+                    lvPermCount.Dispose();
+                    if (lvMissing)
+                    {
+                        OleDbCommand lvPermInsert = new OleDbCommand(
+                            "INSERT INTO Permissions (PermissionKey, DescriptionAr) VALUES (?, ?)", connection);
+                        lvPermInsert.Parameters.AddWithValue("?", permEntry[0]);
+                        lvPermInsert.Parameters.AddWithValue("?", permEntry[1]);
+                        lvPermInsert.ExecuteNonQuery();
+                        lvPermInsert.Dispose();
+                    }
+                }
                 foreach (string[] permEntry in newPermissions)
                 {
                     OleDbCommand permCount = new OleDbCommand(
@@ -411,6 +440,94 @@ namespace HR.DAL
                             "قوالب الأنماط الدورية للجداول الشهرية — الاسم=DEF عدد,REST عدد مفصولة بفواصل والقوالب بفاصلة منقوطة؛ DEF=وردية الملء، REST=الراحة، أو كود وردية صريح" +
                             "', Now())");
                     }
+                }
+                // LV phase 2 (LeaveCalculationEngine completion): the balance
+                // ledger, the Posted workflow columns, sick cycles, part-time
+                // periods, hourly permissions, early returns and policy
+                // versions. All additive: existing rows keep their values and
+                // legacy 'Approved' requests keep deducting through the same
+                // used-days filter ('Approved' + 'Posted').
+                EnsureColumn(connection, "LeaveRequests", "PostedAt", "DATETIME");
+                EnsureColumn(connection, "LeaveRequests", "PostedBy", "LONG");
+                EnsureColumn(connection, "LeaveRequests", "PolicySnapshot", "LONGCHAR");
+                if (!TableExists(connection, "LeaveLedger"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE LeaveLedger (" +
+                        "LedgerId AUTOINCREMENT PRIMARY KEY, " +
+                        "EmployeeId LONG NOT NULL, LeaveTypeId LONG, " +
+                        "FiscalYear LONG NOT NULL, EntryKind VARCHAR(30) NOT NULL, " +
+                        "Amount CURRENCY NOT NULL, BalanceBefore CURRENCY, BalanceAfter CURRENCY, " +
+                        "LeaveId LONG, PermissionId LONG, UserName VARCHAR(60), " +
+                        "Notes LONGCHAR, CreatedAt DATETIME)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_LevLedger_Emp ON LeaveLedger (EmployeeId, LeaveTypeId, FiscalYear)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_LevLedger_Leave ON LeaveLedger (LeaveId, EntryKind)");
+                }
+                if (!TableExists(connection, "SickCycles"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE SickCycles (" +
+                        "CycleId AUTOINCREMENT PRIMARY KEY, " +
+                        "EmployeeId LONG NOT NULL, FirstWorkDate DATETIME NOT NULL, " +
+                        "CycleStart DATETIME NOT NULL, CycleEnd DATETIME NOT NULL, " +
+                        "CycleYears LONG, CreatedAt DATETIME)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_SickCycle_Emp ON SickCycles (EmployeeId, CycleStart)");
+                }
+                if (!TableExists(connection, "SickConsumptions"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE SickConsumptions (" +
+                        "ConsumptionId AUTOINCREMENT PRIMARY KEY, " +
+                        "CycleId LONG NOT NULL, LeaveId LONG, " +
+                        "FromDate DATETIME, ToDate DATETIME, " +
+                        "Slab1Days CURRENCY, Slab2Days CURRENCY, Slab3Days CURRENCY, CreatedAt DATETIME)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_SickCons_Cycle ON SickConsumptions (CycleId)");
+                }
+                if (!TableExists(connection, "PartTimePeriods"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE PartTimePeriods (" +
+                        "PeriodId AUTOINCREMENT PRIMARY KEY, " +
+                        "EmployeeId LONG NOT NULL, StartDate DATETIME NOT NULL, EndDate DATETIME NOT NULL, " +
+                        "WorkRatio CURRENCY, SalaryRatio CURRENCY, OrdinaryRatio CURRENCY, CasualRatio CURRENCY, " +
+                        "DecisionNo VARCHAR(40), Notes LONGCHAR, CreatedBy LONG, CreatedAt DATETIME)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_PartTime_Emp ON PartTimePeriods (EmployeeId, StartDate)");
+                }
+                if (!TableExists(connection, "LeavePermissions"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE LeavePermissions (" +
+                        "PermissionId AUTOINCREMENT PRIMARY KEY, " +
+                        "EmployeeId LONG NOT NULL, PermissionDate DATETIME NOT NULL, " +
+                        "Hours CURRENCY NOT NULL, Reason VARCHAR(200), Status VARCHAR(12), " +
+                        "ApprovedBy LONG, DeductMode VARCHAR(8), DeductedDays CURRENCY, " +
+                        "CreatedBy LONG, CreatedAt DATETIME)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_LevPerm_EmpDate ON LeavePermissions (EmployeeId, PermissionDate)");
+                }
+                if (!TableExists(connection, "LeaveEarlyReturns"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE LeaveEarlyReturns (" +
+                        "ReturnId AUTOINCREMENT PRIMARY KEY, " +
+                        "LeaveId LONG NOT NULL, ActualReturnDate DATETIME NOT NULL, " +
+                        "ExpectedEndDate DATETIME, Reason LONGCHAR, RequestedBy LONG, " +
+                        "ApprovedBy LONG, RefundedDays CURRENCY, Notes LONGCHAR, CreatedAt DATETIME)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_EarlyRet_Leave ON LeaveEarlyReturns (LeaveId)");
+                }
+                if (!TableExists(connection, "LeavePolicyVersions"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE LeavePolicyVersions (" +
+                        "VersionId AUTOINCREMENT PRIMARY KEY, " +
+                        "VersionCode VARCHAR(30), EffectiveFrom DATETIME, PolicyText LONGCHAR NOT NULL, " +
+                        "CreatedBy LONG, CreatedAt DATETIME, Notes LONGCHAR)");
                 }
                 // DB-03 (Phase 4): index verification for databases upgraded in
                 // place. Every non-unique index from ModernTime_Schema.sql is

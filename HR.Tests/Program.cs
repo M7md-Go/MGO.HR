@@ -19,6 +19,7 @@ namespace HR.Tests
             LicenseStudioTests.RunAll();
             DataTransferTests.RunAll();
             LeaveEngineTests.RunAll();
+            LeaveWorkflowTests.RunAll();
             return TestRunner.Finish();
         }
     }

@@ -285,7 +285,9 @@ namespace HR.BLL
             return codes;
         }
 
-        private static bool IsBalanceType(LeaveType type)
+        /// <summary>Public so the posting/ledger services apply the same
+        /// carry-over pool rule as the balance screen (one definition only).</summary>
+        public static bool IsBalanceType(LeaveType type)
         {
             if (type == null || string.IsNullOrEmpty(type.LeaveTypeCode))
             {
