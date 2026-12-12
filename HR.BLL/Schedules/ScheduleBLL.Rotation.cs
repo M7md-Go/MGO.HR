@@ -18,8 +18,15 @@ namespace HR.BLL
         /// (format: name=CODE:count,CODE:count;name2=... ; DEF=default fill shift, REST=rest).</summary>
         public static List<string> RotationTemplateNames()
         {
+            return ParseRotationTemplateNames(SettingsBLL.GetString("Sch.RotationTemplates", ""));
+        }
+
+        /// <summary>PURE: parses the raw Sch.RotationTemplates value into the list
+        /// of template names (entries without '=' are skipped, names are trimmed).
+        /// No settings access, no database - fully regression-testable (SC3).</summary>
+        public static List<string> ParseRotationTemplateNames(string raw)
+        {
             List<string> names = new List<string>();
-            string raw = SettingsBLL.GetString("Sch.RotationTemplates", "");
             string[] templates = raw.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
             foreach (string template in templates)
             {
@@ -36,7 +43,16 @@ namespace HR.BLL
         /// <summary>Parses one rotation template into its (shiftCode, dayCount) pattern.</summary>
         public static List<KeyValuePair<string, int>> RotationTemplateSpec(string templateName)
         {
-            string raw = SettingsBLL.GetString("Sch.RotationTemplates", "");
+            return ParseRotationTemplateSpec(SettingsBLL.GetString("Sch.RotationTemplates", ""), templateName);
+        }
+
+        /// <summary>PURE: parses the raw Sch.RotationTemplates value and returns the
+        /// (shiftCode, dayCount) pattern of the named template. Codes are uppercased;
+        /// entries without a valid CODE:count pair are skipped; throws
+        /// BusinessException for a non-positive count, an empty pattern or an
+        /// unknown template name. No settings access, no database (SC4).</summary>
+        public static List<KeyValuePair<string, int>> ParseRotationTemplateSpec(string raw, string templateName)
+        {
             string[] templates = raw.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
             foreach (string template in templates)
             {

@@ -21,6 +21,7 @@ namespace HR.Tests
             LeaveEngineTests.RunAll();
             LeaveWorkflowTests.RunAll();
             LeaveOpsTests.RunAll();
+            ScheduleRulesTests.RunAll();
             return TestRunner.Finish();
         }
     }

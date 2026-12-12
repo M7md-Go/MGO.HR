@@ -271,7 +271,9 @@ namespace HR.BLL
             return total;
         }
 
-        private static void ValidatePeriod(int year, int month)
+        /// <summary>Pure period-bounds guard (year 2000-2100, month 1-12) -
+        /// public so the SC6 regression test can pin the accepted ranges.</summary>
+        public static void ValidatePeriod(int year, int month)
         {
             if (year < 2000 || year > 2100)
             {
