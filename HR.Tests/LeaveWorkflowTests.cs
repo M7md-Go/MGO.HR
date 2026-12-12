@@ -28,6 +28,68 @@ namespace HR.Tests
             TestRunner.Run("LW7: permissions - 1-2h bounds validated in the BLL", TestPermissionValidateBounds);
             TestRunner.Run("LW8: early return - refund = posted minus used, never negative", TestEarlyReturnRefundedDays);
             TestRunner.Run("LW9: workflow - entry-kind constants stay distinct and non-empty", TestEntryKindConstants);
+            TestRunner.Run("LW10: workflow - full state-transition matrix", TestStateTransitionMatrix);
+            TestRunner.Run("LW11: workflow - status constants stay the stored DB literals", TestStatusConstantsAreDbLiterals);
+            TestRunner.Run("LW12: ledger - cancel reverse entry restores the balance exactly", TestCancelReverseRoundTrip);
+        }
+
+        /// <summary>The complete phase-4 regression matrix: for every stored
+        /// status (plus the hostile null/empty inputs) exactly one decision
+        /// must be legal. Any change to the lifecycle must update this table
+        /// consciously, not silently.</summary>
+        private static void TestStateTransitionMatrix()
+        {
+            string[] statuses = new string[]
+            {
+                LeaveWorkflowBLL.StatusPending,
+                LeaveWorkflowBLL.StatusApproved,
+                LeaveWorkflowBLL.StatusRejected,
+                LeaveWorkflowBLL.StatusPosted,
+                LeaveWorkflowBLL.StatusCancelled,
+                null,
+                ""
+            };
+            foreach (string status in statuses)
+            {
+                bool post = status == LeaveWorkflowBLL.StatusApproved;
+                bool decide = status == LeaveWorkflowBLL.StatusPending;
+                bool cancel = status == LeaveWorkflowBLL.StatusPosted;
+                Check.Equal(post, LeaveWorkflowBLL.CanPost(status), "CanPost(" + status + ")");
+                Check.Equal(decide, LeaveWorkflowBLL.CanApprove(status), "CanApprove(" + status + ")");
+                Check.Equal(decide, LeaveWorkflowBLL.CanReject(status), "CanReject(" + status + ")");
+                Check.Equal(cancel, LeaveWorkflowBLL.CanCancelPosted(status), "CanCancelPosted(" + status + ")");
+            }
+            // Posted is terminal for decisions: an approved-and-posted request
+            // can never go back to Pending through any public path.
+            Check.True(!LeaveWorkflowBLL.CanApprove(LeaveWorkflowBLL.StatusPosted), "Posted cannot be re-approved");
+            Check.True(!LeaveWorkflowBLL.CanPost(LeaveWorkflowBLL.StatusCancelled), "Cancelled cannot be re-posted");
+        }
+
+        private static void TestStatusConstantsAreDbLiterals()
+        {
+            // the status strings are persisted verbatim in LeaveRequests.Status;
+            // renaming them silently would orphan every stored row - pinned here
+            Check.Equal("Pending", LeaveWorkflowBLL.StatusPending, "Pending literal");
+            Check.Equal("Approved", LeaveWorkflowBLL.StatusApproved, "Approved literal");
+            Check.Equal("Rejected", LeaveWorkflowBLL.StatusRejected, "Rejected literal");
+            Check.Equal("Posted", LeaveWorkflowBLL.StatusPosted, "Posted literal");
+            Check.Equal("Cancelled", LeaveWorkflowBLL.StatusCancelled, "Cancelled literal");
+            Check.Equal("LeaveDeduction", LeaveWorkflowBLL.EntryDeduction, "deduction kind literal");
+            Check.Equal("LeaveCancellation", LeaveWorkflowBLL.EntryCancellation, "cancellation kind literal");
+        }
+
+        private static void TestCancelReverseRoundTrip()
+        {
+            // posting deducts -d, cancelling writes +d: the pair must be an
+            // exact no-op on the balance for integral and fractional days
+            decimal[] days = new decimal[] { 1m, 5m, 8m, 0.5m, 2.5m, 7.25m };
+            foreach (decimal d in days)
+            {
+                decimal available = 21m;
+                decimal afterPost = LeaveWorkflowBLL.BalanceAfter(available, -d);
+                decimal afterCancel = LeaveWorkflowBLL.BalanceAfter(afterPost, d);
+                Check.Equal(available, afterCancel, "reverse round-trip for " + d.ToString(CultureInfo.InvariantCulture));
+            }
         }
 
         private static void TestCanPostStateMachine()

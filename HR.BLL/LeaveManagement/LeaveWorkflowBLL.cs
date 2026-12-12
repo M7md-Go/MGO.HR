@@ -45,6 +45,31 @@ namespace HR.BLL.LeaveManagement
             return status == StatusApproved;
         }
 
+        /// <summary>Pure workflow state machine: which statuses may be approved
+        /// or rejected. Both decisions are only reachable from Pending, so a
+        /// Posted/Cancelled/Rejected request can never be re-decided. Unit
+        /// tested (LW10) so the transition table cannot silently regress.</summary>
+        public static bool CanApprove(string status)
+        {
+            return status == StatusPending;
+        }
+
+        /// <summary>Pure workflow state machine: rejection shares the guard of
+        /// approval (same source state, different target).</summary>
+        public static bool CanReject(string status)
+        {
+            return status == StatusPending;
+        }
+
+        /// <summary>Pure workflow state machine: only a POSTED request may be
+        /// cancelled, and the cancellation writes a reverse ledger entry - the
+        /// original deduction is never edited or deleted (rule 13.3). Unit
+        /// tested (LW10).</summary>
+        public static bool CanCancelPosted(string status)
+        {
+            return status == StatusPosted;
+        }
+
         /// <summary>Pure helper: balance-after = balance-before + signed amount.</summary>
         public static decimal BalanceAfter(decimal? balanceBefore, decimal amount)
         {
@@ -142,7 +167,7 @@ namespace HR.BLL.LeaveManagement
             {
                 throw new BusinessException("طلب الإجازة غير موجود.");
             }
-            if (stored.Status != StatusPosted)
+            if (!CanCancelPosted(stored.Status))
             {
                 throw new BusinessException("الإلغاء متاح للطلبات المُرحَّلة فقط — حالة الطلب الحالية: " + stored.Status + ".");
             }
