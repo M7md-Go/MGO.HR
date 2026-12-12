@@ -234,7 +234,9 @@ namespace HR.UI.UI
             CheckBox check = new CheckBox();
             check.Text = text;
             check.AutoSize = true;
-            check.Location = new Point(right - check.PreferredWidth, row);
+            // CheckBox has no PreferredWidth - measure through the generic path
+            int width = check.GetPreferredSize(Size.Empty).Width;
+            check.Location = new Point(right - width, row);
             return check;
         }
 
@@ -310,7 +312,7 @@ namespace HR.UI.UI
         {
             try
             {
-                List<LeavePolicyVersionRecord> versions = LeavePolicyVersionDAL.List(200);
+                List<LeavePolicyVersionRecord> versions = LeaveBLL.PolicyVersions(200);
                 _grid.Columns.Clear();
                 _grid.Rows.Clear();
 

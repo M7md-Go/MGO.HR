@@ -226,6 +226,21 @@ namespace HR.BLL
             return MaterializeBalance(employeeId, year, leaveTypeId);
         }
 
+        /// <summary>Number of stored balance rows for one balance year - the
+        /// fiscal-years screen reads it through this BLL wrapper (HR.UI must
+        /// not reach HR.DAL directly).</summary>
+        public static int CountBalances(int year)
+        {
+            return LeaveDAL.CountBalances(year);
+        }
+
+        /// <summary>Latest policy-version records for the policies screen -
+        /// same UI-to-BLL-only rule as above.</summary>
+        public static List<LeavePolicyVersionRecord> PolicyVersions(int maxRows)
+        {
+            return LeavePolicyVersionDAL.List(maxRows);
+        }
+
         public static List<LeaveBalance> Balances(int employeeId, int year)
         {
             List<LeaveBalance> balances = new List<LeaveBalance>();

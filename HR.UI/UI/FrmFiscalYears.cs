@@ -109,7 +109,7 @@ namespace HR.UI.UI
                 {
                     DateTime start = LeaveBLL.FiscalStart(year);
                     DateTime end = LeaveBLL.FiscalStart(year + 1).Date.AddDays(-1);
-                    int balanceCount = LeaveDAL.CountBalances(year);
+                    int balanceCount = LeaveBLL.CountBalances(year);
 
                     int rowIndex = _grid.Rows.Add();
                     DataGridViewRow row = _grid.Rows[rowIndex];
