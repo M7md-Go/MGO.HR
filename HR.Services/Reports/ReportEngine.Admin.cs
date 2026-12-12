@@ -13,6 +13,7 @@ namespace HR.Services
         /// <summary>جرد أجهزة البصمة: الحالة، آخر مزامنة، آخر استجابة.</summary>
         public static ReportData DeviceInventory()
         {
+            Guard("Reports.View");
             List<Device> rows = DeviceDAL.GetAll(true);
             ReportData report = new ReportData();
             report.Title = "جرد أجهزة البصمة";
@@ -42,6 +43,8 @@ namespace HR.Services
         /// <summary>المستخدمون والأدوار — قائمة إدارِية (بدون أي كلمات مرور).</summary>
         public static ReportData UsersReport()
         {
+            Guard("Reports.View");
+            Guard("Users.Manage");
             List<UserView> rows = UserDAL.ListUsers();
             ReportData report = new ReportData();
             report.Title = "المستخدمون والأدوار";
@@ -70,6 +73,8 @@ namespace HR.Services
         /// <summary>سجل محاولات الدخول — آخر 500 محاولة (ناجحة وفاشلة).</summary>
         public static ReportData LoginHistoryReport(int maxRows)
         {
+            Guard("Reports.View");
+            Guard("Users.Manage");
             List<LoginHistory> rows = UserDAL.SearchLoginHistory(null, maxRows);
             ReportData report = new ReportData();
             report.Title = "سجل محاولات الدخول";
@@ -102,6 +107,8 @@ namespace HR.Services
         /// <summary>سجل العمليات (التدقيق) — ينطبق عليه صلاحية إدارِية قبل الاستدعاء.</summary>
         public static ReportData AuditTrail(DateTime fromDate, DateTime toDate)
         {
+            Guard("Reports.View");
+            Guard("Audit.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<AuditLog> rows = AuditDAL.Search(null, null, fromDate, toDate, 2000);
             ReportData report = new ReportData();
@@ -136,6 +143,7 @@ namespace HR.Services
         /// <summary>سجل تغييرات الموظف — يتطلب تحديد موظف (فلتر الموظف في شريط التقرير).</summary>
         public static ReportData EmployeeHistoryReport(DateTime fromDate, DateTime toDate, int employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<EmployeeHistory> rows = EmployeeHistoryDAL.GetForEmployee(employeeId, 1000);
             ReportData report = new ReportData();

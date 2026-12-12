@@ -10,6 +10,32 @@ namespace HR.Services
     /// formatting, parsing, lookups and Arabic status mapping.</summary>
     public static partial class ReportEngine
     {
+
+        // ---------------- permission guards (phase-3 item SV3b, coupling N1) ----------------
+
+        /// <summary>
+        /// N1 defence-in-depth: this engine reads HR.DAL directly because HR.BLL
+        /// depends on HR.Services (the reverse reference is impossible), so the
+        /// BLL permission checks cannot wrap it. Every public report therefore
+        /// re-checks the permission here - the same pattern as the in-BLL
+        /// re-checks on sensitive operations. "Reports.View" matches the menu
+        /// gate of the reports screen, so no legitimate reports user is affected.
+        /// </summary>
+        private static void Guard(string permissionKey)
+        {
+            AppContext.RequirePermission(permissionKey);
+        }
+
+        /// <summary>Passes when the session holds ANY of the keys (administrators
+        /// always pass; an empty list denies - same fail-safe rule as AppContext).</summary>
+        private static void GuardAny(string[] permissionKeys)
+        {
+            if (!AppContext.HasAnyPermission(permissionKeys))
+            {
+                throw new System.Security.SecurityException(
+                    "ليس لديك الصلاحية لتنفيذ هذه العملية.");
+            }
+        }
         // ---------------- helpers ----------------
 
         /// <summary>Aggregation accumulator for summary reports.</summary>

@@ -15,6 +15,7 @@ namespace HR.Services
         /// <summary>تقرير الإجازات (rule 19).</summary>
         public static ReportData Leaves(DateTime fromDate, DateTime toDate, string status, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<LeaveRequestView> rows = LeaveDAL.SearchRequests(EmptyToNull(status), employeeId,
                 fromDate, toDate, MaxRows);
@@ -50,6 +51,7 @@ namespace HR.Services
         /// <summary>تقرير المأموريات (rule 19).</summary>
         public static ReportData Missions(DateTime fromDate, DateTime toDate, string status, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<MissionView> rows = MissionDAL.Search(EmptyToNull(status), employeeId, fromDate, toDate, MaxRows);
             ReportData report = new ReportData();
@@ -82,6 +84,7 @@ namespace HR.Services
         /// <summary>تقرير الجزاءات (rule 19).</summary>
         public static ReportData Penalties(DateTime fromDate, DateTime toDate, string typeCode, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<PenaltyView> rows = PenaltyDAL.Search(employeeId, fromDate, toDate, EmptyToNull(typeCode), MaxRows);
             ReportData report = new ReportData();
@@ -116,6 +119,7 @@ namespace HR.Services
         /// <summary>تقرير الساعات الإضافية (rule 19).</summary>
         public static ReportData Overtime(DateTime fromDate, DateTime toDate, string status, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<OvertimeView> rows = OvertimeDAL.Search(fromDate, toDate, employeeId, EmptyToNull(status), MaxRows);
             ReportData report = new ReportData();
@@ -154,6 +158,8 @@ namespace HR.Services
         public static ReportData RawFingerprint(DateTime fromTime, DateTime toTime,
             int? deviceId, int? employeeId)
         {
+            Guard("Reports.View");
+            GuardAny(new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" });
             NormalizeRange(ref fromTime, ref toTime);
             List<FingerprintLogView> rows = FingerprintDAL.SearchLogs(
                 deviceId == 0 ? (int?)null : deviceId, employeeId, fromTime, toTime, MaxRows);
@@ -181,6 +187,7 @@ namespace HR.Services
         /// <summary>تقرير الموظفين (rule 19).</summary>
         public static ReportData EmployeeDirectory(bool includeArchived)
         {
+            Guard("Reports.View");
             EmployeeSearchFilter filter = new EmployeeSearchFilter();
             filter.IncludeArchived = includeArchived;
             filter.PageSize = MaxRows;
@@ -220,6 +227,7 @@ namespace HR.Services
         /// <summary>أرصدة الإجازات — سجل الأرصدة لسنة رصيد عبر كل الموظفين (تصفية اختيارية بموظف).</summary>
         public static ReportData LeaveBalances(int balanceYear, int? employeeId)
         {
+            Guard("Reports.View");
             List<LeaveBalanceLedgerView> rows = LeaveDAL.BrowseBalances(balanceYear, null);
             ReportData report = new ReportData();
             report.Title = "أرصدة الإجازات";
@@ -264,6 +272,7 @@ namespace HR.Services
         /// <summary>ملخص الإجازات حسب النوع — تجميع الطلبات المعتمدة داخل نطاق زمني (نافذة السنة المالية).</summary>
         public static ReportData LeaveSummaryByType(DateTime fromDate, DateTime toDate)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<LeaveRequestView> rows = LeaveDAL.SearchRequests("Approved", null, fromDate, toDate, MaxRows);
             List<string> typeOrder = new List<string>();
@@ -317,6 +326,7 @@ namespace HR.Services
         /// <summary>ملخص الساعات الإضافية لكل موظف لشهر محدد.</summary>
         public static ReportData OvertimeSummary(int year, int month)
         {
+            Guard("Reports.View");
             DateTime fromDate = new DateTime(year, month, 1);
             DateTime toDate = fromDate.AddMonths(1).AddDays(-1);
             List<OvertimeView> rows = OvertimeDAL.Search(fromDate, toDate, null, null, MaxRows);
@@ -383,6 +393,7 @@ namespace HR.Services
         public static ReportData Absences(DateTime fromDate, DateTime toDate,
             int? departmentId, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<AttendanceView> rows = AttendanceDAL.Browse(fromDate, toDate, employeeId,
                 departmentId == 0 ? (int?)null : departmentId, MaxRows);
@@ -413,6 +424,7 @@ namespace HR.Services
         /// <summary>استثناءات الحضور — مخرجات محرك الحضور والتصحيحات اليدوية داخل نطاق زمني.</summary>
         public static ReportData AttendanceExceptions(DateTime fromDate, DateTime toDate, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<AttendanceExceptionView> rows = AttendanceExceptionDAL.Browse(employeeId, fromDate, toDate, null, MaxRows);
             ReportData report = new ReportData();
@@ -440,6 +452,7 @@ namespace HR.Services
         /// <summary>تصحيحات الحضور اليدوية داخل نطاق زمني مع فلتر الحالة.</summary>
         public static ReportData Adjustments(DateTime fromDate, DateTime toDate, string status, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<AttendanceAdjustmentView> rows = AttendanceAdjustmentDAL.Browse(
                 EmptyToNull(status), employeeId, fromDate, toDate, MaxRows);
@@ -471,6 +484,7 @@ namespace HR.Services
         /// <summary>العطل الرسمية لسنة التقويم المختارة (تشمل المتكررة سنويًا).</summary>
         public static ReportData PublicHolidays(int year)
         {
+            Guard("Reports.View");
             DateTime fromDate = new DateTime(year, 1, 1);
             DateTime toDate = new DateTime(year, 12, 31);
             List<PublicHoliday> rows = PublicHolidayDAL.List(fromDate, toDate);
@@ -498,6 +512,7 @@ namespace HR.Services
         /// <summary>توزيع الورديات في الجدول الشهري لشهر محدد — ملخص لكل موظف.</summary>
         public static ReportData SchedulesReport(int year, int month)
         {
+            Guard("Reports.View");
             MonthlySchedule schedule = ScheduleDAL.GetSchedule(year, month);
             if (schedule == null)
             {

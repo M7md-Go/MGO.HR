@@ -26,6 +26,7 @@ namespace HR.Services
         public static ReportData DailyAttendance(DateTime fromDate, DateTime toDate,
             int? departmentId, int? employeeId)
         {
+            Guard("Reports.View");
             NormalizeRange(ref fromDate, ref toDate);
             List<AttendanceView> rows = AttendanceDAL.Browse(fromDate, toDate, employeeId,
                 departmentId == 0 ? (int?)null : departmentId, MaxRows);
@@ -84,6 +85,7 @@ namespace HR.Services
         /// <summary>تقرير الحضور الشهري (rules 19) — one summary row per employee.</summary>
         public static ReportData MonthlyAttendanceSummary(int year, int month, int? departmentId, int? employeeId)
         {
+            Guard("Reports.View");
             DateTime fromDate = new DateTime(year, month, 1);
             DateTime toDate = fromDate.AddMonths(1).AddDays(-1);
             List<AttendanceView> rows = AttendanceDAL.Browse(fromDate, toDate, employeeId,
@@ -148,6 +150,7 @@ namespace HR.Services
         /// <summary>تحليلي: ملخص التأخير حسب القسم لشهر محدد (مرات، دقائق، متوسط، أكثر يوم تأخيرًا).</summary>
         public static ReportData LateByDepartment(int year, int month)
         {
+            Guard("Reports.View");
             DateTime fromDate = new DateTime(year, month, 1);
             DateTime toDate = fromDate.AddMonths(1).AddDays(-1);
             List<AttendanceView> rows = AttendanceDAL.Browse(fromDate, toDate, null, null, MaxRows);
@@ -242,6 +245,7 @@ namespace HR.Services
         /// <summary>تحليلي: المصفوفة الشهرية للحضور — صف لكل موظف وعمود لكل يوم (رموز يومية).</summary>
         public static ReportData AttendanceMatrixReport(int year, int month, int? departmentId)
         {
+            Guard("Reports.View");
             DateTime fromDate = new DateTime(year, month, 1);
             DateTime toDate = fromDate.AddMonths(1).AddDays(-1);
             int daysInMonth = DateTime.DaysInMonth(year, month);
@@ -345,6 +349,7 @@ namespace HR.Services
         /// <summary>تقرير ملخص القسم (rule 19) — monthly aggregates per department.</summary>
         public static ReportData DepartmentMonthlySummary(int year, int month)
         {
+            Guard("Reports.View");
             ReportData perEmployee = MonthlyAttendanceSummary(year, month, null, null);
             Dictionary<string, DailyTotals> byDepartment = new Dictionary<string, DailyTotals>();
             Dictionary<string, string> departmentOf = new Dictionary<string, string>();
