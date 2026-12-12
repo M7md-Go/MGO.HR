@@ -56,7 +56,7 @@ LicenseStudio ──► مستقل تمامًا (لا مراجع مشاريع)
 
 ## 4. تنظيم بقية المشاريع (كما هو قبل المرحلة الثانية)
 
-- `HR.BLL`: ملفات مسطحة + `LeaveEngine/` + `LeaveManagement/`. إعادة التنظيم إلى مجلدات (Leaves/Attendance/Schedules/...) هي **المرحلة الثانية** وتنتظر موافقة المستخدم.
+- `HR.BLL` (بعد BL2a): `Employees/ Attendance/ Leaves/ Schedules/ Fingerprint/ Backup/ Licensing/ Permissions/ Common/` + `LeaveEngine/` و`LeaveManagement/` — الجذر يحمل csproj وProperties/ فقط.
 - `HR.Services`: 9 ملفات مسطحة (المحركات + ZkGateway + ExcelWriter). التنظيم هو **المرحلة الثالثة**.
 - `HR.UI`: 94 ملفًا. التنظيم هو **المرحلة السادسة**.
 
