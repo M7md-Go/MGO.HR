@@ -24,16 +24,45 @@ namespace HR.Tests
         private static PostgreSqlSchemaUpgrades.UpgradeState CurrentState()
         {
             PostgreSqlSchemaUpgrades.UpgradeState state = new PostgreSqlSchemaUpgrades.UpgradeState();
+            // core tables the columns live in
             state.Tables.Add("overtime");
             state.Tables.Add("missions");
+            state.Tables.Add("leaverequests");
             state.Columns.Add("overtime.createdat");
             state.Columns.Add("missions.createdby");
+            // LV phase 2: the seven leave-service tables and their indexes
+            state.Tables.Add("leaveledger");
+            state.Tables.Add("sickcycles");
+            state.Tables.Add("sickconsumptions");
+            state.Tables.Add("parttimeperiods");
+            state.Tables.Add("leavepermissions");
+            state.Tables.Add("leaveearlyreturns");
+            state.Tables.Add("leavepolicyversions");
+            state.Indexes.Add("ix_levledger_emp");
+            state.Indexes.Add("ix_levledger_leave");
+            state.Indexes.Add("ix_sickcycle_emp");
+            state.Indexes.Add("ix_sickcons_cycle");
+            state.Indexes.Add("ix_parttime_emp");
+            state.Indexes.Add("ix_levperm_empdate");
+            state.Indexes.Add("ix_earlyret_leave");
+            // LV phase 2: Posted-workflow columns on leave requests
+            state.Columns.Add("leaverequests.postedat");
+            state.Columns.Add("leaverequests.postedby");
+            state.Columns.Add("leaverequests.policysnapshot");
             state.SettingKeys.Add("Att.MaxAllowedLatePerIncident");
             state.SettingKeys.Add("Att.MonthlyLateAllowanceMin");
             state.SettingKeys.Add("Fp.ManualEntryEnabled");
             state.SettingKeys.Add("Fp.ManualEntryMaxDaysBack");
+            // the two system keys plus the seven LV-phase-2 leave keys
             state.PermissionKeys.Add("Fingerprint.ManualEntry");
             state.PermissionKeys.Add("System.MonthLock");
+            state.PermissionKeys.Add("Leave.Post");
+            state.PermissionKeys.Add("Leaves.Adjust");
+            state.PermissionKeys.Add("Leaves.Permissions");
+            state.PermissionKeys.Add("Leaves.PermissionsExceed");
+            state.PermissionKeys.Add("Leaves.PartTime");
+            state.PermissionKeys.Add("Leaves.EarlyReturn");
+            state.PermissionKeys.Add("Leaves.Policy");
             return state;
         }
 
@@ -45,33 +74,50 @@ namespace HR.Tests
 
         private static void TestLegacyStateFullPlan()
         {
-            // A legacy database has all the tables (IsInitialized only checks
-            // the core ones) but none of the columns/seeds added afterwards.
+            // A legacy database has the two upgraded core tables (IsInitialized
+            // only checks the core ones, so a missing leave schema means the
+            // full script runs instead) but none of the columns/seeds added
+            // afterwards. The plan must cover every seed: 7 CREATE TABLE +
+            // 7 CREATE INDEX + 2 ALTER TABLE + 4 AppSettings + 9 Permissions.
             PostgreSqlSchemaUpgrades.UpgradeState legacy = new PostgreSqlSchemaUpgrades.UpgradeState();
             legacy.Tables.Add("overtime");
             legacy.Tables.Add("missions");
             List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
-            Check.Equal(8, plan.Count, "2 columns + 4 settings + 2 permissions");
+            Check.Equal(29, plan.Count,
+                "7 tables + 7 indexes + 2 columns + 4 settings + 9 permissions");
+
+            List<string> creates = plan.Where(s => s.StartsWith("CREATE TABLE IF NOT EXISTS", StringComparison.Ordinal)).ToList();
+            Check.Equal(7, creates.Count, "seven additive leave-service tables");
+            List<string> indexCreates = plan.Where(s => s.StartsWith("CREATE INDEX IF NOT EXISTS", StringComparison.Ordinal)).ToList();
+            Check.Equal(7, indexCreates.Count, "seven additive indexes for the new tables");
 
             List<string> alters = plan.Where(s => s.StartsWith("ALTER TABLE", StringComparison.Ordinal)).ToList();
-            Check.Equal(2, alters.Count, "two ALTER TABLE statements");
+            Check.Equal(2, alters.Count, "two ALTER TABLE statements (leaverequests columns only apply when that table exists)");
             Check.True(alters.Contains("ALTER TABLE overtime ADD COLUMN createdat TIMESTAMP(0)"),
                 "Overtime.CreatedAt emitted with lowercase unquoted identifiers matching the catalog");
             Check.True(alters.Contains("ALTER TABLE missions ADD COLUMN createdby INTEGER"),
                 "Missions.CreatedBy emitted with lowercase unquoted identifiers matching the catalog");
 
             List<string> inserts = plan.Where(s => s.StartsWith("INSERT INTO", StringComparison.Ordinal)).ToList();
-            Check.Equal(6, inserts.Count, "four AppSettings seeds + two Permissions seeds");
+            Check.Equal(13, inserts.Count, "four AppSettings seeds + nine Permissions seeds");
             Check.True(inserts.All(s => s.Contains("WHERE NOT EXISTS")),
                 "every INSERT is guarded so a re-run can never duplicate a row");
             Check.True(inserts.Count(s => s.Contains("INSERT INTO AppSettings")) == 4, "four AppSettings seeds");
-            Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 2, "two Permissions seeds");
+            Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 9, "nine Permissions seeds");
             Check.True(inserts.Any(s => s.Contains("'Fingerprint.ManualEntry'")),
                 "the manual-entry permission seed is present");
             Check.True(inserts.Any(s => s.Contains("'System.MonthLock'")),
                 "the month-lock permission seed is present");
             Check.True(inserts.Any(s => s.Contains("'Att.MonthlyLateAllowanceMin'")),
                 "the monthly late allowance seed is present");
+            Check.True(inserts.Any(s => s.Contains("'Leave.Post'"))
+                && inserts.Any(s => s.Contains("'Leaves.Adjust'"))
+                && inserts.Any(s => s.Contains("'Leaves.Permissions'"))
+                && inserts.Any(s => s.Contains("'Leaves.PermissionsExceed'"))
+                && inserts.Any(s => s.Contains("'Leaves.PartTime'"))
+                && inserts.Any(s => s.Contains("'Leaves.EarlyReturn'"))
+                && inserts.Any(s => s.Contains("'Leaves.Policy'")),
+                "the seven LV-phase-2 leave permission seeds are present");
         }
 
         private static void TestIdempotentReplan()
@@ -85,7 +131,15 @@ namespace HR.Tests
             PostgreSqlSchemaUpgrades.UpgradeState after = new PostgreSqlSchemaUpgrades.UpgradeState();
             foreach (string statement in plan)
             {
-                if (statement.StartsWith("ALTER TABLE", StringComparison.Ordinal))
+                if (statement.StartsWith("CREATE TABLE IF NOT EXISTS", StringComparison.Ordinal))
+                {
+                    after.Tables.Add(TokenAfterKeyword(statement, "IF NOT EXISTS "));
+                }
+                else if (statement.StartsWith("CREATE INDEX IF NOT EXISTS", StringComparison.Ordinal))
+                {
+                    after.Indexes.Add(TokenAfterKeyword(statement, "IF NOT EXISTS "));
+                }
+                else if (statement.StartsWith("ALTER TABLE", StringComparison.Ordinal))
                 {
                     string[] parts = statement.Split(new char[] { ' ' }, StringSplitOptions.None);
                     string table = parts[2];
@@ -107,6 +161,16 @@ namespace HR.Tests
 
             Check.True(after.Tables.Contains("overtime") && after.Tables.Contains("missions"),
                 "simulated apply registered the tables the columns live in");
+            Check.True(after.Tables.Contains("leaveledger") && after.Tables.Contains("sickcycles")
+                && after.Tables.Contains("sickconsumptions") && after.Tables.Contains("parttimeperiods")
+                && after.Tables.Contains("leavepermissions") && after.Tables.Contains("leaveearlyreturns")
+                && after.Tables.Contains("leavepolicyversions"),
+                "simulated apply registered the seven LV-phase-2 tables from the CREATE TABLE statements");
+            Check.True(after.Indexes.Contains("ix_levledger_emp") && after.Indexes.Contains("ix_levledger_leave")
+                && after.Indexes.Contains("ix_sickcycle_emp") && after.Indexes.Contains("ix_sickcons_cycle")
+                && after.Indexes.Contains("ix_parttime_emp") && after.Indexes.Contains("ix_levperm_empdate")
+                && after.Indexes.Contains("ix_earlyret_leave"),
+                "simulated apply registered the seven LV-phase-2 indexes from the CREATE INDEX statements");
             Check.True(after.Columns.Contains("overtime.createdat")
                 && after.Columns.Contains("missions.createdby"),
                 "simulated apply registered the added columns");
@@ -118,6 +182,10 @@ namespace HR.Tests
                 "the setting seed keys were extracted from the guarded INSERTs");
             Check.True(after.PermissionKeys.Contains("Fingerprint.ManualEntry"),
                 "the permission seed key was extracted from the guarded INSERT");
+            Check.Equal(9, after.PermissionKeys.Count, "nine permission seeds applied");
+            Check.True(after.PermissionKeys.Contains("Leave.Post")
+                && after.PermissionKeys.Contains("Leaves.Policy"),
+                "the LV-phase-2 permission keys were extracted from the guarded INSERTs");
 
             Check.Equal(0, PostgreSqlSchemaUpgrades.BuildUpgradePlan(after).Count,
                 "no plan remains after the state converges to the seed set");
@@ -129,6 +197,14 @@ namespace HR.Tests
             int end = statement.IndexOf(')', start);
             string quoted = statement.Substring(start, end - start);
             return quoted.Trim('\'').Replace("''", "'");
+        }
+
+        private static string TokenAfterKeyword(string statement, string marker)
+        {
+            int start = statement.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
+            string rest = statement.Substring(start);
+            int end = rest.IndexOf(' ');
+            return end < 0 ? rest : rest.Substring(0, end);
         }
     }
 }

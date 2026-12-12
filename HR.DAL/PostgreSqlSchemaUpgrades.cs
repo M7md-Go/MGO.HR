@@ -157,13 +157,26 @@ namespace HR.DAL
         /// that converge the probed state to the current seed set. Identifiers
         /// are emitted unquoted so they fold to the lowercase catalog names the
         /// generated schema uses (same folding rule as the M8 translator).
+        /// Tables and indexes are emitted only when absent from the probed
+        /// state (the statements stay guarded by IF NOT EXISTS, but a current
+        /// database must plan to ZERO statements - DB41 pins that contract).
         /// </summary>
         public static List<string> BuildUpgradePlan(UpgradeState state)
         {
             List<string> plan = new List<string>();
             foreach (string tableStatement in TableSeeds)
             {
-                plan.Add(tableStatement);
+                if (tableStatement.StartsWith(IndexPrefix, StringComparison.Ordinal))
+                {
+                    if (!state.Indexes.Contains(TokenAfter(tableStatement, IndexPrefix)))
+                    {
+                        plan.Add(tableStatement);
+                    }
+                }
+                else if (!state.Tables.Contains(TokenAfter(tableStatement, TablePrefix)))
+                {
+                    plan.Add(tableStatement);
+                }
             }
             foreach (string[] column in ColumnSeeds)
             {
@@ -202,6 +215,7 @@ namespace HR.DAL
         {
             public HashSet<string> Tables = new HashSet<string>();
             public HashSet<string> Columns = new HashSet<string>();
+            public HashSet<string> Indexes = new HashSet<string>();
             public HashSet<string> SettingKeys = new HashSet<string>();
             public HashSet<string> PermissionKeys = new HashSet<string>();
         }
@@ -235,6 +249,18 @@ namespace HR.DAL
             }
             using (DbCommand command = connection.CreateCommand())
             {
+                command.CommandText = "SELECT lower(indexname) FROM pg_indexes "
+                    + "WHERE schemaname = current_schema()";
+                using (DbDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        state.Indexes.Add(reader.GetString(0));
+                    }
+                }
+            }
+            using (DbCommand command = connection.CreateCommand())
+            {
                 command.CommandText = "SELECT SettingKey FROM AppSettings";
                 using (DbDataReader reader = command.ExecuteReader())
                 {
@@ -256,6 +282,16 @@ namespace HR.DAL
                 }
             }
             return state;
+        }
+
+        private const string TablePrefix = "CREATE TABLE IF NOT EXISTS ";
+        private const string IndexPrefix = "CREATE INDEX IF NOT EXISTS ";
+
+        private static string TokenAfter(string statement, string prefix)
+        {
+            string rest = statement.Substring(prefix.Length);
+            int end = rest.IndexOf(' ');
+            return end < 0 ? rest : rest.Substring(0, end);
         }
 
         private static string ColumnKey(string tableName, string columnName)

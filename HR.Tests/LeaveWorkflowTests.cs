@@ -200,13 +200,20 @@ namespace HR.Tests
 
             List<EntitlementPeriodInput> mapped = PartTimeBLL.ToEntitlementPeriods(periods, fiscalStart, fiscalEnd);
             Check.Equal(4, mapped.Count, "outside-window period must be skipped, the rest mapped");
-            Check.Equal(fiscalStart, mapped[0].StartDate, "clamped start must equal the fiscal start");
-            Check.Equal(new DateTime(2026, 9, 30), mapped[0].EndDate, "clamped end must keep the period end");
-            Check.Equal(0.5m, mapped[0].OrdinaryRatio, "clamped period must keep its ratio");
-            Check.Equal(0.65m, mapped[1].OrdinaryRatio, "inside period must keep its ratio");
-            Check.True(mapped[1].Reason.IndexOf("65", StringComparison.Ordinal) >= 0, "reason must mention the ratio");
-            Check.True(mapped[1].DecisionSource.IndexOf("77", StringComparison.Ordinal) >= 0, "decision source must carry the decision number");
+            // the mapper preserves the INPUT order, so mapped[0] is the fully
+            // inside period, mapped[1] the clamped-start one, mapped[2] the
+            // clamped-end one and mapped[3] the null-ratios one
+            Check.Equal(new DateTime(2026, 10, 1), mapped[0].StartDate, "inside period must keep its own start");
+            Check.Equal(new DateTime(2026, 12, 31), mapped[0].EndDate, "inside period must keep its own end");
+            Check.Equal(0.65m, mapped[0].OrdinaryRatio, "inside period must keep its ratio");
+            Check.True(mapped[0].Reason.IndexOf("65", StringComparison.Ordinal) >= 0, "reason must mention the ratio");
+            Check.True(mapped[0].DecisionSource.IndexOf("77", StringComparison.Ordinal) >= 0, "decision source must carry the decision number");
+            Check.Equal(fiscalStart, mapped[1].StartDate, "clamped start must equal the fiscal start");
+            Check.Equal(new DateTime(2026, 9, 30), mapped[1].EndDate, "clamped-start period must keep the period end");
+            Check.Equal(0.5m, mapped[1].OrdinaryRatio, "clamped-start period must keep its ratio");
+            Check.Equal(new DateTime(2027, 4, 1), mapped[2].StartDate, "clamped-end period must keep the period start");
             Check.Equal(fiscalEnd, mapped[2].EndDate, "clamped end must equal the fiscal end");
+            Check.Equal(0.75m, mapped[2].OrdinaryRatio, "clamped-end period must keep its ratio");
             Check.Equal(1m, mapped[3].OrdinaryRatio, "null ratio must default to full entitlement");
             Check.Equal(1m, mapped[3].CasualRatio, "null casual ratio must default to full entitlement");
             Check.True(mapped[3].ExemptFromReduction == false, "part-time periods are never exempt (exemption is maternity/hajj only)");
