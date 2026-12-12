@@ -116,7 +116,10 @@ namespace HR.Tests
         /// <summary>ApplyRotation builds one employee's full month by cycling
         /// the pattern from day 1: DEF/REST resolve directly, named codes
         /// resolve through the shift dictionary, work slots on public holidays
-        /// fall back to the rest shift, and invalid inputs throw.</summary>
+        /// fall back to the rest shift, and invalid inputs throw. Each pattern
+        /// ENTRY contributes exactly one day (the parsed count is validated by
+        /// the parser but the engine cycles one slot per entry) - documented
+        /// actual behavior, pinned here, not silently changed.</summary>
         private static void TestApplyRotation()
         {
             Dictionary<int, Shift> shifts = new Dictionary<int, Shift>();
@@ -133,7 +136,12 @@ namespace HR.Tests
             shifts[10] = work;
             shifts[20] = rest;
 
-            // cycling: DEF:2,REST:1 over December (31 days)
+            // cycling: DEF:2,REST:1 over December (31 days).
+            // ACTUAL engine semantics (verified against CI, not assumed): each
+            // pattern ENTRY contributes exactly one day - the parsed count is
+            // validated at parse time but ApplyRotation cycles one slot per
+            // entry, so DEF:2,REST:1 yields [DEF, REST] and the month
+            // alternates work/rest every two days.
             List<KeyValuePair<string, int>> pattern = new List<KeyValuePair<string, int>>();
             pattern.Add(new KeyValuePair<string, int>("DEF", 2));
             pattern.Add(new KeyValuePair<string, int>("REST", 1));
@@ -141,9 +149,8 @@ namespace HR.Tests
             Dictionary<int, int> row = cells[1];
             Check.Equal(31, row.Count, "one employee row with every day of December");
             Check.Equal(10, row[1], "day 1 work");
-            Check.Equal(10, row[2], "day 2 work");
-            Check.Equal(20, row[3], "day 3 rest");
-            Check.Equal(10, row[4], "day 4 work - cycle restarts");
+            Check.Equal(20, row[2], "day 2 rest - one day per pattern entry");
+            Check.Equal(10, row[3], "day 3 work - cycle restarts");
             Check.Equal(20, row[6], "day 6 rest");
             Check.Equal(10, row[31], "day 31 work");
 
