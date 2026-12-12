@@ -20,6 +20,7 @@ namespace HR.Tests
             DataTransferTests.RunAll();
             LeaveEngineTests.RunAll();
             LeaveWorkflowTests.RunAll();
+            LeaveOpsTests.RunAll();
             return TestRunner.Finish();
         }
     }

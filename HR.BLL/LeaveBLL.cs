@@ -72,6 +72,13 @@ namespace HR.BLL
                 throw new BusinessException("يوجد طلب إجازة متداخل مع نفس الفترة لهذا الموظف (معلّق أو معتمد).");
             }
             CheckBalance(request, type, null);
+            // central conflict service (rules 14/16.1): blocking conflicts
+            // refuse here - the UI is never the only guard; review conflicts
+            // are audit-logged so proceeding always leaves a documented trail
+            List<LeaveConflict> createConflicts = LeaveConflictBLL.Check(
+                request.EmployeeId ?? 0, request.StartDate ?? DateTime.MinValue,
+                request.EndDate ?? DateTime.MinValue, null);
+            LeaveConflictBLL.Enforce(createConflicts, "Leave.Create");
             int leaveId = LeaveDAL.InsertRequest(request);
             LeaveDAL.UpsertBalance(MaterializeBalance(request.EmployeeId ?? 0,
                 (request.StartDate ?? DateTime.Now).Year, leaveTypeId));
@@ -152,6 +159,12 @@ namespace HR.BLL
             request.StartDate = stored.StartDate;
             request.EndDate = stored.EndDate;
             CheckBalance(request, type ?? new LeaveType(), leaveId);
+            // re-check conflicts at approval time (rule 16.1): the schedule,
+            // missions or permissions may have changed since the request
+            List<LeaveConflict> approveConflicts = LeaveConflictBLL.Check(
+                stored.EmployeeId ?? 0, stored.StartDate ?? DateTime.MinValue,
+                stored.EndDate ?? DateTime.MinValue, leaveId);
+            LeaveConflictBLL.Enforce(approveConflicts, "Leave.Approve");
             LeaveDAL.SetRequestStatus(leaveId, StatusApproved, CurrentUserId());
             LeaveDAL.UpsertBalance(MaterializeBalance(stored.EmployeeId ?? 0,
                 (stored.StartDate ?? DateTime.Now).Year, stored.LeaveTypeId ?? 0));

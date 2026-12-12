@@ -225,6 +225,13 @@ namespace HR.UI.UI
                 new string[] { "Leaves.Permissions", "Leaves.Approve" }), null));
             miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت",
                 new string[] { "Leaves.PartTime" }), null));
+            // LV13 (rule 19.2): management screens - policies / fiscal years / carry-forward.
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepolicies", "سياسات الإجازات",
+                new string[] { "Leaves.Policy" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("fiscalyears", "السنوات المالية",
+                new string[] { "Leaves.Approve", "Leaves.Balances" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("carryforward", "إدارة الترحيل",
+                new string[] { "Leaves.Adjust" }), null));
 
             // Tab 4: الجداول الشهرية.
             ToolStripMenuItem miSchedule = new ToolStripMenuItem("الجداول الشهرية");
@@ -505,6 +512,9 @@ namespace HR.UI.UI
                 case "balanceentry": form = new FrmBalanceEntry(); break;
                 case "leavepermissions": form = new FrmLeavePermissions(); break;
                 case "parttime": form = new FrmPartTime(); break;
+                case "leavepolicies": form = new FrmLeavePolicies(); break;
+                case "fiscalyears": form = new FrmFiscalYears(); break;
+                case "carryforward": form = new FrmCarryForward(); break;
                 case "empschedule": form = new FrmEmployeeSchedule(); break;
                 case "schedchanges": form = new FrmScheduleChanges(); break;
                 case "longleavetypes": form = new FrmLongLeaveTypes(); break;

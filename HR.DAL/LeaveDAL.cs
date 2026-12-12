@@ -239,6 +239,97 @@ namespace HR.DAL
                 MapBalance, Db.P(employeeId), Db.P(year));
         }
 
+        /// <summary>All balance rows of one leave type in one balance year
+        /// (the carry-forward run walks these per employee — rule 5.5).</summary>
+        public static List<LeaveBalance> ListBalancesForYear(int year, int leaveTypeId)
+        {
+            return Db.ReadList(
+                "SELECT BalanceId, EmployeeId, YearVal, LeaveTypeId, QuotaDays, UsedDays, Remaining " +
+                "FROM LeaveBalances WHERE YearVal = ? AND LeaveTypeId = ? ORDER BY EmployeeId",
+                MapBalance, Db.P(year), Db.P(leaveTypeId));
+        }
+
+        /// <summary>Number of balance rows stored for one balance year
+        /// (fiscal-years screen shows how much of the year is initialized).</summary>
+        public static int CountBalances(int year)
+        {
+            object value = Db.ExecuteScalar(
+                "SELECT COUNT(*) FROM LeaveBalances WHERE YearVal = ?", Db.P(year));
+            return value == null || value == DBNull.Value ? 0 : Convert.ToInt32(value);
+        }
+
+        /// <summary>
+        /// ONE atomic carry-forward movement (rule 5.5): inside a single
+        /// transaction it consumes the carried days from the old-year balance
+        /// (documented by a CarryForwardOut ledger row), adds them to the
+        /// new-year balance (CarryForwardIn row) and keeps both ledger rows
+        /// idempotent - when a CarryForwardOut row already exists for the
+        /// (employee, type, old year) the call returns -1 and changes NOTHING
+        /// (no double carry on a repeated run, rules 10/23).
+        /// </summary>
+        public static int ApplyCarryForward(LeaveBalance oldRow, LeaveBalance newRow,
+            decimal carriedDays, string userName, string notes)
+        {
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
+            {
+                using (DbCommand exists = Db.CreateCommand(
+                    "SELECT COUNT(*) FROM LeaveLedger WHERE EmployeeId = ? AND LeaveTypeId = ? " +
+                    "AND FiscalYear = ? AND EntryKind = 'CarryForwardOut'",
+                    connection, transaction))
+                {
+                    Db.Add(exists, Db.PNullableId(oldRow.EmployeeId));
+                    Db.Add(exists, Db.PNullableId(oldRow.LeaveTypeId));
+                    Db.Add(exists, Db.PNullableId(oldRow.YearVal));
+                    if (Convert.ToInt32(exists.ExecuteScalar()) > 0)
+                    {
+                        return -1;
+                    }
+                }
+                decimal oldBefore = oldRow.Remaining ?? 0m;
+                Db.ExecuteNonQueryOn(connection, transaction,
+                    "UPDATE LeaveBalances SET QuotaDays = ?, UsedDays = ?, Remaining = ? WHERE BalanceId = ?",
+                    Db.P(oldRow.QuotaDays ?? 0), Db.P(oldRow.UsedDays ?? 0), Db.P(oldRow.Remaining ?? 0),
+                    Db.P(oldRow.BalanceId));
+                using (DbCommand outEntry = Db.CreateCommand(
+                    "INSERT INTO LeaveLedger (EmployeeId, LeaveTypeId, FiscalYear, EntryKind, Amount, " +
+                    "BalanceBefore, BalanceAfter, LeaveId, PermissionId, UserName, Notes, CreatedAt) " +
+                    "VALUES (?, ?, ?, 'CarryForwardOut', ?, ?, ?, NULL, NULL, ?, ?, Now())",
+                    connection, transaction))
+                {
+                    Db.Add(outEntry, Db.PNullableId(oldRow.EmployeeId));
+                    Db.Add(outEntry, Db.PNullableId(oldRow.LeaveTypeId));
+                    Db.Add(outEntry, Db.PNullableId(oldRow.YearVal));
+                    Db.Add(outEntry, Db.P(-carriedDays));
+                    Db.Add(outEntry, Db.P(oldBefore));
+                    Db.Add(outEntry, Db.P(oldBefore - carriedDays));
+                    Db.Add(outEntry, Db.P(userName ?? string.Empty));
+                    Db.Add(outEntry, Db.P(notes ?? string.Empty));
+                    outEntry.ExecuteNonQuery();
+                }
+                using (DbCommand inEntry = Db.CreateCommand(
+                    "INSERT INTO LeaveLedger (EmployeeId, LeaveTypeId, FiscalYear, EntryKind, Amount, " +
+                    "BalanceBefore, BalanceAfter, LeaveId, PermissionId, UserName, Notes, CreatedAt) " +
+                    "VALUES (?, ?, ?, 'CarryForwardIn', ?, ?, ?, NULL, NULL, ?, ?, Now())",
+                    connection, transaction))
+                {
+                    decimal newBefore = newRow.Remaining ?? 0m;
+                    Db.Add(inEntry, Db.PNullableId(newRow.EmployeeId));
+                    Db.Add(inEntry, Db.PNullableId(newRow.LeaveTypeId));
+                    Db.Add(inEntry, Db.PNullableId(newRow.YearVal));
+                    Db.Add(inEntry, Db.P(carriedDays));
+                    Db.Add(inEntry, Db.P(newBefore));
+                    Db.Add(inEntry, Db.P(newBefore + carriedDays));
+                    Db.Add(inEntry, Db.P(userName ?? string.Empty));
+                    Db.Add(inEntry, Db.P(notes ?? string.Empty));
+                    inEntry.ExecuteNonQuery();
+                }
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
+                {
+                    return Convert.ToInt32(identity.ExecuteScalar());
+                }
+            });
+        }
+
         /// <summary>Insert-or-update keyed by (EmployeeId, YearVal, LeaveTypeId) — UQ_LevBal.</summary>
         public static void UpsertBalance(LeaveBalance balance)
         {

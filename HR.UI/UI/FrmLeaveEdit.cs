@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
 using HR.BLL;
+using HR.BLL.LeaveManagement;
 using HR.Entities;
 using HR.Helpers;
 
@@ -271,6 +273,35 @@ namespace HR.UI.UI
                 request.StartDate = _dtpStart.Value.Date;
                 request.EndDate = _dtpEnd.Value.Date;
                 request.Reason = (_txtReason.Text ?? string.Empty).Trim();
+
+                // Master-prompt rule 14 - show the REVIEW-severity conflicts
+                // (mission / permission / precondition) BEFORE saving so the
+                // user decides with the facts in front of them. Block-severity
+                // conflicts are enforced again inside LeaveBLL.Create/Update
+                // (the UI check is never the only line of defence).
+                List<LeaveConflict> conflicts = LeaveConflictBLL.Check(
+                    request.EmployeeId ?? 0, request.StartDate ?? DateTime.MinValue,
+                    request.EndDate ?? DateTime.MinValue, _leaveId);
+                List<string> reviews = new List<string>();
+                foreach (LeaveConflict conflict in conflicts)
+                {
+                    if (conflict != null && conflict.Severity == LeaveConflictBLL.SeverityReview)
+                    {
+                        reviews.Add(conflict.Message);
+                    }
+                }
+                if (reviews.Count > 0)
+                {
+                    StringBuilder detail = new StringBuilder();
+                    foreach (string review in reviews)
+                    {
+                        detail.Append("\u2022 ").Append(review).Append("\n");
+                    }
+                    if (!Theme.Confirm("يوجد تعارضات تحتاج مراجعة:\n" + detail.ToString() + "\nهل تريد المتابعة؟"))
+                    {
+                        return;
+                    }
+                }
 
                 if (_leaveId == null)
                 {
