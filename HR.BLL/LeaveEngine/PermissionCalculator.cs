@@ -39,7 +39,10 @@ namespace HR.BLL.LeaveEngine
         public static PermissionResult Calculate(decimal requestedHours, int priorCount,
             decimal priorHours, LeavePolicy policy)
         {
-            return Calculate(requestedHours, priorCount, priorHours, policy, false);
+            // legacy overload keeps the ORIGINAL semantics: the exceed branch
+            // follows the policy flag itself
+            return Calculate(requestedHours, priorCount, priorHours, policy,
+                policy != null && policy.PermissionAllowExceedWithPrivilege);
         }
 
         /// <summary>Full overload: allowExceed = the policy branch where a
@@ -54,7 +57,6 @@ namespace HR.BLL.LeaveEngine
             decimal maxHours = policy != null ? policy.PermissionMaxHours : 2m;
             decimal hoursPerDay = policy != null ? policy.PermissionHoursPerDay : 6m;
             bool modeA = policy != null && policy.PermissionModeA;
-            bool allowExceed = policy != null && policy.PermissionAllowExceedWithPrivilege;
             result.PolicySnapshot = policy == null ? "" : policy.Snapshot();
             result.PoolHoursBefore = priorHours;
             result.PermissionsInMonthAfter = priorCount + 1;
