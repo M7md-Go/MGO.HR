@@ -15,6 +15,9 @@ namespace HR.UI.UI
 
         public static Color HeaderColor { get { return Color.FromArgb(43, 87, 154); } }
         public static Color HeaderTextColor { get { return Color.White; } }
+        /// <summary>Dark body text for labels on the form default (light grey) background -
+        /// white HeaderTextColor is only for text sitting on HeaderColor surfaces.</summary>
+        public static Color BodyTextColor { get { return Color.FromArgb(45, 55, 70); } }
         public static Color RowAlternateColor { get { return Color.FromArgb(240, 245, 250); } }
         public static Color ToolbarColor { get { return Color.FromArgb(238, 242, 247); } }
         public static Color StatusOk { get { return Color.FromArgb(46, 128, 89); } }
@@ -54,7 +57,7 @@ namespace HR.UI.UI
             {
                 foreach (FontFamily family in FontFamily.Families)
                 {
-                    if (string.Equals(family.Name, "Times New Roman", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(family.Name, "Cairo", StringComparison.OrdinalIgnoreCase))
                     {
                         return new Font(family, size, FontStyle.Regular);
                     }
@@ -204,6 +207,41 @@ namespace HR.UI.UI
         {
             MessageBox.Show(null, message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information,
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
+        /// <summary>
+        /// Runs a long operation with a wait cursor on the owner form and
+        /// disables the triggering control: the UI does not look frozen and a
+        /// second click cannot re-enter the operation. Use for every
+        /// database/file-heavy handler.
+        /// </summary>
+        public static void RunBusy(Control gate, Action work)
+        {
+            Form owner = gate == null ? null : gate.FindForm();
+            bool gateWasEnabled = gate != null && gate.Enabled;
+            if (owner != null)
+            {
+                owner.UseWaitCursor = true;
+            }
+            if (gate != null)
+            {
+                gate.Enabled = false;
+            }
+            try
+            {
+                work();
+            }
+            finally
+            {
+                if (owner != null)
+                {
+                    owner.UseWaitCursor = false;
+                }
+                if (gate != null)
+                {
+                    gate.Enabled = gateWasEnabled;
+                }
+            }
         }
 
         public static bool Confirm(string message)

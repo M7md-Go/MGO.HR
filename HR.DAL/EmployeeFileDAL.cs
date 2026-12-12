@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -20,18 +20,18 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO EmployeeFiles (EmployeeId, FilePath, Category, Notes, CreatedAt, CreatedBy) " +
                          "VALUES (?, ?, ?, ?, Now(), ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(file.EmployeeId));
-                    command.Parameters.Add(Db.P(file.FilePath ?? string.Empty));
-                    command.Parameters.Add(Db.P(file.Category ?? string.Empty));
-                    command.Parameters.Add(Db.P(file.Notes ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(createdBy));
+                    Db.Add(command, Db.P(file.EmployeeId));
+                    Db.Add(command, Db.P(file.FilePath ?? string.Empty));
+                    Db.Add(command, Db.P(file.Category ?? string.Empty));
+                    Db.Add(command, Db.P(file.Notes ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -48,7 +48,7 @@ namespace HR.DAL
             return Db.Count("SELECT COUNT(*) FROM EmployeeFiles WHERE EmployeeId = ?", Db.P(employeeId));
         }
 
-        private static EmployeeFile MapFile(OleDbDataReader reader)
+        private static EmployeeFile MapFile(DbDataReader reader)
         {
             EmployeeFile file = new EmployeeFile();
             file.FileId = reader.GetInt32(0);

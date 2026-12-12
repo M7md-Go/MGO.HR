@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Users, Roles, Permissions and LoginHistory access.</summary>
     public static class UserDAL
     {
         private const string SelectColumns =
-            "UserId, Username, PwdHash, Salt, FullName, RoleId, DeptId, IsDisabled, IsLocked, FailedLogins, LastLogin, CreatedAt, CreatedBy";
+            "UserId, Username, PwdHash, Salt, FullName, RoleId, DeptId, IsDisabled, IsLocked, FailedLogins, LastLogin, CreatedAt, CreatedBy, MustChangePassword";
 
-        private static User MapUser(OleDbDataReader reader)
+        private static User MapUser(DbDataReader reader)
         {
             User user = new User();
             user.UserId = reader.GetInt32(0);
@@ -28,6 +28,7 @@ namespace HR.DAL
             user.LastLogin = reader.IsDBNull(10) ? (DateTime?)null : reader.GetDateTime(10);
             user.CreatedAt = reader.IsDBNull(11) ? (DateTime?)null : reader.GetDateTime(11);
             user.CreatedBy = reader.IsDBNull(12) ? (int?)null : reader.GetInt32(12);
+            user.MustChangePassword = reader.IsDBNull(13) ? (bool?)null : reader.GetBoolean(13);
             return user;
         }
 
@@ -48,26 +49,27 @@ namespace HR.DAL
 
         public static int Insert(User user)
         {
-            string sql = "INSERT INTO Users (Username, PwdHash, Salt, FullName, RoleId, DeptId, IsDisabled, IsLocked, FailedLogins, CreatedAt, CreatedBy) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            string sql = "INSERT INTO Users (Username, PwdHash, Salt, FullName, RoleId, DeptId, IsDisabled, IsLocked, FailedLogins, CreatedAt, CreatedBy, MustChangePassword) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(user.Username));
-                    command.Parameters.Add(Db.P(user.PwdHash));
-                    command.Parameters.Add(Db.P(user.Salt));
-                    command.Parameters.Add(Db.P(user.FullName));
-                    command.Parameters.Add(Db.PNullableId(user.RoleId));
-                    command.Parameters.Add(Db.PNullableId(user.DeptId));
-                    command.Parameters.Add(Db.PBool(user.IsDisabled));
-                    command.Parameters.Add(Db.PBool(user.IsLocked));
-                    command.Parameters.Add(Db.P(0));
-                    command.Parameters.Add(Db.PDateRequired(DateTime.Now));
-                    command.Parameters.Add(Db.PNullableId(user.CreatedBy));
+                    Db.Add(command, Db.P(user.Username));
+                    Db.Add(command, Db.P(user.PwdHash));
+                    Db.Add(command, Db.P(user.Salt));
+                    Db.Add(command, Db.P(user.FullName));
+                    Db.Add(command, Db.PNullableId(user.RoleId));
+                    Db.Add(command, Db.PNullableId(user.DeptId));
+                    Db.Add(command, Db.PBool(user.IsDisabled));
+                    Db.Add(command, Db.PBool(user.IsLocked));
+                    Db.Add(command, Db.P(0));
+                    Db.Add(command, Db.PDateRequired(DateTime.Now));
+                    Db.Add(command, Db.PNullableId(user.CreatedBy));
+                    Db.Add(command, Db.PBool(user.MustChangePassword));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -111,8 +113,16 @@ namespace HR.DAL
 
         public static void ChangePassword(int userId, string pwdHash, string salt)
         {
-            string sql = "UPDATE Users SET PwdHash = ?, Salt = ?, FailedLogins = 0, IsLocked = 0 WHERE UserId = ?";
+            // S-01: a completed password change clears the forced-change flag.
+            string sql = "UPDATE Users SET PwdHash = ?, Salt = ?, FailedLogins = 0, IsLocked = 0, MustChangePassword = 0 WHERE UserId = ?";
             Db.ExecuteNonQuery(sql, Db.P(pwdHash), Db.P(salt), Db.P(userId));
+        }
+
+        /// <summary>S-01: sets/clears the forced first-login password-change flag.</summary>
+        public static void SetMustChangePassword(int userId, bool mustChange)
+        {
+            Db.ExecuteNonQuery("UPDATE Users SET MustChangePassword = ? WHERE UserId = ?",
+                Db.PBool(mustChange), Db.P(userId));
         }
 
         // ---------------- login history ----------------
@@ -133,7 +143,7 @@ namespace HR.DAL
         public static Role GetRole(int roleId)
         {
             return Db.ReadOne("SELECT RoleId, RoleName, IsAdmin FROM Roles WHERE RoleId = ?",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     Role role = new Role();
                     role.RoleId = reader.GetInt32(0);
@@ -147,7 +157,7 @@ namespace HR.DAL
         public static Role GetRoleByRoleName(string roleName)
         {
             return Db.ReadOne("SELECT RoleId, RoleName, IsAdmin FROM Roles WHERE RoleName = ?",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     Role role = new Role();
                     role.RoleId = reader.GetInt32(0);
@@ -167,13 +177,13 @@ namespace HR.DAL
         /// <summary>Creates a non-admin role with the given name (unique name is enforced by the UNIQUE index).</summary>
         public static int InsertRole(string roleName)
         {
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, System.Data.OleDb.OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (System.Data.OleDb.OleDbCommand command = connection.CreateCommand())
+                using (DbCommand command = connection.CreateCommand())
                 {
                     command.Transaction = transaction;
-                    command.CommandText = "INSERT INTO Roles (RoleName, IsAdmin) VALUES (?, False)";
-                    command.Parameters.Add(Db.P(roleName));
+                    Db.SetCommandText(command, "INSERT INTO Roles (RoleName, IsAdmin) VALUES (?, False)");
+                    Db.Add(command, Db.P(roleName));
                     command.ExecuteNonQuery();
                     return Convert.ToInt32(Db.ExecuteScalarOn(connection, transaction, "SELECT @@IDENTITY"));
                 }
@@ -189,7 +199,7 @@ namespace HR.DAL
         /// <summary>Removes a role and its permission grants (only roleless-user-free roles reach here).</summary>
         public static void DeleteRole(int roleId)
         {
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, System.Data.OleDb.OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
                 Db.ExecuteNonQueryOn(connection, transaction, "DELETE FROM RolePermissions WHERE RoleId = ?", Db.P(roleId));
                 Db.ExecuteNonQueryOn(connection, transaction, "DELETE FROM Roles WHERE RoleId = ?", Db.P(roleId));
@@ -201,7 +211,7 @@ namespace HR.DAL
         public static List<string> GetRolePermissionKeys(int roleId)
         {
             string sql = "SELECT p.PermissionKey FROM RolePermissions rp INNER JOIN Permissions p ON rp.PermissionId = p.PermissionId WHERE rp.RoleId = ?";
-            return Db.ReadList(sql, delegate(OleDbDataReader reader) { return reader.GetString(0); }, Db.P(roleId));
+            return Db.ReadList(sql, delegate(DbDataReader reader) { return reader.GetString(0); }, Db.P(roleId));
         }
 
         /// <summary>Per-user overrides: key + granted flag.</summary>
@@ -209,7 +219,7 @@ namespace HR.DAL
         {
             string sql = "SELECT p.PermissionKey, up.IsGranted FROM UserPermissions up INNER JOIN Permissions p ON up.PermissionId = p.PermissionId WHERE up.UserId = ?";
             return Db.ReadList(sql,
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     return new KeyValuePair<string, bool>(reader.GetString(0), reader.GetBoolean(1));
                 },
@@ -224,7 +234,7 @@ namespace HR.DAL
             {
                 Db.ExecuteNonQuery(sql, Db.P(roleId), Db.P(permissionId));
             }
-            catch (System.Data.OleDb.OleDbException)
+            catch (DbException)
             {
                 // Duplicate (RoleId, PermissionId) via UQ_RolePerm — already granted.
             }
@@ -239,7 +249,7 @@ namespace HR.DAL
         public static Permission GetPermissionByKey(string permissionKey)
         {
             return Db.ReadOne("SELECT PermissionId, PermissionKey, DescriptionAr FROM Permissions WHERE PermissionKey = ?",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     Permission permission = new Permission();
                     permission.PermissionId = reader.GetInt32(0);
@@ -259,7 +269,7 @@ namespace HR.DAL
                 "FROM ((Users u INNER JOIN Roles r ON u.RoleId = r.RoleId) " +
                 "LEFT JOIN Departments dep ON u.DeptId = dep.DepartmentId) " +
                 "ORDER BY u.Username";
-            return Db.ReadList(sql, delegate(OleDbDataReader reader)
+            return Db.ReadList(sql, delegate(DbDataReader reader)
             {
                 UserView view = new UserView();
                 view.UserId = reader.GetInt32(0);
@@ -288,7 +298,7 @@ namespace HR.DAL
         public static List<Permission> GetAllPermissions()
         {
             return Db.ReadList("SELECT PermissionId, PermissionKey, DescriptionAr FROM Permissions ORDER BY PermissionKey",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     Permission permission = new Permission();
                     permission.PermissionId = reader.GetInt32(0);
@@ -302,7 +312,7 @@ namespace HR.DAL
         public static List<Role> GetAllRoles()
         {
             return Db.ReadList("SELECT RoleId, RoleName, IsAdmin FROM Roles ORDER BY RoleName",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     Role role = new Role();
                     role.RoleId = reader.GetInt32(0);
@@ -339,7 +349,7 @@ namespace HR.DAL
                     Db.ExecuteNonQuery("INSERT INTO UserPermissions (UserId, PermissionId, IsGranted) VALUES (?, ?, ?)",
                         Db.P(userId), Db.P(permissionId), Db.PBool(granted));
                 }
-                catch (OleDbException)
+                catch (DbException)
                 {
                     // Duplicate (UserId, PermissionId) via UQ_UserPerm: a concurrent write already inserted the row.
                 }
@@ -351,14 +361,14 @@ namespace HR.DAL
         {
             StringBuilder sql = new StringBuilder(
                 "SELECT TOP " + maxRows + " LoginId, UserId, AttemptTime, Success, MachineName, IpAddress FROM LoginHistory");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (userId != null)
             {
                 sql.Append(" WHERE UserId = ?");
                 parameters.Add(Db.P(userId));
             }
             sql.Append(" ORDER BY AttemptTime DESC, LoginId DESC");
-            return Db.ReadList(sql.ToString(), delegate(OleDbDataReader reader)
+            return Db.ReadList(sql.ToString(), delegate(DbDataReader reader)
             {
                 LoginHistory history = new LoginHistory();
                 history.LoginId = reader.GetInt32(0);

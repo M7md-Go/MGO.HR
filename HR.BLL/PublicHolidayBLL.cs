@@ -4,6 +4,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -20,6 +22,38 @@ namespace HR.BLL
             return PublicHolidayDAL.List(fromDate, toDate);
         }
 
+        /// <summary>
+        /// Phase 3 (R-02): shared day-number set of the official holidays of
+        /// one month (explicit dates inside the month + recurring definitions
+        /// whose month/day fall inside it). Replaces the two duplicated tint
+        /// loops in FrmMonthlySchedule and FrmEmployeeSchedule — a change to
+        /// the recurring-holiday rule now happens in exactly one place.
+        /// </summary>
+        public static HashSet<int> HolidayDays(int year, int month)
+        {
+            HashSet<int> days = new HashSet<int>();
+            DateTime first = new DateTime(year, month, 1);
+            DateTime last = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+            foreach (PublicHoliday holiday in List(first, last))
+            {
+                if (holiday.HolidayDate == null)
+                {
+                    continue;
+                }
+                DateTime date = holiday.HolidayDate.Value;
+                if (date.Year == year && date.Month == month)
+                {
+                    days.Add(date.Day);
+                }
+                else if (holiday.IsRecurring == true && date.Month == month &&
+                    date.Day <= DateTime.DaysInMonth(year, month))
+                {
+                    days.Add(date.Day);
+                }
+            }
+            return days;
+        }
+
         public static PublicHoliday GetById(int holidayId)
         {
             return PublicHolidayDAL.GetById(holidayId);
@@ -29,6 +63,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Attendance.Holidays", "Attendance.Edit" });
             Validate(date, name);
+            MonthLockBLL.EnforceOpen(date);
             if (!isRecurring && PublicHolidayDAL.DateExists(date, null))
             {
                 throw new BusinessException("يوجد عطلة أخرى مسجّلة بنفس التاريخ: " + date.ToString("yyyy-MM-dd"));
@@ -52,6 +87,11 @@ namespace HR.BLL
             {
                 throw new BusinessException("العطلة المطلوب تعديلها غير موجودة.");
             }
+            MonthLockBLL.EnforceOpen(date);
+            if (stored.HolidayDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.HolidayDate.Value);
+            }
             if (!isRecurring && PublicHolidayDAL.DateExists(date, holidayId))
             {
                 throw new BusinessException("يوجد عطلة أخرى مسجّلة بنفس التاريخ: " + date.ToString("yyyy-MM-dd"));
@@ -72,6 +112,10 @@ namespace HR.BLL
             if (stored == null)
             {
                 throw new BusinessException("العطلة المطلوب حذفها غير موجودة.");
+            }
+            if (stored.HolidayDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.HolidayDate.Value);
             }
             PublicHolidayDAL.Delete(holidayId);
             AuditBLL.Log("Att.DeleteHoliday", "PublicHolidays", holidayId.ToString(),

@@ -6,6 +6,8 @@ using HR.Entities;
 using HR.Helpers;
 using HR.Services;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>

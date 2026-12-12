@@ -6,6 +6,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -63,19 +65,35 @@ namespace HR.BLL
         /// <summary>Shared backup body: timestamped copy + BackupLogs row + audit + retention purge.</summary>
         private static string BackupInternal(string targetFolder, string backupType)
         {
-            string databasePath = AppContext.DatabasePath;
-            if (string.IsNullOrEmpty(databasePath) || !File.Exists(databasePath))
-            {
-                throw new BusinessException("لم يتم العثور على ملف قاعدة البيانات.");
-            }
             string folder = string.IsNullOrWhiteSpace(targetFolder) ? DefaultBackupFolder() : targetFolder.Trim();
             if (!Directory.Exists(folder))
             {
                 throw new BusinessException("مجلد النسخ غير موجود: " + folder);
             }
+            return Db.IsPostgreSqlActive ? BackupPostgreSql(folder, backupType) : BackupAccess(folder, backupType);
+        }
+
+        /// <summary>
+        /// Access backup (M5 engine routing): timestamped MDB copy verified as
+        /// an openable Jet database before it is trusted.
+        /// </summary>
+        private static string BackupAccess(string folder, string backupType)
+        {
+            string databasePath = AppContext.DatabasePath;
+            if (string.IsNullOrEmpty(databasePath) || !File.Exists(databasePath))
+            {
+                throw new BusinessException("لم يتم العثور على ملف قاعدة البيانات.");
+            }
             string fileName = FilePrefix + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".mdb";
             string targetPath = Path.Combine(folder, fileName);
             File.Copy(databasePath, targetPath, true);
+
+            // B-01: a File.Copy of a live Jet database is NOT a guarantee —
+            // the copy is verified by opening it as a Jet database before it
+            // is trusted. A failed copy is recorded as Failed (and never
+            // counted by LastBackupTime, so auto-backup will retry) and the
+            // caller gets an explicit error instead of a silent bad backup.
+            string verifyError = VerifyBackupFile(targetPath);
             FileInfo info = new FileInfo(targetPath);
 
             BackupLog backup = new BackupLog();
@@ -84,14 +102,74 @@ namespace HR.BLL
             backup.FileSize = (int)Math.Min(info.Length, int.MaxValue);
             backup.CreatedAt = DateTime.Now;
             backup.CreatedBy = AppContext.CurrentUser != null ? (int?)AppContext.CurrentUser.UserId : null;
-            backup.Status = "Completed";
+            backup.Status = verifyError == null ? "Completed" : "Failed";
             BackupDAL.Insert(backup);
+
+            if (verifyError != null)
+            {
+                AuditBLL.Log("Backup.VerifyFailed", "BackupLogs", backupType, "Completed", verifyError);
+                throw new BusinessException("فشل التحقق من النسخة الاحتياطية بعد إنشائها — " + verifyError +
+                    " تم تسجيل النسخة التالفة في السجل؛ أعد المحاولة وأغلق شاشات الكتابة إن تكرر.");
+            }
 
             AuditBLL.Log("Backup.Create", "BackupLogs", backupType, null, targetPath);
             Logger.LogInfo("BackupBLL.Backup", backupType + " -> " + targetPath);
 
             PurgeExpiredBackups(folder);
             return targetPath;
+        }
+
+        /// <summary>
+        /// PostgreSQL backup (M5 engine routing): pg_dump custom-format archive
+        /// (.dump) verified with "pg_restore --list" before it is trusted. The
+        /// engine is routed by Db.IsPostgreSqlActive — the repositories, the
+        /// BackupLogs row (through the translated Db facade) and the audit log
+        /// behave exactly as on Access; only the archive mechanism differs.
+        /// </summary>
+        private static string BackupPostgreSql(string folder, string backupType)
+        {
+            DatabaseConfiguration configuration = RequirePostgreSqlConfiguration();
+            string fileName = FilePrefix + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".dump";
+            string targetPath = Path.Combine(folder, fileName);
+            string verifyError = PostgreSqlBackupRunner.Dump(configuration, targetPath);
+            FileInfo info = new FileInfo(targetPath);
+
+            BackupLog backup = new BackupLog();
+            backup.BackupType = backupType;
+            backup.FilePath = targetPath;
+            backup.FileSize = (int)Math.Min(info.Length, int.MaxValue);
+            backup.CreatedAt = DateTime.Now;
+            backup.CreatedBy = AppContext.CurrentUser != null ? (int?)AppContext.CurrentUser.UserId : null;
+            backup.Status = verifyError == null ? "Completed" : "Failed";
+            BackupDAL.Insert(backup);
+
+            if (verifyError != null)
+            {
+                AuditBLL.Log("Backup.VerifyFailed", "BackupLogs", backupType, "Completed", verifyError);
+                throw new BusinessException("فشل التحقق من النسخة الاحتياطية بعد إنشائها — " + verifyError +
+                    " تم تسجيل النسخة التالفة في السجل؛ أعد المحاولة وأغلق شاشات الكتابة إن تكرر.");
+            }
+
+            AuditBLL.Log("Backup.Create", "BackupLogs", backupType, null, targetPath);
+            Logger.LogInfo("BackupBLL.BackupPostgreSql", backupType + " -> " + targetPath);
+
+            PurgeExpiredBackups(folder);
+            return targetPath;
+        }
+
+        /// <summary>
+        /// The saved configuration for the ACTIVE PostgreSQL engine (loading is
+        /// the same source DatabaseSetupBLL.ActivateSavedEngine used at boot).
+        /// </summary>
+        private static DatabaseConfiguration RequirePostgreSqlConfiguration()
+        {
+            DatabaseConfiguration configuration = DatabaseConfigurationStore.Load();
+            if (configuration == null || !configuration.IsPostgreSql)
+            {
+                throw new BusinessException("المحرك النشط PostgreSQL لكن الإعداد المحفوظ مفقود أو ليس لإعداد PostgreSQL. " +
+                    "أعد حفظ الإعداد من شاشة إعدادات قاعدة البيانات.");
+            }
+            return configuration;
         }
 
         /// <summary>
@@ -112,6 +190,14 @@ namespace HR.BLL
                 DateTime cutoff = DateTime.Now.AddDays(-retentionDays);
                 int purged = 0;
                 foreach (FileInfo file in new DirectoryInfo(folder).GetFiles(FilePrefix + "*.mdb"))
+                {
+                    if (file.LastWriteTime < cutoff)
+                    {
+                        file.Delete();
+                        purged++;
+                    }
+                }
+                foreach (FileInfo file in new DirectoryInfo(folder).GetFiles(FilePrefix + "*.dump"))
                 {
                     if (file.LastWriteTime < cutoff)
                     {
@@ -166,12 +252,7 @@ namespace HR.BLL
                 {
                     return "الملف ليس قاعدة بيانات Microsoft Access (توقيع ترويسة مختلف).";
                 }
-                using (System.Data.OleDb.OleDbConnection connection =
-                    new System.Data.OleDb.OleDbConnection(Db.BuildConnectionString(info.FullName)))
-                {
-                    connection.Open();
-                    connection.GetOleDbSchemaTable(System.Data.OleDb.OleDbSchemaGuid.Tables, null);
-                }
+                Db.VerifyJetFileOpens(info.FullName);
                 return null;
             }
             catch (Exception verificationFailure)
@@ -193,6 +274,10 @@ namespace HR.BLL
             if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
             {
                 throw new BusinessException("ملف النسخة المحدد غير موجود.");
+            }
+            if (Db.IsPostgreSqlActive)
+            {
+                return RestorePostgreSql(backupPath);
             }
             if (string.Equals(Path.GetFullPath(backupPath), Path.GetFullPath(AppContext.DatabasePath),
                 StringComparison.OrdinalIgnoreCase))
@@ -223,6 +308,39 @@ namespace HR.BLL
             return safetyPath;
         }
 
+        /// <summary>
+        /// PostgreSQL restore (M5 engine routing): the chosen .dump archive is
+        /// verified with pg_restore --list, a PreRestore safety dump of the
+        /// CURRENT database is taken first, then pg_restore --clean --if-exists
+        /// repopulates the configured database. Same single-user maintenance
+        /// contract as the Access restore: other workstations must be closed.
+        /// </summary>
+        private static string RestorePostgreSql(string backupPath)
+        {
+            string invalidReason = PostgreSqlBackupRunner.VerifyDumpFile(backupPath);
+            if (invalidReason != null)
+            {
+                throw new BusinessException("رفض استعادة نسخة غير صالحة: " + invalidReason +
+                    "\nبياناتك الحالية لم تُلمس. اختر نسخة صالحة أو أنشئ نسخة جديدة أولًا.");
+            }
+            DatabaseConfiguration configuration = RequirePostgreSqlConfiguration();
+            string safetyPath = BackupPostgreSql(DefaultBackupFolder(), TypePreRestore);
+            PostgreSqlBackupRunner.Restore(configuration, backupPath);
+
+            BackupLog restore = new BackupLog();
+            restore.BackupType = "Restore";
+            restore.FilePath = "PostgreSQL/" + configuration.GetEffectiveHost() + "/" + configuration.DatabaseName.Trim();
+            restore.CreatedAt = DateTime.Now;
+            restore.CreatedBy = AppContext.CurrentUser != null ? (int?)AppContext.CurrentUser.UserId : null;
+            restore.Status = "Restored";
+            restore.RestorePath = backupPath;
+            BackupDAL.Insert(restore);
+
+            AuditBLL.Log("Backup.Restore", "BackupLogs", "Restore", null, backupPath);
+            Logger.LogInfo("BackupBLL.RestorePostgreSql", "restored from " + backupPath + " (safety: " + safetyPath + ")");
+            return safetyPath;
+        }
+
         /// <summary>Backup files present in one folder (newest first).</summary>
         public static List<FileInfo> ListBackupFiles(string folder)
         {
@@ -232,6 +350,7 @@ namespace HR.BLL
             }
             List<FileInfo> files = new List<FileInfo>(new DirectoryInfo(folder).GetFiles("*.mdb"));
             files.AddRange(new DirectoryInfo(folder).GetFiles("*.bak"));
+            files.AddRange(new DirectoryInfo(folder).GetFiles("*.dump"));
             files.Sort(delegate(FileInfo left, FileInfo right)
             {
                 return right.LastWriteTime.CompareTo(left.LastWriteTime);
@@ -284,11 +403,20 @@ namespace HR.BLL
             }
         }
 
-        /// <summary>Current size of the MDB database file in bytes (0 when missing).</summary>
+        /// <summary>
+        /// Current database size in bytes (0 when it cannot be determined):
+        /// the MDB file size on Access, pg_database_size(current_database()) on
+        /// PostgreSQL (that query never runs on Access — it is engine-routed).
+        /// </summary>
         public static long DatabaseSizeBytes()
         {
             try
             {
+                if (Db.IsPostgreSqlActive)
+                {
+                    object result = Db.ExecuteScalar("SELECT pg_database_size(current_database())");
+                    return result == null || result is DBNull ? 0 : Convert.ToInt64(result);
+                }
                 FileInfo info = new FileInfo(AppContext.DatabasePath);
                 return info.Exists ? info.Length : 0;
             }
@@ -306,6 +434,11 @@ namespace HR.BLL
         /// </summary>
         public static void CompactDatabase()
         {
+            if (Db.IsPostgreSqlActive)
+            {
+                throw new BusinessException("ضغط قاعدة البيانات خاص بمحرك Access. " +
+                    "لصيانة PostgreSQL استخدم VACUUM من أدوات السيرفر (pgAdmin أو psql).");
+            }
             string sourcePath = AppContext.DatabasePath;
             if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
             {

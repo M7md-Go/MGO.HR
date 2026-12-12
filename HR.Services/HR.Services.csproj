@@ -10,8 +10,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>HR.Services</RootNamespace>
     <AssemblyName>HR.Services</AssemblyName>
-    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
-    <TargetFrameworkProfile>Client</TargetFrameworkProfile>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -45,6 +44,10 @@
     <ProjectReference Include="..\HR.DAL\HR.DAL.csproj">
       <Project>{eab36d0f-d9b1-4439-9343-1356a4560339}</Project>
       <Name>HR.DAL</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\HR.Helpers\HR.Helpers.csproj">
+      <Project>{8270f338-f987-4c9f-ab2a-6b12b203caa6}</Project>
+      <Name>HR.Helpers</Name>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>

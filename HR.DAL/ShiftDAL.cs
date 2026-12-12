@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Shift definitions persistence (Phase 1 design, rule 6 — shifts with actual data).</summary>
@@ -32,7 +32,7 @@ namespace HR.DAL
             return Db.ReadOne("SELECT " + SelectColumns + " FROM Shifts WHERE ShiftCode = ?", MapRow, Db.P(shiftCode));
         }
 
-        private static Shift MapRow(OleDbDataReader reader)
+        private static Shift MapRow(DbDataReader reader)
         {
             Shift shift = new Shift();
             shift.ShiftId = reader.GetInt32(0);
@@ -54,24 +54,24 @@ namespace HR.DAL
         {
             string sql = "INSERT INTO Shifts (ShiftCode, ShiftName, StartTime, EndTime, CrossDay, DurationHrs, NormalHours, BreakMinutes, CategoryCode, RequireCheck, IsActive) " +
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(shift.ShiftCode));
-                    command.Parameters.Add(Db.P(shift.ShiftName));
-                    command.Parameters.Add(Db.P(shift.StartTime));
-                    command.Parameters.Add(Db.P(shift.EndTime));
-                    command.Parameters.Add(Db.PBool(shift.CrossDay));
-                    command.Parameters.Add(Db.PSingle(shift.DurationHrs));
-                    command.Parameters.Add(Db.PSingle(shift.NormalHours));
-                    command.Parameters.Add(Db.P(shift.BreakMinutes));
-                    command.Parameters.Add(Db.P(shift.CategoryCode));
-                    command.Parameters.Add(Db.PBool(shift.RequireCheck));
-                    command.Parameters.Add(Db.PBool(shift.IsActive));
+                    Db.Add(command, Db.P(shift.ShiftCode));
+                    Db.Add(command, Db.P(shift.ShiftName));
+                    Db.Add(command, Db.P(shift.StartTime));
+                    Db.Add(command, Db.P(shift.EndTime));
+                    Db.Add(command, Db.PBool(shift.CrossDay));
+                    Db.Add(command, Db.PSingle(shift.DurationHrs));
+                    Db.Add(command, Db.PSingle(shift.NormalHours));
+                    Db.Add(command, Db.P(shift.BreakMinutes));
+                    Db.Add(command, Db.P(shift.CategoryCode));
+                    Db.Add(command, Db.PBool(shift.RequireCheck));
+                    Db.Add(command, Db.PBool(shift.IsActive));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

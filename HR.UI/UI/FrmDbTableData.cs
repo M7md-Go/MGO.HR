@@ -104,7 +104,7 @@ namespace HR.UI.UI
 
             _lblInfo = new Label();
             _lblInfo.AutoSize = true;
-            _lblInfo.ForeColor = Theme.HeaderTextColor;
+            _lblInfo.ForeColor = Theme.BodyTextColor;
             _lblInfo.Margin = new Padding(6, 10, 3, 0);
 
             toolbar.Controls.Add(_lblInfo);

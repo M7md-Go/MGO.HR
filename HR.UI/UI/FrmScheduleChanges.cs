@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -27,7 +29,6 @@ namespace HR.UI.UI
         private Button _btnExecute;
         private Button _btnItems;
         private DataGridView _grid;
-        private Dictionary<int, string> _userNames;
 
         public FrmScheduleChanges()
         {
@@ -164,14 +165,6 @@ namespace HR.UI.UI
         {
             try
             {
-                if (_userNames == null)
-                {
-                    _userNames = new Dictionary<int, string>();
-                    foreach (UserView user in UserBLL.ListUsers())
-                    {
-                        _userNames[user.UserId] = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName;
-                    }
-                }
                 string statusKey = StatusKeyFromIndex(_cboStatus.SelectedIndex < 0 ? 0 : _cboStatus.SelectedIndex);
                 List<ScheduleChangeRequest> requests = ScheduleChangeBLL.List(statusKey);
                 _grid.Rows.Clear();
@@ -184,8 +177,8 @@ namespace HR.UI.UI
                     row.Cells["Month"].Value = request.YearVal + "-" + request.MonthVal.ToString("00");
                     row.Cells["Status"].Value = ScheduleChangeBLL.StatusAr(request.Status);
                     row.Cells["Reason"].Value = request.Reason;
-                    row.Cells["RequestedBy"].Value = UserName(request.RequestedBy);
-                    row.Cells["DecidedBy"].Value = UserName(request.DecidedBy);
+                    row.Cells["RequestedBy"].Value = UserNames.For(request.RequestedBy);
+                    row.Cells["DecidedBy"].Value = UserNames.For(request.DecidedBy);
                     row.Cells["DecideReason"].Value = request.DecideReason;
                     row.Cells["CreatedAt"].Value = request.CreatedAt == null ? "" : request.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
@@ -199,15 +192,6 @@ namespace HR.UI.UI
                 Logger.LogError(unexpected, "FrmScheduleChanges.Reload");
                 Theme.ShowError("حدث خطأ أثناء تحميل الطلبات.");
             }
-        }
-
-        private string UserName(int? userId)
-        {
-            if (userId == null || _userNames == null || !_userNames.ContainsKey(userId.Value))
-            {
-                return "";
-            }
-            return _userNames[userId.Value];
         }
 
         private ScheduleChangeRequest SelectedRequest()
@@ -259,7 +243,7 @@ namespace HR.UI.UI
                 string reason = null;
                 if (!approve)
                 {
-                    reason = DecideDialog.Show(this, "سبب رفض الطلب", "سبب الرفض (إلزامي):", "رفض الطلب");
+                    reason = ReasonDialog.Show(this, "سبب رفض الطلب", "سبب الرفض (إلزامي):", "رفض الطلب");
                     if (reason == null)
                     {
                         return;
@@ -387,76 +371,6 @@ namespace HR.UI.UI
             return "#" + shiftId.Value;
         }
 
-        /// <summary>Modal mandatory-reason input used for rejections.</summary>
-        private class DecideDialog : Form
-        {
-            private TextBox _txtReason;
-            private bool _confirmed;
-
-            private DecideDialog(string title, string labelText, string okText)
-            {
-                Theme.Apply(this);
-                Text = title;
-                ClientSize = new Size(440, 155);
-                StartPosition = FormStartPosition.CenterParent;
-                FormBorderStyle = FormBorderStyle.FixedDialog;
-                MinimizeBox = false;
-                MaximizeBox = false;
-                ShowInTaskbar = false;
-
-                Label lblReason = new Label();
-                lblReason.Text = labelText;
-                lblReason.Location = new Point(16, 14);
-                lblReason.Size = new Size(408, 22);
-
-                _txtReason = new TextBox();
-                _txtReason.Location = new Point(16, 44);
-                _txtReason.Size = new Size(408, 26);
-                _txtReason.MaxLength = 300;
-
-                Button btnOk = new Button();
-                btnOk.Text = okText;
-                btnOk.Location = new Point(294, 90);
-                btnOk.Size = new Size(130, 32);
-                btnOk.Click += delegate
-                {
-                    if (string.IsNullOrWhiteSpace(_txtReason.Text))
-                    {
-                        Theme.ShowError("السبب إلزامي.");
-                        return;
-                    }
-                    _confirmed = true;
-                    Close();
-                };
-
-                Button btnCancel = new Button();
-                btnCancel.Text = "إلغاء";
-                btnCancel.Location = new Point(16, 90);
-                btnCancel.Size = new Size(130, 32);
-                btnCancel.DialogResult = DialogResult.Cancel;
-
-                Controls.Add(lblReason);
-                Controls.Add(_txtReason);
-                Controls.Add(btnOk);
-                Controls.Add(btnCancel);
-                AcceptButton = btnOk;
-                CancelButton = btnCancel;
-            }
-
-            public static string Show(IWin32Window owner, string title, string labelText, string okText)
-            {
-                using (DecideDialog dialog = new DecideDialog(title, labelText, okText))
-                {
-                    dialog.ShowDialog(owner);
-                    if (!dialog._confirmed)
-                    {
-                        return null;
-                    }
-                    return dialog._txtReason.Text.Trim();
-                }
-            }
-        }
-
         /// <summary>Modal creator for a balanced group of shift-change items.</summary>
         private class CreateDialog : Form
         {
@@ -519,7 +433,7 @@ namespace HR.UI.UI
                 _txtEmployee = new TextBox();
                 _txtEmployee.Width = 150;
                 _lblEmployeeName = MakeLabel("");
-                _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+                _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
                 _btnResolve = new Button();
                 _btnResolve.Text = "تحديد الموظف";
@@ -644,27 +558,30 @@ namespace HR.UI.UI
                 }
             }
 
+            /// <summary>
+            /// Shared EmployeeResolve.FromText (Phase 3, R-01): exact code
+            /// first, unique name, explicit ambiguity error. Shift-change
+            /// requests target active staff only, so an archived match is
+            /// rejected here (preserving this window’s original rule) while
+            /// the shared resolver keeps its own general semantics.
+            /// </summary>
             private void ResolveEmployee()
             {
                 try
                 {
-                    string text = (_txtEmployee.Text ?? string.Empty).Trim();
-                    if (text.Length == 0)
+                    string resolveError;
+                    Employee resolved = EmployeeResolve.FromText(_txtEmployee.Text, out resolveError);
+                    if (resolved == null)
                     {
-                        Theme.ShowInfo("اكتب رقم الموظف أو اسمه أولاً.");
+                        Theme.ShowInfo(resolveError ?? "اكتب رقم الموظف أو اسمه أولاً.");
                         return;
                     }
-                    EmployeeSearchFilter filter = new EmployeeSearchFilter();
-                    filter.Text = text;
-                    filter.IncludeArchived = false;
-                    filter.PageSize = 1;
-                    List<Employee> matches = EmployeeBLL.Search(filter);
-                    if (matches.Count == 0)
+                    if (resolved.IsDeleted == true)
                     {
                         Theme.ShowInfo("لم يتم العثور على موظف مطابق.");
                         return;
                     }
-                    _employee = EmployeeBLL.GetById(matches[0].EmployeeId);
+                    _employee = EmployeeBLL.GetById(resolved.EmployeeId);
                     _lblEmployeeName.Text = _employee.EmployeeCode + " - " + _employee.FullNameAr;
                 }
                 catch (BusinessException expected)

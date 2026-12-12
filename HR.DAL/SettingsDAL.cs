@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>AppSettings (SystemSettings) table access with a process-level cache.</summary>
@@ -16,7 +16,7 @@ namespace HR.DAL
         {
             return Db.ReadList(
                 "SELECT SettingKey, SettingValue, SettingDesc, UpdatedAt FROM AppSettings ORDER BY SettingKey",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     AppSetting setting = new AppSetting();
                     setting.SettingKey = reader.GetString(0);
@@ -37,7 +37,7 @@ namespace HR.DAL
                     Dictionary<string, string> settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                     List<KeyValuePair<string, string>> rows = Db.ReadList(
                         "SELECT SettingKey, SettingValue FROM AppSettings",
-                        delegate(OleDbDataReader reader)
+                        delegate(DbDataReader reader)
                         {
                             return new KeyValuePair<string, string>(reader.GetString(0), reader.GetString(1));
                         });

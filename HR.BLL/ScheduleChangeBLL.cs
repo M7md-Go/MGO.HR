@@ -4,6 +4,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -49,6 +51,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("لا يمكن إنشاء طلب بدون بنود — أضف موظفاً ويوماً ووردية جديدة على الأقل.");
             }
+            MonthLockBLL.EnforceOpen(new DateTime(year, month, 1));
             bool locked = ScheduleBLL.IsLocked(year, month);
             MonthlySchedule sched = ScheduleDAL.GetSchedule(year, month);
             bool approved = sched != null && string.Equals(sched.Status, StatusApproved, StringComparison.Ordinal);
@@ -163,6 +166,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("لا يمكن التنفيذ إلا لطلب معتمد (الحالة الحالية: " + StatusAr(request.Status) + ").");
             }
+            MonthLockBLL.EnforceOpen(new DateTime(request.YearVal, request.MonthVal, 1));
             MonthData md = ScheduleBLL.LoadMonth(request.YearVal, request.MonthVal, null, null);
             if (md.ScheduleId == null)
             {

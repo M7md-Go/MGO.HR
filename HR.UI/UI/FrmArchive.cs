@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -75,7 +77,7 @@ namespace HR.UI.UI
             _btnArchive = new Button();
             _btnArchive.Text = "تنفيذ الأرشفة";
             _btnArchive.Height = 30;
-            _btnArchive.Click += delegate { OnArchiveClick(); };
+            _btnArchive.Click += delegate { Theme.RunBusy(_btnArchive, OnArchiveClick); };
             _btnArchive.Margin = new Padding(8, 7, 3, 0);
 
             _lblCutoff = new Label();

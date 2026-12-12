@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using HR.BLL.LeaveManagement;
 using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -34,7 +37,10 @@ namespace HR.BLL
         private static string RequireSearchStatus(string status)
         {
             if (status == StatusPending || status == StatusApproved ||
-                status == StatusRejected || string.IsNullOrEmpty(status))
+                status == StatusRejected ||
+                status == LeaveWorkflowBLL.StatusPosted ||
+                status == LeaveWorkflowBLL.StatusCancelled ||
+                string.IsNullOrEmpty(status))
             {
                 return string.IsNullOrEmpty(status) ? null : status;
             }
@@ -50,6 +56,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Leave.Create", "Leaves.Approve" });
             ValidateContent(request);
+            MonthLockBLL.EnforceOpen(request.StartDate.Value, request.EndDate.Value);
             int leaveTypeId = request.LeaveTypeId ?? 0;
             LeaveType type = LeaveDAL.GetTypeById(leaveTypeId);
             if (type == null)
@@ -57,7 +64,7 @@ namespace HR.BLL
                 throw new BusinessException("نوع الإجازة غير موجود.");
             }
             int userId = CurrentUserId();
-            request.DaysCount = SumDeduction(request.EmployeeId ?? 0,
+            request.DaysCount = ComputeDays(request.EmployeeId ?? 0, type,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue);
             if (LeaveDAL.HasOverlappingRequests(request.EmployeeId ?? 0,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue, null))
@@ -65,6 +72,13 @@ namespace HR.BLL
                 throw new BusinessException("يوجد طلب إجازة متداخل مع نفس الفترة لهذا الموظف (معلّق أو معتمد).");
             }
             CheckBalance(request, type, null);
+            // central conflict service (rules 14/16.1): blocking conflicts
+            // refuse here - the UI is never the only guard; review conflicts
+            // are audit-logged so proceeding always leaves a documented trail
+            List<LeaveConflict> createConflicts = LeaveConflictBLL.Check(
+                request.EmployeeId ?? 0, request.StartDate ?? DateTime.MinValue,
+                request.EndDate ?? DateTime.MinValue, null);
+            LeaveConflictBLL.Enforce(createConflicts, "Leave.Create");
             int leaveId = LeaveDAL.InsertRequest(request);
             LeaveDAL.UpsertBalance(MaterializeBalance(request.EmployeeId ?? 0,
                 (request.StartDate ?? DateTime.Now).Year, leaveTypeId));
@@ -80,6 +94,7 @@ namespace HR.BLL
         {
             AppContext.RequireAnyPermission(new string[] { "Leaves.Edit", "Leaves.Approve" });
             ValidateContent(request);
+            MonthLockBLL.EnforceOpen(request.StartDate.Value, request.EndDate.Value);
             LeaveRequestView stored = LeaveDAL.GetRequestView(leaveId);
             if (stored == null)
             {
@@ -99,7 +114,7 @@ namespace HR.BLL
             {
                 throw new BusinessException("نوع الإجازة غير موجود.");
             }
-            request.DaysCount = SumDeduction(request.EmployeeId ?? 0,
+            request.DaysCount = ComputeDays(request.EmployeeId ?? 0, type,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue);
             if (LeaveDAL.HasOverlappingRequests(stored.EmployeeId ?? 0,
                 request.StartDate ?? DateTime.MinValue, request.EndDate ?? DateTime.MinValue, leaveId))
@@ -129,6 +144,14 @@ namespace HR.BLL
             {
                 throw new BusinessException("الاعتماد متاح للطلبات المعلّقة فقط — حالة الطلب الحالية: " + stored.Status + ".");
             }
+            if (stored.StartDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate ?? stored.StartDate.Value);
+            }
+            else if (stored.EndDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.EndDate.Value);
+            }
             LeaveType type = LeaveDAL.GetTypeById(stored.LeaveTypeId ?? 0);
             LeaveRequest request = new LeaveRequest();
             request.EmployeeId = stored.EmployeeId;
@@ -136,6 +159,12 @@ namespace HR.BLL
             request.StartDate = stored.StartDate;
             request.EndDate = stored.EndDate;
             CheckBalance(request, type ?? new LeaveType(), leaveId);
+            // re-check conflicts at approval time (rule 16.1): the schedule,
+            // missions or permissions may have changed since the request
+            List<LeaveConflict> approveConflicts = LeaveConflictBLL.Check(
+                stored.EmployeeId ?? 0, stored.StartDate ?? DateTime.MinValue,
+                stored.EndDate ?? DateTime.MinValue, leaveId);
+            LeaveConflictBLL.Enforce(approveConflicts, "Leave.Approve");
             LeaveDAL.SetRequestStatus(leaveId, StatusApproved, CurrentUserId());
             LeaveDAL.UpsertBalance(MaterializeBalance(stored.EmployeeId ?? 0,
                 (stored.StartDate ?? DateTime.Now).Year, stored.LeaveTypeId ?? 0));
@@ -154,6 +183,14 @@ namespace HR.BLL
             {
                 throw new BusinessException("الرفض متاح للطلبات المعلّقة فقط — حالة الطلب الحالية: " + stored.Status + ".");
             }
+            if (stored.StartDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate ?? stored.StartDate.Value);
+            }
+            else if (stored.EndDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.EndDate.Value);
+            }
             LeaveDAL.SetRequestStatus(leaveId, StatusRejected, CurrentUserId(), rejectReason);
             AuditBLL.Log("Leave.Reject", "LeaveRequests", leaveId.ToString(), StatusPending,
                 StatusRejected + (string.IsNullOrEmpty(rejectReason) ? string.Empty : " — السبب: " + rejectReason));
@@ -171,6 +208,14 @@ namespace HR.BLL
             {
                 throw new BusinessException("تحديث سبب الرفض متاح للطلبات المرفوضة فقط.");
             }
+            if (stored.StartDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.StartDate.Value, stored.EndDate ?? stored.StartDate.Value);
+            }
+            else if (stored.EndDate != null)
+            {
+                MonthLockBLL.EnforceOpen(stored.EndDate.Value);
+            }
             LeaveDAL.SetRejectReason(leaveId, rejectReason);
             AuditBLL.Log("Leave.RejectReason", "LeaveRequests", leaveId.ToString(),
                 stored.RejectReason, rejectReason);
@@ -179,6 +224,21 @@ namespace HR.BLL
         public static LeaveBalance GetOrInitBalance(int employeeId, int year, int leaveTypeId)
         {
             return MaterializeBalance(employeeId, year, leaveTypeId);
+        }
+
+        /// <summary>Number of stored balance rows for one balance year - the
+        /// fiscal-years screen reads it through this BLL wrapper (HR.UI must
+        /// not reach HR.DAL directly).</summary>
+        public static int CountBalances(int year)
+        {
+            return LeaveDAL.CountBalances(year);
+        }
+
+        /// <summary>Latest policy-version records for the policies screen -
+        /// same UI-to-BLL-only rule as above.</summary>
+        public static List<LeavePolicyVersionRecord> PolicyVersions(int maxRows)
+        {
+            return LeavePolicyVersionDAL.List(maxRows);
         }
 
         public static List<LeaveBalance> Balances(int employeeId, int year)
@@ -257,7 +317,9 @@ namespace HR.BLL
             return codes;
         }
 
-        private static bool IsBalanceType(LeaveType type)
+        /// <summary>Public so the posting/ledger services apply the same
+        /// carry-over pool rule as the balance screen (one definition only).</summary>
+        public static bool IsBalanceType(LeaveType type)
         {
             if (type == null || string.IsNullOrEmpty(type.LeaveTypeCode))
             {
@@ -459,6 +521,157 @@ namespace HR.BLL
             }
             decimal deduction = Math.Floor(((decimal)hours / 6m) * 2m) * 0.5m;
             return deduction < 0.5m ? 0.5m : deduction;
+        }
+
+        /// <summary>Leave-engine policy keys (prompt 22): every variable rule is
+        /// settings-backed - NO policy number is a constant inside the engine.</summary>
+        public const string CasualMaxDaysKey = "Leave.CasualMaxDays";
+        public const string OrdinaryHolidayExcludedKey = "Leave.OrdinaryHolidayExcluded";
+        public const string OrdinaryRejectShiftedRestKey = "Leave.OrdinaryRejectShiftedRest";
+
+        /// <summary>
+        /// Builds the engine policy from the settings store (defaults = the
+        /// documented rules: holiday excluded, decisive shift-rest rejection,
+        /// casual maximum 2 entitled days per request).
+        /// </summary>
+        private static LeaveEngine.LeavePolicy EnginePolicy()
+        {
+            LeaveEngine.LeavePolicy policy = new LeaveEngine.LeavePolicy();
+            policy.CasualMaxDays = (decimal)SettingsBLL.GetDouble(CasualMaxDaysKey, 2d);
+            policy.OrdinaryHolidayExcluded = SettingsBLL.GetBool(OrdinaryHolidayExcludedKey, true);
+            policy.OrdinaryRejectShiftedRest = SettingsBLL.GetBool(OrdinaryRejectShiftedRestKey, true);
+            return policy;
+        }
+
+        /// <summary>
+        /// Central day computation (prompt 4.1/4.2): the Ordinary type runs the
+        /// new per-day engine (classification, holiday exclusion, decisive
+        /// rejection of rest/holiday days carrying a work shift), the Casual
+        /// type runs its own independent calculator (rest/holidays never count,
+        /// configurable maximum entitled days), and every OTHER type keeps the
+        /// legacy shift-based deduction - backward compatible, nothing else
+        /// changes. The decisive rejection is raised HERE (engine result), not
+        /// only in the UI (prompt 7.3).
+        /// </summary>
+        private static decimal ComputeDays(int employeeId, LeaveType type,
+            DateTime startDate, DateTime endDate)
+        {
+            string code = (type == null || type.LeaveTypeCode == null) ? "" : type.LeaveTypeCode;
+            LeaveEngine.LeavePolicy policy = EnginePolicy();
+            if (string.Equals(code, "Annual", StringComparison.OrdinalIgnoreCase))
+            {
+                LeaveEngine.OrdinaryLeaveResult result = LeaveEngine.OrdinaryLeaveCalculator.Calculate(
+                    BuildDayInputs(employeeId, startDate, endDate), policy);
+                if (!result.Allowed)
+                {
+                    throw new BusinessException(result.RejectReason);
+                }
+                return LeaveEngine.Rounding.Apply(result.DeductedDays, policy.OrdinaryRounding);
+            }
+            if (string.Equals(code, "Casual", StringComparison.OrdinalIgnoreCase))
+            {
+                LeaveEngine.CasualLeaveResult result = LeaveEngine.CasualLeaveCalculator.Calculate(
+                    BuildDayInputs(employeeId, startDate, endDate), policy);
+                if (!result.Allowed)
+                {
+                    throw new BusinessException(result.RejectReason);
+                }
+                return LeaveEngine.Rounding.Apply(result.EntitledDays, policy.CasualRounding);
+            }
+            return SumDeduction(employeeId, startDate, endDate);
+        }
+
+        /// <summary>
+        /// Adapter: builds the pure day inputs the engine consumes from the
+        /// EXISTING schedule and public-holiday sources only - no parallel
+        /// schedule source is created (prompt 7.5/7.6/16). A cell holding the
+        /// FR rest shift or NO cell at all means "no work shift"; any other
+        /// cell means a work shift with its scheduled hours. Official holidays
+        /// come from the central PublicHolidays table (recurring rows match by
+        /// month+day) - Friday/Saturday are NEVER assumed holidays.
+        /// </summary>
+        private static List<LeaveEngine.LeaveDayInput> BuildDayInputs(int employeeId,
+            DateTime startDate, DateTime endDate)
+        {
+            List<LeaveEngine.LeaveDayInput> inputs = new List<LeaveEngine.LeaveDayInput>();
+            Dictionary<string, MonthData> monthCache = new Dictionary<string, MonthData>();
+            List<PublicHoliday> holidays = PublicHolidayDAL.List(startDate.Date, endDate.Date);
+            // weekly rest days come from the SAME config the attendance engine
+            // uses (BR-03 / Sch.RestDays) - never assume Friday/Saturday
+            List<DayOfWeek> restDays = WeekRestDays.Parse(
+                SettingsBLL.GetString(WeekRestDays.SettingKey, WeekRestDays.DefaultDays));
+            DateTime cursor = startDate.Date;
+            while (cursor <= endDate.Date)
+            {
+                LeaveEngine.LeaveDayInput input = new LeaveEngine.LeaveDayInput();
+                input.Date = cursor;
+                input.IsRestDayOfWeek = restDays.Contains(cursor.DayOfWeek);
+                MonthData month = LoadMonthCached(monthCache, cursor.Year, cursor.Month);
+                int shiftId;
+                if (month != null && month.Cells.ContainsKey(employeeId) &&
+                    month.Cells[employeeId].TryGetValue(cursor.Day, out shiftId))
+                {
+                    Shift shift;
+                    month.Shifts.TryGetValue(shiftId, out shift);
+                    if (shift != null && string.Equals(shift.ShiftCode ?? string.Empty,
+                        "FR", StringComparison.OrdinalIgnoreCase))
+                    {
+                        input.HasWorkShift = false;  // rest cell (FR)
+                        input.ShiftCode = "FR";
+                    }
+                    else
+                    {
+                        input.HasWorkShift = true;
+                        if (shift != null)
+                        {
+                            input.ShiftCode = shift.ShiftCode;
+                            float hours = shift.DurationHrs != null ? shift.DurationHrs.Value :
+                                (shift.NormalHours != null ? shift.NormalHours.Value : 8f);
+                            input.ShiftHours = (decimal)hours;
+                        }
+                    }
+                }
+                // no cell -> unassigned day: HasWorkShift stays false
+                PublicHoliday holiday = FindHoliday(holidays, cursor);
+                if (holiday != null)
+                {
+                    input.IsPublicHoliday = true;
+                    input.HolidayName = holiday.HolidayName;
+                }
+                inputs.Add(input);
+                cursor = cursor.AddDays(1);
+            }
+            return inputs;
+        }
+
+        /// <summary>Finds the holiday ruling one date (recurring rows match month+day).</summary>
+        private static PublicHoliday FindHoliday(List<PublicHoliday> holidays, DateTime date)
+        {
+            if (holidays == null)
+            {
+                return null;
+            }
+            for (int i = 0; i < holidays.Count; i++)
+            {
+                PublicHoliday holiday = holidays[i];
+                if (holiday == null || holiday.HolidayDate == null)
+                {
+                    continue;
+                }
+                if (holiday.IsRecurring == true)
+                {
+                    if (holiday.HolidayDate.Value.Month == date.Month &&
+                        holiday.HolidayDate.Value.Day == date.Day)
+                    {
+                        return holiday;
+                    }
+                }
+                else if (holiday.HolidayDate.Value.Date == date.Date)
+                {
+                    return holiday;
+                }
+            }
+            return null;
         }
 
         private static MonthData LoadMonthCached(Dictionary<string, MonthData> cache, int year, int month)

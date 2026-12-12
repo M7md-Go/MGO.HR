@@ -63,7 +63,7 @@ namespace HR.UI.UI
             _lblRelations.Text = "";
             _lblRelations.Location = new Point(20, 462);
             _lblRelations.Size = new Size(720, 56);
-            _lblRelations.ForeColor = Theme.HeaderTextColor;
+            _lblRelations.ForeColor = Theme.BodyTextColor;
 
             Button btnClose = new Button();
             btnClose.Text = "إغلاق";

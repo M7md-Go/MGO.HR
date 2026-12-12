@@ -55,7 +55,7 @@ namespace HR.UI.UI
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
             lblType.Text = "النوع *:";
@@ -70,7 +70,7 @@ namespace HR.UI.UI
             _lblTypeHint = new Label();
             _lblTypeHint.Location = new Point(155, 100);
             _lblTypeHint.Size = new Size(280, 20);
-            _lblTypeHint.ForeColor = Theme.HeaderTextColor;
+            _lblTypeHint.ForeColor = Theme.BodyTextColor;
 
             Label lblFrom = new Label();
             lblFrom.Text = "من تاريخ *:";

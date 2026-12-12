@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Penalties CRUD (rule 17): parameterized; joins employee names for the browser.</summary>
@@ -23,7 +23,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " p.PenaltyId, p.EmployeeId, e.EmployeeCode, e.FullNameAr, p.AttDate, p.PenaltyDate, " +
                 "p.TypeCode, p.Amount, p.Reason, p.IssuedBy, p.CreatedAt " +
                 "FROM (Penalties p INNER JOIN Employees e ON p.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (employeeId != null)
             {
                 sql += " AND p.EmployeeId = ?";
@@ -48,7 +48,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapView, parameters.ToArray());
         }
 
-        private static Penalty MapPenalty(OleDbDataReader r)
+        private static Penalty MapPenalty(DbDataReader r)
         {
             Penalty row = new Penalty();
             row.PenaltyId = r.GetInt32(0);
@@ -63,7 +63,7 @@ namespace HR.DAL
             return row;
         }
 
-        private static PenaltyView MapView(OleDbDataReader r)
+        private static PenaltyView MapView(DbDataReader r)
         {
             PenaltyView row = new PenaltyView();
             row.PenaltyId = r.GetInt32(0);
@@ -85,20 +85,20 @@ namespace HR.DAL
             string sql =
                 "INSERT INTO Penalties (EmployeeId, AttDate, PenaltyDate, TypeCode, Amount, Reason, IssuedBy, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, Now())";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(penalty.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.PDate(penalty.AttDate));
-                    command.Parameters.Add(Db.PDateRequired(penalty.PenaltyDate));
-                    command.Parameters.Add(Db.P(penalty.TypeCode ?? string.Empty));
-                    command.Parameters.Add(Db.PCurrency(penalty.Amount));
-                    command.Parameters.Add(Db.P(penalty.Reason ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(issuedBy));
+                    Db.Add(command, Db.P(penalty.EmployeeId ?? 0));
+                    Db.Add(command, Db.PDate(penalty.AttDate));
+                    Db.Add(command, Db.PDateRequired(penalty.PenaltyDate));
+                    Db.Add(command, Db.P(penalty.TypeCode ?? string.Empty));
+                    Db.Add(command, Db.PCurrency(penalty.Amount));
+                    Db.Add(command, Db.P(penalty.Reason ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(issuedBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

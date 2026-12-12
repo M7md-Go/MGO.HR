@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -22,7 +22,7 @@ namespace HR.DAL
         {
             ArchiveBatch batch = new ArchiveBatch();
             string sql = "SELECT * FROM [" + tableName + "] WHERE [" + dateColumn + "] < ?";
-            batch.Rows = Db.ReadList(sql, delegate(OleDbDataReader reader)
+            batch.Rows = Db.ReadList(sql, delegate(DbDataReader reader)
             {
                 List<string> cells = new List<string>();
                 for (int i = 0; i < reader.FieldCount; i++)
@@ -43,7 +43,7 @@ namespace HR.DAL
         public static int ArchiveRange(string tableName, string dateColumn, DateTime toDate,
             int rowsCount, string archiveFile, int? archivedBy)
         {
-            int deleted = Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            int deleted = Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
                 int affected = Db.ExecuteNonQueryOn(connection, transaction,
                     "DELETE FROM [" + tableName + "] WHERE [" + dateColumn + "] < ?",
@@ -69,7 +69,7 @@ namespace HR.DAL
             return Db.ReadList(
                 "SELECT TOP " + maxRows + " ArchiveId, TableName, FromDate, ToDate, RowsCount, ArchiveFile, ArchivedBy, CreatedAt " +
                 "FROM ArchiveLogs ORDER BY CreatedAt DESC, ArchiveId DESC",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     ArchiveLog archive = new ArchiveLog();
                     archive.ArchiveId = reader.GetInt32(0);

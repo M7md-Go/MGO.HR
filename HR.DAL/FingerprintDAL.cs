@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -31,14 +31,13 @@ namespace HR.DAL
         public static HashSet<string> LoadExistingKeys(DateTime fromTime, DateTime toTime)
         {
             HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbCommand command = connection.CreateCommand())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbCommand command = connection.CreateCommand())
             {
-                command.CommandText =
-                    "SELECT EmployeeId, EmpDevCode, LogTime, InOutFlag FROM FingerprintLogs WHERE LogTime >= ? AND LogTime <= ?";
-                command.Parameters.Add(Db.PDate(fromTime));
-                command.Parameters.Add(Db.PDate(toTime));
-                using (OleDbDataReader reader = command.ExecuteReader())
+                Db.SetCommandText(command, "SELECT EmployeeId, EmpDevCode, LogTime, InOutFlag FROM FingerprintLogs WHERE LogTime >= ? AND LogTime <= ?");
+                Db.Add(command, Db.PDate(fromTime));
+                Db.Add(command, Db.PDate(toTime));
+                using (DbDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
@@ -53,35 +52,63 @@ namespace HR.DAL
             return keys;
         }
 
+        public static int InsertLogs(int deviceId, List<FingerprintLog> logs)
+        {
+            return InsertLogsCore(logs, deviceId);
+        }
+
+        /// <summary>
+        /// Insert path for file imports: rows carry DeviceId = NULL (the
+        /// source is the file named in SourceFile, not a device) and are
+        /// pre-filtered against UQ_Log keys, so the same race-safe rollback
+        /// + per-row retry applies.
+        /// </summary>
+        public static int InsertImportedLogs(List<FingerprintLog> logs)
+        {
+            return InsertLogsCore(logs, null);
+        }
+
         /// <summary>
         /// Inserts new logs inside one transaction (bulk path). When the batch
         /// fails (typically a duplicate that raced another workstation), the
         /// transaction is rolled back and every row is retried after an exact
         /// existence check, so one bad row never loses the rest of the batch.
+        /// Rows with their own DeviceId keep it; otherwise fallbackDeviceId
+        /// applies, and a null fallback stores DeviceId = NULL (file import).
         /// </summary>
-        public static int InsertLogs(int deviceId, List<FingerprintLog> logs)
+        private static int InsertLogsCore(List<FingerprintLog> logs, int? fallbackDeviceId)
         {
             int inserted = 0;
-            using (OleDbConnection connection = Db.CreateConnection())
-            using (OleDbTransaction transaction = connection.BeginTransaction())
+            using (DbConnection connection = Db.CreateConnection())
+            using (DbTransaction transaction = connection.BeginTransaction())
             {
                 try
                 {
-                    using (OleDbCommand command = connection.CreateCommand())
+                    using (DbCommand command = connection.CreateCommand())
                     {
                         command.Transaction = transaction;
-                        command.CommandText =
-                            "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, Now())";
-                        OleDbParameter deviceParameter = command.Parameters.Add(Db.P(deviceId));
-                        OleDbParameter employeeParameter = command.Parameters.Add(Db.PNullableId(null));
-                        OleDbParameter enrollParameter = command.Parameters.Add(Db.P("x"));
-                        OleDbParameter timeParameter = command.Parameters.Add(Db.PDate(DateTime.Now));
-                        OleDbParameter flagParameter = command.Parameters.Add(Db.P(0));
-                        OleDbParameter sourceParameter = command.Parameters.Add(Db.P("x"));
+                        Db.SetCommandText(command, "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, Now())");
+                        DbParameter deviceParameter = Db.Add(command, Db.P(fallbackDeviceId ?? 0));
+                        DbParameter employeeParameter = Db.Add(command, Db.PNullableId(null));
+                        DbParameter enrollParameter = Db.Add(command, Db.P("x"));
+                        DbParameter timeParameter = Db.Add(command, Db.PDate(DateTime.Now));
+                        DbParameter flagParameter = Db.Add(command, Db.P(0));
+                        DbParameter sourceParameter = Db.Add(command, Db.P("x"));
                         foreach (FingerprintLog logEntry in logs)
                         {
-                            deviceParameter.Value = deviceId;
+                            if (logEntry.DeviceId != null)
+                            {
+                                deviceParameter.Value = logEntry.DeviceId.Value;
+                            }
+                            else if (fallbackDeviceId != null)
+                            {
+                                deviceParameter.Value = fallbackDeviceId.Value;
+                            }
+                            else
+                            {
+                                deviceParameter.Value = DBNull.Value;
+                            }
                             employeeParameter.Value = logEntry.EmployeeId != null
                                 ? (object)logEntry.EmployeeId.Value
                                 : DBNull.Value;
@@ -96,7 +123,7 @@ namespace HR.DAL
                     transaction.Commit();
                     return inserted;
                 }
-                catch (OleDbException)
+                catch (DbException)
                 {
                     transaction.Rollback();
                 }
@@ -107,7 +134,7 @@ namespace HR.DAL
                 {
                     continue;
                 }
-                inserted += RowInsert(deviceId, logEntry);
+                inserted += RowInsert(logEntry, fallbackDeviceId);
             }
             return inserted;
         }
@@ -126,12 +153,12 @@ namespace HR.DAL
             return count > 0;
         }
 
-        private static int RowInsert(int deviceId, FingerprintLog logEntry)
+        private static int RowInsert(FingerprintLog logEntry, int? fallbackDeviceId)
         {
             Db.ExecuteNonQuery(
                 "INSERT INTO FingerprintLogs (DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, Now())",
-                Db.P(deviceId),
+                Db.PNullableId(logEntry.DeviceId != null ? (int?)logEntry.DeviceId.Value : fallbackDeviceId),
                 Db.PNullableId(logEntry.EmployeeId),
                 Db.P(logEntry.EmpDevCode ?? string.Empty),
                 Db.PDateRequired(logEntry.LogTime),
@@ -144,13 +171,21 @@ namespace HR.DAL
         public static List<FingerprintLogView> SearchLogs(int? deviceId, int? employeeId,
             DateTime? fromTime, DateTime? toTime, int maxRows)
         {
+            return SearchLogs(deviceId, employeeId, fromTime, toTime, maxRows, false);
+        }
+
+        /// <summary>Browser rows with an optional manual-entry-only filter —
+        /// the follow-up view over manually entered punches.</summary>
+        public static List<FingerprintLogView> SearchLogs(int? deviceId, int? employeeId,
+            DateTime? fromTime, DateTime? toTime, int maxRows, bool manualOnly)
+        {
             StringBuilder sql = new StringBuilder(
                 "SELECT TOP " + maxRows + " l.LogId, l.DeviceId, d.DeviceName, l.EmployeeId, l.EmpDevCode, " +
                 "e.EmployeeCode, e.FullNameAr, l.LogTime, l.InOutFlag, l.SourceFile, l.CreatedAt " +
                 "FROM (FingerprintLogs l LEFT JOIN Employees e ON l.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN Devices d ON l.DeviceId = d.DeviceId " +
                 "WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (deviceId != null)
             {
                 sql.Append(" AND l.DeviceId = ?");
@@ -171,11 +206,16 @@ namespace HR.DAL
                 sql.Append(" AND l.LogTime <= ?");
                 parameters.Add(Db.PDate(toTime.Value));
             }
+            if (manualOnly)
+            {
+                sql.Append(" AND l.SourceFile = ?");
+                parameters.Add(Db.P(ManualSource));
+            }
             sql.Append(" ORDER BY l.LogTime DESC, l.LogId DESC");
             return Db.ReadList(sql.ToString(), MapLogView, parameters.ToArray());
         }
 
-        private static FingerprintLogView MapLogView(OleDbDataReader reader)
+        private static FingerprintLogView MapLogView(DbDataReader reader)
         {
             FingerprintLogView view = new FingerprintLogView();
             view.LogId = reader.GetInt32(0);
@@ -199,7 +239,7 @@ namespace HR.DAL
                 "SELECT LogId, DeviceId, EmployeeId, EmpDevCode, LogTime, InOutFlag, SourceFile, CreatedAt " +
                 "FROM FingerprintLogs WHERE EmployeeId IS NOT NULL AND LogTime >= ? AND LogTime <= ? " +
                 "ORDER BY EmployeeId, LogTime",
-                delegate(OleDbDataReader r)
+                delegate(DbDataReader r)
                 {
                     FingerprintLog row = new FingerprintLog();
                     row.LogId = r.GetInt32(0);
@@ -219,6 +259,29 @@ namespace HR.DAL
         public static long CountByDevice(int deviceId)
         {
             return Db.Count("SELECT COUNT(*) FROM FingerprintLogs WHERE DeviceId = ?", Db.P(deviceId));
+        }
+
+        /// <summary>Source marker for manually entered punches (approved by an
+        /// authorized decision in the system). The engine consumes them like any
+        /// other punch; screens use the marker to show them as manual entry.</summary>
+        public const string ManualSource = "MANUAL";
+
+        /// <summary>Inserts a manually entered punch (DeviceId NULL, SourceFile =
+        /// MANUAL). Returns false when an identical record (employee, time, flag)
+        /// already exists — the UQ_Log semantics apply to manual entry too.</summary>
+        public static bool InsertManualLog(int employeeId, string empDevCode, DateTime logTime, int inOutFlag)
+        {
+            FingerprintLog entry = new FingerprintLog();
+            entry.EmployeeId = employeeId;
+            entry.EmpDevCode = empDevCode;
+            entry.LogTime = logTime;
+            entry.InOutFlag = inOutFlag;
+            if (LogExists(entry))
+            {
+                return false;
+            }
+            entry.SourceFile = ManualSource;
+            return RowInsert(entry, null) == 1;
         }
     }
 }

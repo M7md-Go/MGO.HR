@@ -4,6 +4,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -35,17 +37,12 @@ namespace HR.BLL
                 "CreatedBy=" + createdBy.Value, null);
         }
 
-        /// <summary>Arabic display name of an engine exception type.</summary>
+        /// <summary>Arabic display name of an engine exception type — the
+        /// mapping lives in the DAL so the report engine (HR.Services, no BLL
+        /// reference) shares the same source.</summary>
         public static string TypeName(string excType)
         {
-            if (excType == "BadShift") { return "وردية غير محددة"; }
-            if (excType == "Absent") { return "غياب"; }
-            if (excType == "MissingPunch") { return "بصمة ناقصة"; }
-            if (excType == "ExtraPunch") { return "بصمة زائدة"; }
-            if (excType == "Late") { return "تأخير (دقائق)"; }
-            if (excType == "EarlyLeave") { return "انصراف مبكر (دقائق)"; }
-            if (excType == "OverContinuous") { return "تجاوز ساعات متواصلة"; }
-            return excType;
+            return AttendanceExceptionDAL.TypeName(excType);
         }
     }
 }

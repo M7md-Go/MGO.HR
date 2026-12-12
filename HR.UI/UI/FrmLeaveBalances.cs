@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -62,7 +64,7 @@ namespace HR.UI.UI
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(345, 22);
             _lblEmployeeName.Size = new Size(340, 22);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblYear = new Label();
             lblYear.Text = "السنة المالية:";
@@ -86,14 +88,14 @@ namespace HR.UI.UI
             _lblFiscalRange.Text = string.Empty;
             _lblFiscalRange.Location = new Point(415, 57);
             _lblFiscalRange.Size = new Size(330, 22);
-            _lblFiscalRange.ForeColor = Theme.HeaderTextColor;
+            _lblFiscalRange.ForeColor = Theme.BodyTextColor;
 
             // ---------- annual balances grid ----------
             Label lblBalanceTitle = new Label();
             lblBalanceTitle.Text = "الأرصدة السنوية — حصص الإجازات الاعتيادية والعارضة + المرحّل من أعوام سابقة:";
             lblBalanceTitle.Location = new Point(20, 95);
             lblBalanceTitle.Size = new Size(660, 22);
-            lblBalanceTitle.ForeColor = Theme.HeaderTextColor;
+            lblBalanceTitle.ForeColor = Theme.BodyTextColor;
 
             _gridBalance = new DataGridView();
             StyleGrid(_gridBalance);
@@ -106,7 +108,7 @@ namespace HR.UI.UI
             lblSpecialTitle.Text = "الإجازات من نوع خاص — تُرصد بالاستخدام الفعلي (مرضية، أمومية، حج، دراسية، رعاية طفل…):";
             lblSpecialTitle.Location = new Point(20, 292);
             lblSpecialTitle.Size = new Size(660, 22);
-            lblSpecialTitle.ForeColor = Theme.HeaderTextColor;
+            lblSpecialTitle.ForeColor = Theme.BodyTextColor;
 
             _gridSpecial = new DataGridView();
             StyleGrid(_gridSpecial);

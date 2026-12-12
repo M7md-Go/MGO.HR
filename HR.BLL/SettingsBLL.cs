@@ -5,6 +5,8 @@ using HR.DAL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.BLL
 {
     /// <summary>
@@ -19,6 +21,9 @@ namespace HR.BLL
             SettingsDAL.GetAll(true);
             // push the performance threshold to the DAL monitor (rule 36 — configurable):
             HR.DAL.QueryMonitor.ThresholdMs = GetInt("Performance.SlowQueryMs", 500);
+            // S-02: PBKDF2 iteration count for new password hashes (out-of-range
+            // values are ignored inside PasswordHasher and keep the default).
+            HR.Helpers.PasswordHasher.Iterations = GetInt("Sec.Pbkdf2Iterations", HR.Helpers.PasswordHasher.DefaultIterations);
         }
 
         /// <summary>Gets a raw string value or the supplied default when missing.</summary>
@@ -127,7 +132,34 @@ namespace HR.BLL
         /// <summary>Saves a setting (permission "Settings.Manage") with an audit entry.</summary>
         public static void Save(string key, string value)
         {
-            AppContext.RequirePermission("Settings.Manage");
+            SaveCore(key, value, "Settings.Manage", "Settings.Save");
+        }
+
+        /// <summary>Saves a LEAVE-POLICY setting with the dedicated leave-policy
+        /// permission "Leaves.Policy" (master-prompt rule 20 - policy keys are
+        /// managed by the leave-policy screen, not the generic settings one),
+        /// keeping the same audit trail.</summary>
+        public static void SaveLeavePolicy(string key, string value)
+        {
+            SaveCore(key, value, "Leaves.Policy", "Leave.PolicySetting");
+        }
+
+        /// <summary>Saves a BALANCE-MANAGEMENT setting (carry-forward caps and
+        /// switches) under the balance-adjustment permission "Leaves.Adjust" -
+        /// a carry-forward IS a documented balance settlement, so the keys it
+        /// reads/writes follow the same permission (master-prompt rule 20),
+        /// keeping the same audit trail. Without this path a user holding
+        /// Leaves.Adjust but not Settings.Manage could run the carry-forward
+        /// yet never be able to configure its caps.</summary>
+        public static void SaveLeaveBalance(string key, string value)
+        {
+            SaveCore(key, value, "Leaves.Adjust", "Leave.BalanceSetting");
+        }
+
+        private static void SaveCore(string key, string value, string permission,
+            string auditAction)
+        {
+            AppContext.RequirePermission(permission);
             string oldValue = GetString(key, null);
             if (string.Equals(oldValue, value, StringComparison.Ordinal))
             {
@@ -137,7 +169,7 @@ namespace HR.BLL
             wrapper[key] = value;
             SettingsDAL.Set(key, value);
             Refresh();
-            AuditBLL.Log("Settings.Save", "AppSettings", key, oldValue, value);
+            AuditBLL.Log(auditAction, "AppSettings", key, oldValue, value);
         }
 
         /// <summary>Returns a copy of all current settings for the System Settings screen.</summary>
