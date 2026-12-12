@@ -32,8 +32,8 @@ LicenseStudio ──► مستقل تمامًا (لا مراجع مشاريع)
 
 ## 2. الربط غير الصحيح الوحيد المتبقي (N1)
 
-- `HR.Services → HR.DAL`: محركا `ReportEngine` و`DashboardEngine` يقرآن من DAL مباشرة متجاوزين فحص الصلاحيات في BLL.
-- **الحالة:** موثَّق هنا؛ الإصلاح مؤجل إلى **المرحلة الثالثة (Services & Engines)** وفق خارطة الطريق المعتمدة — لا يُلمس في هذه المرحلة.
+- `HR.Services → HR.DAL`: محركا `ReportEngine` و`DashboardEngine` يقرآن من DAL باطئية تعمارية (BLL يعتمد على Services فلا مرجع معاكس).
+- **الحالة بعد SV3b (`d432c43`):** معالج بإعادة فحص الصلاحية داخل المحرك نفسه — جميع التقارير الـ 24 تفتح بـ `Reports.View` والحساسة تلحقها مفاتيحها القائمة (Users.Manage / Audit.View / مجموعة البصمات). DashboardEngine مفتوح بالتصميم (شاشة الإقلاع للجميع، بيانات إجمالية).
 
 ---
 
@@ -57,7 +57,7 @@ LicenseStudio ──► مستقل تمامًا (لا مراجع مشاريع)
 ## 4. تنظيم بقية المشاريع (كما هو قبل المرحلة الثانية)
 
 - `HR.BLL` (بعد BL2a): `Employees/ Attendance/ Leaves/ Schedules/ Fingerprint/ Backup/ Licensing/ Permissions/ Common/` + `LeaveEngine/` و`LeaveManagement/` — الجذر يحمل csproj وProperties/ فقط.
-- `HR.Services`: 9 ملفات مسطحة (المحركات + ZkGateway + ExcelWriter). التنظيم هو **المرحلة الثالثة**.
+- `HR.Services` (بعد SV3a): `Attendance/ Fingerprint/ Excel/ Reports/ Dashboard/`.
 - `HR.UI`: 94 ملفًا. التنظيم هو **المرحلة السادسة**.
 
 ---
