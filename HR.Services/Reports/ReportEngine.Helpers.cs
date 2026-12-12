@@ -23,14 +23,14 @@ namespace HR.Services
         /// </summary>
         private static void Guard(string permissionKey)
         {
-            AppContext.RequirePermission(permissionKey);
+            HR.Helpers.AppContext.RequirePermission(permissionKey);
         }
 
         /// <summary>Passes when the session holds ANY of the keys (administrators
         /// always pass; an empty list denies - same fail-safe rule as AppContext).</summary>
         private static void GuardAny(string[] permissionKeys)
         {
-            if (!AppContext.HasAnyPermission(permissionKeys))
+            if (!HR.Helpers.AppContext.HasAnyPermission(permissionKeys))
             {
                 throw new System.Security.SecurityException(
                     "ليس لديك الصلاحية لتنفيذ هذه العملية.");
