@@ -298,8 +298,9 @@ namespace HR.Tests
             periods.Add(b);
             EntitlementResult r = EntitlementCalculator.Calculate(
                 new DateTime(2026, 7, 1), new DateTime(2027, 6, 30), 30m, 5m, periods, new LeavePolicy());
-            // 41 DISTINCT non-entitlement days only (double-counted days counted ONCE)
-            decimal expected = 30m * (324m / 365m);
+            // 49 DISTINCT non-entitlement days only (30 + 30 - 11 overlap days
+            // counted ONCE): 365 - 49 = 316 entitled days
+            decimal expected = 30m * (316m / 365m);
             Check.True(Math.Abs(r.OrdinaryEntitlement - expected) < 0.0001m,
                 "overlapping non-entitlement days are counted once (expected " + expected + " got " + r.OrdinaryEntitlement + ")");
         }
