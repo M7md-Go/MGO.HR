@@ -13,7 +13,7 @@
 |---|---|
 | بناء الحل الكامل Release | ✔ أخضر في CI (التشغيل #49071273095 على `240d01e` — بناء الحل كاملًا ثم تشغيل QA ثم حزم الأصول الثلاثة) |
 | اختبارات الانحدار النقية | ✔ **153/153** (`Passed: 153, Failed: 0, Total: 153`) |
-| تحذيرات البناء | لم تُستخرج من سجلات CI في هذه المرحلة — تُسجَّل ضمن المرحلة 1 (جرد الوظائف) بدقة |
+| تحذيرات البناء | **3 تحذيرات قائمة** من تشغيل CI #49164019676 — كلها CS0108 (إخفاء عضو موروث، قديمة لا جديدة): `FrmLookupManager.LookupEditDialog.Name` يخفي `Control.Name` (سطر 427)، `ReasonDialog.Show(IWin32Window)` يخفي `Form.Show` (سطر 74)، `FrmCompanyDialog.CompanyName` يخفي `Control.CompanyName` في LicenseStudio (سطر 13). لا تحذيرات جديدة ناتجة عن هذا الإرسال — التفصيل الكامل في المرحلة 1 |
 | حالة Access | المخطط المرجعي `Database/ModernTime_Schema.sql` — 49 عبارة CREATE TABLE؛ اختبار تكامل فعلي **لم يُنفَّذ** (لا محرك Jet في بيئة التطوير أو CI) — موثق صادقًا |
 | حالة PostgreSQL | المخطط `Database/PostgreSQL_Schema.sql` — 50 عبارة CREATE TABLE؛ تعريف Npgsql وقت التشغيل؛ اختبار تكامل فعلي **لم يُنفَّذ** — موثق صادقًا |
 | نسخة مرجعية قابلة للرجوع | الوسم `v2.3.9` على `240d01e` — أصول الإصدار الثلاثة منشورة (ModernTime.zip + MGO.HR-Setup.exe + LicenseStudio.zip) |
