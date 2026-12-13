@@ -63,6 +63,11 @@ namespace HR.Tests
             state.PermissionKeys.Add("Leaves.PartTime");
             state.PermissionKeys.Add("Leaves.EarlyReturn");
             state.PermissionKeys.Add("Leaves.Policy");
+            // ENT2: rotation templates as dedicated tables + the manage permission
+            state.Tables.Add("rotationtemplates");
+            state.Tables.Add("rotationtemplateitems");
+            state.Indexes.Add("ix_rotitems_template");
+            state.PermissionKeys.Add("Schedule.RotationManage");
             return state;
         }
 
@@ -77,19 +82,21 @@ namespace HR.Tests
             // A legacy database has the two upgraded core tables (IsInitialized
             // only checks the core ones, so a missing leave schema means the
             // full script runs instead) but none of the columns/seeds added
-            // afterwards. The plan must cover every seed: 7 CREATE TABLE +
-            // 7 CREATE INDEX + 2 ALTER TABLE + 4 AppSettings + 9 Permissions.
+            // afterwards. The plan must cover every seed: 8 CREATE TABLE +
+            // 8 CREATE INDEX + 2 ALTER TABLE + 4 AppSettings + 10 Permissions
+            // (ENT2 adds rotationtemplates + rotationtemplateitems + one index
+            // + the Schedule.RotationManage permission).
             PostgreSqlSchemaUpgrades.UpgradeState legacy = new PostgreSqlSchemaUpgrades.UpgradeState();
             legacy.Tables.Add("overtime");
             legacy.Tables.Add("missions");
             List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
-            Check.Equal(29, plan.Count,
-                "7 tables + 7 indexes + 2 columns + 4 settings + 9 permissions");
+            Check.Equal(33, plan.Count,
+                "8 tables + 8 indexes + 2 columns + 4 settings + 10 permissions");
 
             List<string> creates = plan.Where(s => s.StartsWith("CREATE TABLE IF NOT EXISTS", StringComparison.Ordinal)).ToList();
-            Check.Equal(7, creates.Count, "seven additive leave-service tables");
+            Check.Equal(8, creates.Count, "eight additive tables (seven leave-service + ENT2 rotation templates)");
             List<string> indexCreates = plan.Where(s => s.StartsWith("CREATE INDEX IF NOT EXISTS", StringComparison.Ordinal)).ToList();
-            Check.Equal(7, indexCreates.Count, "seven additive indexes for the new tables");
+            Check.Equal(8, indexCreates.Count, "eight additive indexes for the new tables (incl. ENT2 ix_rotitems_template)");
 
             List<string> alters = plan.Where(s => s.StartsWith("ALTER TABLE", StringComparison.Ordinal)).ToList();
             Check.Equal(2, alters.Count, "two ALTER TABLE statements (leaverequests columns only apply when that table exists)");
@@ -99,15 +106,17 @@ namespace HR.Tests
                 "Missions.CreatedBy emitted with lowercase unquoted identifiers matching the catalog");
 
             List<string> inserts = plan.Where(s => s.StartsWith("INSERT INTO", StringComparison.Ordinal)).ToList();
-            Check.Equal(13, inserts.Count, "four AppSettings seeds + nine Permissions seeds");
+            Check.Equal(14, inserts.Count, "four AppSettings seeds + ten Permissions seeds");
             Check.True(inserts.All(s => s.Contains("WHERE NOT EXISTS")),
                 "every INSERT is guarded so a re-run can never duplicate a row");
             Check.True(inserts.Count(s => s.Contains("INSERT INTO AppSettings")) == 4, "four AppSettings seeds");
-            Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 9, "nine Permissions seeds");
+            Check.True(inserts.Count(s => s.Contains("INSERT INTO Permissions")) == 10, "ten Permissions seeds");
             Check.True(inserts.Any(s => s.Contains("'Fingerprint.ManualEntry'")),
                 "the manual-entry permission seed is present");
             Check.True(inserts.Any(s => s.Contains("'System.MonthLock'")),
                 "the month-lock permission seed is present");
+            Check.True(inserts.Any(s => s.Contains("'Schedule.RotationManage'")),
+                "the ENT2 rotation-template permission seed is present");
             Check.True(inserts.Any(s => s.Contains("'Att.MonthlyLateAllowanceMin'")),
                 "the monthly late allowance seed is present");
             Check.True(inserts.Any(s => s.Contains("'Leave.Post'"))
@@ -171,6 +180,9 @@ namespace HR.Tests
                 && after.Indexes.Contains("ix_parttime_emp") && after.Indexes.Contains("ix_levperm_empdate")
                 && after.Indexes.Contains("ix_earlyret_leave"),
                 "simulated apply registered the seven LV-phase-2 indexes from the CREATE INDEX statements");
+            Check.True(after.Tables.Contains("rotationtemplates") && after.Tables.Contains("rotationtemplateitems")
+                && after.Indexes.Contains("ix_rotitems_template"),
+                "simulated apply registered the ENT2 rotation-template tables and index");
             Check.True(after.Columns.Contains("overtime.createdat")
                 && after.Columns.Contains("missions.createdby"),
                 "simulated apply registered the added columns");
@@ -182,7 +194,7 @@ namespace HR.Tests
                 "the setting seed keys were extracted from the guarded INSERTs");
             Check.True(after.PermissionKeys.Contains("Fingerprint.ManualEntry"),
                 "the permission seed key was extracted from the guarded INSERT");
-            Check.Equal(9, after.PermissionKeys.Count, "nine permission seeds applied");
+            Check.Equal(10, after.PermissionKeys.Count, "ten permission seeds applied");
             Check.True(after.PermissionKeys.Contains("Leave.Post")
                 && after.PermissionKeys.Contains("Leaves.Policy"),
                 "the LV-phase-2 permission keys were extracted from the guarded INSERTs");
