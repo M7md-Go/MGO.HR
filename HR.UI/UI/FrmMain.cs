@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using HR.BLL;
+using HR.Entities;
 using HR.Helpers;
 
 
@@ -9,7 +11,8 @@ using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
-    /// Commercial main shell: six top menu tabs (RTL) instead of a side navigation,
+    /// Commercial main shell: eight enterprise navigation groups (RTL, ENT3 blueprint 3.2)
+    /// with secondary submenus instead of a side navigation,
     /// permission-filtered professional screens under each tab, open-window tab strip
     /// with per-tab close, MDI children always open maximized filling the parent,
     /// status bar, and background timers (auto backup / auto fingerprint download).
@@ -23,6 +26,8 @@ namespace HR.UI.UI
         private bool _syncingTabs;
         private Timer _backupTimer;
         private ToolStripStatusLabel _statusAlerts;
+        private ToolStripStatusLabel _statusBackup;
+        private Label _infoBarLabel;
 
         public FrmMain()
         {
@@ -38,6 +43,7 @@ namespace HR.UI.UI
             MdiChildActivate += delegate { SyncTabs(); };
 
             BuildStatusBar();
+            BuildInfoBar();
             BuildTabs();
             BuildMenu();
 
@@ -48,6 +54,7 @@ namespace HR.UI.UI
                 BackupBLL.RunAutoBackupIfDue();
                 FingerprintBLL.RunAutoDownloadIfDue();
                 RefreshAlertsCounter();
+                RefreshInfoBar();
                 string blockReason = LicenseBLL.GetBlockReason();
                 if (blockReason != null)
                 {
@@ -148,179 +155,169 @@ namespace HR.UI.UI
             menu.BackColor = Theme.ToolbarColor;
             menu.RightToLeft = RightToLeft.Yes; // RTL menu bar (top-level; mirrored layout is not applicable here)
 
-            // Tab 1: ملف — dashboard, backup, users, settings, logs, session.
-            ToolStripMenuItem miFile = new ToolStripMenuItem("ملف");
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("dashboard", "لوحة التحكم", null), Keys.F5));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("alerts", "مركز التنبيهات", null), Keys.F7));
-            miFile.DropDownItems.Add(new ToolStripSeparator());
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("backup", "النسخ الاحتياطي والاستعادة",
-                new string[] { "Backup.Execute", "Backup.Restore" }), null));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("users", "المستخدمون والصلاحيات",
-                new string[] { "Users.Manage" }), null));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("roles", "إدارة الأدوار",
-                new string[] { "Users.Manage", "Roles.Manage" }), null));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("settings", "الإعدادات",
-                new string[] { "Settings.Manage" }), null));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("printsettings", "إعدادات الطباعة والشعارات",
-                new string[] { "Settings.Manage", "Print.Manage" }), null));
-            miFile.DropDownItems.Add(new ToolStripSeparator());
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("logins", "سجل الدخول",
-                new string[] { "Audit.View" }), null));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("monthlocks", "أقفال الأشهر",
-                new string[] { "System.MonthLock", "Schedule.Approve" }), null));
-            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("audit", "سجل العمليات",
-                new string[] { "Audit.View" }), null));
-            miFile.DropDownItems.Add(new ToolStripSeparator());
+            // ENT3 (blueprint 3.2 + approved NAVIGATION_MAP): eight functional groups with
+            // secondary submenus; administrative functions separated from daily operations.
+            // NavItem ids, permission keys and the F5/F6/F7 shortcuts are preserved verbatim.
 
-            ToolStripMenuItem miChangePassword = new ToolStripMenuItem("تغيير كلمة المرور");
-            miChangePassword.Image = MenuIcons.For("changepassword");
-            miChangePassword.Click += OnChangePasswordClick;
-            miFile.DropDownItems.Add(miChangePassword);
+            // Group 1: الرئيسية.
+            ToolStripMenuItem miHome = new ToolStripMenuItem("الرئيسية");
+            miHome.ShortcutKeys = Keys.Control | Keys.D1;
+            miHome.DropDownItems.Add(StoreAndMenu(new NavItem("dashboard", "لوحة التحكم", null), Keys.F5));
+            miHome.DropDownItems.Add(StoreAndMenu(new NavItem("alerts", "مركز التنبيهات", null), Keys.F7));
 
-            ToolStripMenuItem miLogout = new ToolStripMenuItem("تسجيل الخروج");
-            miLogout.Image = MenuIcons.For("logout");
-            miLogout.Click += OnLogoutClick;
-            miFile.DropDownItems.Add(miLogout);
-
-            ToolStripMenuItem miExit = new ToolStripMenuItem("إنهاء البرنامج");
-            miExit.Image = MenuIcons.For("exit");
-            miExit.Click += delegate { Close(); };
-            miFile.DropDownItems.Add(miExit);
-
-            // Tab 2: الموظفين — full employee management.
-            ToolStripMenuItem miEmployees = new ToolStripMenuItem("الموظفين");
+            // Group 2: شؤون العاملين.
+            ToolStripMenuItem miEmployees = new ToolStripMenuItem("شؤون العاملين");
+            miEmployees.ShortcutKeys = Keys.Control | Keys.D2;
             miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("employees", "إدارة الموظفين",
                 new string[] { "Employees.View", "Employees.Add", "Employees.Edit", "Employees.Archive", "Employees.Delete" }), null));
-            miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("archive", "أرشيف الموظفين",
-                new string[] { "Archive.Execute" }), null));
-            miEmployees.DropDownItems.Add(new ToolStripSeparator());
-            miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("org", "الهيكل التنظيمي",
-                new string[] { "Org.Manage" }), null));
-            miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("shifts", "الورديات",
-                new string[] { "Org.Manage" }), null));
-            miEmployees.DropDownItems.Add(new ToolStripSeparator());
             miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("emphistory", "سجل تاريخ الموظف",
                 new string[] { "Employees.History", "Employees.Add", "Employees.Edit", "Employees.Archive", "Employees.Delete" }), null));
-
-            // Tab 3: الإجازات — requests and approvals management.
-            ToolStripMenuItem miLeaves = new ToolStripMenuItem("الإجازات");
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leaves", "طلبات الإجازات",
-                new string[] { "Leaves.Approve", "Leave.Create", "Leaves.Edit" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("longleaves", "الإجازات طويلة المدة",
-                new string[] { "Leaves.Approve", "Leave.Create" }), null));
-            miLeaves.DropDownItems.Add(new ToolStripSeparator());
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("missions", "المأموريات",
-                new string[] { "Missions.Approve", "Mission.Create" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("penalties", "الجزاءات",
-                new string[] { "Penalties.Add" }), null));
-            miLeaves.DropDownItems.Add(new ToolStripSeparator());
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavetypes", "أنواع الإجازات",
+            miEmployees.DropDownItems.Add(new ToolStripSeparator());
+            miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("archive", "أرشيف الموظفين",
+                new string[] { "Archive.Execute" }), null));
+            miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("org", "الهيكل التنظيمي",
                 new string[] { "Org.Manage" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("longleavetypes", "أنواع الإجازات الطويلة",
-                new string[] { "Org.Manage" }), null));
-            // Order aa2c7e45: fiscal-year batch balance entry by the authorized staff.
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("balanceentry", "إدخال أرصدة الموظفين (فردي أو جماعي)",
-                new string[] { "Leaves.Approve", "Leaves.Balances" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepermissions", "الأذونات بالساعات",
-                new string[] { "Leaves.Permissions", "Leaves.Approve" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت",
-                new string[] { "Leaves.PartTime" }), null));
-            // LV13 (rule 19.2): management screens - policies / fiscal years / carry-forward.
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepolicies", "سياسات الإجازات",
-                new string[] { "Leaves.Policy" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("fiscalyears", "السنوات المالية",
-                new string[] { "Leaves.Approve", "Leaves.Balances" }), null));
-            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("carryforward", "إدارة الترحيل",
-                new string[] { "Leaves.Adjust" }), null));
 
-            // Tab 4: الجداول الشهرية.
-            ToolStripMenuItem miSchedule = new ToolStripMenuItem("الجداول الشهرية");
+            // Group 3: الجداول والدوام.
+            ToolStripMenuItem miSchedule = new ToolStripMenuItem("الجداول والدوام");
+            miSchedule.ShortcutKeys = Keys.Control | Keys.D3;
             miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("monthly", "الجدول الشهري (توزيع الورديات على الموظفين)",
                 new string[] { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" }), Keys.F6));
-            // Order aa2c7e45: per-employee per-day schedule adjustment window.
             miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("empschedule", "تعديل جدول موظف لأيام محددة",
                 new string[] { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" }), null));
-
-            // Order 45f44386 (RosterCore lessons): post-approval shift-change requests.
             miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("schedchanges", "طلبات تعديل الورديات (بعد الاعتماد)",
                 new string[] { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" }), null));
+            miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("monthlocks", "أقفال الأشهر",
+                new string[] { "System.MonthLock", "Schedule.Approve" }), null));
+            miSchedule.DropDownItems.Add(StoreGroup("الورديات والقوالب",
+                StoreAndMenu(new NavItem("shifts", "الورديات", new string[] { "Org.Manage" }), null),
+                StoreAndMenu(new NavItem("rottemplates", "قوالب أنظمة العمل الثابتة", new string[] { "Schedule.RotationManage" }), null)));
 
-            // ENT2: fixed rotation work-system templates, stored in dedicated DB tables.
-            miSchedule.DropDownItems.Add(new ToolStripSeparator());
-            miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("rottemplates", "قوالب أنظمة العمل الثابتة",
-                new string[] { "Schedule.RotationManage" }), null));
-
-            // Tab 5: الحضور والانصراف والإعدادات.
-            ToolStripMenuItem miAttendance = new ToolStripMenuItem("الحضور والانصراف والإعدادات");
+            // Group 4: الحضور والانصراف.
+            ToolStripMenuItem miAttendance = new ToolStripMenuItem("الحضور والانصراف");
+            miAttendance.ShortcutKeys = Keys.Control | Keys.D4;
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("attengine", "محرك الحضور",
                 new string[] { "Attendance.Engine", "Attendance.Edit" }), null));
-            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("devices", "الأجهزة والبصمة",
-                new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
-            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fplogs", "سجلات البصمات",
-                new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
-            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fpimport", "استيراد بصمات من Excel",
-                new string[] { "Fingerprint.Import" }), null));
-            miAttendance.DropDownItems.Add(new ToolStripSeparator());
-            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("holidays", "العطل الرسمية",
-                new string[] { "Attendance.Holidays", "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
-            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("overtime", "العمل الإضافي",
-                new string[] { "Attendance.Overtime", "Overtime.Approve", "Attendance.Edit", "Reports.View" }), null));
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("adjustments", "تصحيحات الحضور اليدوية",
                 new string[] { "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("attexceptions", "سجل استثناءات الحضور",
                 new string[] { "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
+            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("holidays", "العطل الرسمية",
+                new string[] { "Attendance.Holidays", "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
+            miAttendance.DropDownItems.Add(StoreGroup("البصمات والأجهزة",
+                StoreAndMenu(new NavItem("devices", "الأجهزة والبصمة",
+                    new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null),
+                StoreAndMenu(new NavItem("fplogs", "سجلات البصمات",
+                    new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null),
+                StoreAndMenu(new NavItem("fpimport", "استيراد بصمات من Excel",
+                    new string[] { "Fingerprint.Import" }), null)));
 
-            // Tab: التقارير — top-level tab with its own menu (order 0507f8ff).
+            // Group 5: الإجازات.
+            ToolStripMenuItem miLeaves = new ToolStripMenuItem("الإجازات");
+            miLeaves.ShortcutKeys = Keys.Control | Keys.D5;
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leaves", "طلبات الإجازات",
+                new string[] { "Leaves.Approve", "Leave.Create", "Leaves.Edit" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("longleaves", "الإجازات طويلة المدة",
+                new string[] { "Leaves.Approve", "Leave.Create" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepermissions", "الأذونات بالساعات",
+                new string[] { "Leaves.Permissions", "Leaves.Approve" }), null));
+            // Order aa2c7e45: fiscal-year batch balance entry by the authorized staff.
+            miLeaves.DropDownItems.Add(StoreGroup("الأرصدة والسياسات",
+                StoreAndMenu(new NavItem("balanceentry", "إدخال أرصدة الموظفين (فردي أو جماعي)",
+                    new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
+                StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت", new string[] { "Leaves.PartTime" }), null),
+                StoreAndMenu(new NavItem("leavepolicies", "سياسات الإجازات", new string[] { "Leaves.Policy" }), null),
+                StoreAndMenu(new NavItem("fiscalyears", "السنوات المالية",
+                    new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
+                StoreAndMenu(new NavItem("carryforward", "إدارة الترحيل", new string[] { "Leaves.Adjust" }), null)));
+            miLeaves.DropDownItems.Add(StoreGroup("التعريفات",
+                StoreAndMenu(new NavItem("leavetypes", "أنواع الإجازات", new string[] { "Org.Manage" }), null),
+                StoreAndMenu(new NavItem("longleavetypes", "أنواع الإجازات الطويلة", new string[] { "Org.Manage" }), null)));
+
+            // Group 6: المعاملات الإدارية (missions/penalties from الإجازات, overtime from الحضور).
+            ToolStripMenuItem miTransactions = new ToolStripMenuItem("المعاملات الإدارية");
+            miTransactions.ShortcutKeys = Keys.Control | Keys.D6;
+            miTransactions.DropDownItems.Add(StoreAndMenu(new NavItem("missions", "المأموريات",
+                new string[] { "Missions.Approve", "Mission.Create" }), null));
+            miTransactions.DropDownItems.Add(StoreAndMenu(new NavItem("penalties", "الجزاءات",
+                new string[] { "Penalties.Add" }), null));
+            miTransactions.DropDownItems.Add(StoreAndMenu(new NavItem("overtime", "العمل الإضافي",
+                new string[] { "Attendance.Overtime", "Overtime.Approve", "Attendance.Edit", "Reports.View" }), null));
+
+            // Group 7: التقارير.
             ToolStripMenuItem miReports = new ToolStripMenuItem("التقارير");
+            miReports.ShortcutKeys = Keys.Control | Keys.D7;
             miReports.DropDownItems.Add(StoreAndMenu(new NavItem("reports", "مركز التقارير (المعاينة والطباعة والتصدير)",
                 new string[] { "Reports.View" }), null));
 
-            // Tab 7: إدارة قاعدة البيانات — administrators only (Settings.Manage).
-            ToolStripMenuItem miDatabase = new ToolStripMenuItem("إدارة قاعدة البيانات");
-            miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("dbinfo", "معلومات ومراقبة قاعدة البيانات",
-                new string[] { "Settings.Manage", "Database.Manage" }), null));
-            miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("dbtables", "استعراض الجداول",
-                new string[] { "Settings.Manage", "Database.Manage" }), null));
-            miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("dbcleanup", "تنظيف السجلات القديمة",
-                new string[] { "Settings.Manage", "Database.Cleanup" }), null));
-            miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("demo", "توليد بيانات تجريبية",
-                new string[] { "Settings.Manage" }), null));
-            ToolStripMenuItem miDbSettings = new ToolStripMenuItem("نوع قاعدة البيانات وإعدادات الاتصال");
-            miDbSettings.Click += OnDatabaseSettingsClick;
-            miDatabase.DropDownItems.Add(miDbSettings);
-            ToolStripMenuItem miDataTransfer = new ToolStripMenuItem("نقل البيانات من Access إلى PostgreSQL");
-            miDataTransfer.Click += OnDataTransferClick;
-            miDatabase.DropDownItems.Add(miDataTransfer);
+            // Group 8: إدارة النظام (users/security + settings + technical maintenance + session + info).
+            ToolStripMenuItem miAdmin = new ToolStripMenuItem("إدارة النظام");
+            miAdmin.ShortcutKeys = Keys.Control | Keys.D8;
+            miAdmin.DropDownItems.Add(StoreGroup("المستخدمون والأمان",
+                StoreAndMenu(new NavItem("users", "المستخدمون والصلاحيات", new string[] { "Users.Manage" }), null),
+                StoreAndMenu(new NavItem("roles", "إدارة الأدوار",
+                    new string[] { "Users.Manage", "Roles.Manage" }), null),
+                StoreAndMenu(new NavItem("logins", "سجل الدخول", new string[] { "Audit.View" }), null),
+                StoreAndMenu(new NavItem("audit", "سجل العمليات", new string[] { "Audit.View" }), null)));
+            miAdmin.DropDownItems.Add(StoreGroup("الإعدادات",
+                StoreAndMenu(new NavItem("settings", "الإعدادات", new string[] { "Settings.Manage" }), null),
+                StoreAndMenu(new NavItem("printsettings", "إعدادات الطباعة والشعارات",
+                    new string[] { "Settings.Manage", "Print.Manage" }), null)));
+            miAdmin.DropDownItems.Add(StoreGroup("الصيانة التقنية",
+                StoreAndMenu(new NavItem("backup", "النسخ الاحتياطي والاستعادة",
+                    new string[] { "Backup.Execute", "Backup.Restore" }), null),
+                StoreAndMenu(new NavItem("dbinfo", "معلومات ومراقبة قاعدة البيانات",
+                    new string[] { "Settings.Manage", "Database.Manage" }), null),
+                StoreAndMenu(new NavItem("dbtables", "استعراض الجداول",
+                    new string[] { "Settings.Manage", "Database.Manage" }), null),
+                StoreAndMenu(new NavItem("dbcleanup", "تنظيف السجلات القديمة",
+                    new string[] { "Settings.Manage", "Database.Cleanup" }), null),
+                StoreAndMenu(new NavItem("demo", "توليد بيانات تجريبية", new string[] { "Settings.Manage" }), null),
+                DialogItem("نوع قاعدة البيانات وإعدادات الاتصال", "dbsettings", OnDatabaseSettingsClick),
+                DialogItem("نقل البيانات من Access إلى PostgreSQL", "datatransfer", OnDataTransferClick),
+                DialogItem("الترخيص والتفعيل", "license", delegate { OpenModule("license"); })));
+            miAdmin.DropDownItems.Add(StoreGroup("الجلسة",
+                DialogItem("تغيير كلمة المرور", "changepassword", OnChangePasswordClick),
+                DialogItem("تسجيل الخروج", "logout", OnLogoutClick),
+                DialogItem("إنهاء البرنامج", "exit", delegate { Close(); })));
+            miAdmin.DropDownItems.Add(StoreGroup("معلومات",
+                DialogItem("عن النظام", "about", OnAboutClick),
+                DialogItem("المطوّر", "developer", OnDeveloperClick)));
 
-            // ENT2 (blueprint 5.10): license belongs with administration tools, not About.
-            ToolStripMenuItem miDbLicense = new ToolStripMenuItem("الترخيص والتفعيل");
-            miDbLicense.Image = MenuIcons.For("license");
-            miDbLicense.Click += delegate { OpenModule("license"); };
-            miDatabase.DropDownItems.Add(miDbLicense);
-
-            // Tab 6: عن النظام والمطور.
-            ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
-            ToolStripMenuItem miAboutSystem = new ToolStripMenuItem("عن النظام");
-            miAboutSystem.Image = MenuIcons.For("about");
-            miAboutSystem.Click += OnAboutClick;
-            miAbout.DropDownItems.Add(miAboutSystem);
-            ToolStripMenuItem miAboutDeveloper = new ToolStripMenuItem("المطور");
-            miAboutDeveloper.Image = MenuIcons.For("developer");
-            miAboutDeveloper.Click += OnDeveloperClick;
-            miAbout.DropDownItems.Add(miAboutDeveloper);
-
-            menu.Items.Add(miFile);
+            menu.Items.Add(miHome);
             menu.Items.Add(miEmployees);
-            menu.Items.Add(miLeaves);
             menu.Items.Add(miSchedule);
-            menu.Items.Add(miReports);
             menu.Items.Add(miAttendance);
-            menu.Items.Add(miDatabase);
-            menu.Items.Add(miAbout);
+            menu.Items.Add(miLeaves);
+            menu.Items.Add(miTransactions);
+            menu.Items.Add(miReports);
+            menu.Items.Add(miAdmin);
             MainMenuStrip = menu;
             Controls.Add(menu);
         }
 
+        /// <summary>Secondary dropdown grouping related functions (approved ENT2b design:
+        /// submenus inside each top-level group).</summary>
+        private ToolStripMenuItem StoreGroup(string title, params ToolStripMenuItem[] items)
+        {
+            ToolStripMenuItem group = new ToolStripMenuItem(title);
+            group.RightToLeft = RightToLeft.Yes;
+            foreach (ToolStripMenuItem item in items)
+            {
+                group.DropDownItems.Add(item);
+            }
+            return group;
+        }
+
+        /// <summary>Direct-handler menu entry (dialog or session action) with its icon;
+        // the handler itself performs any permission gate.</summary>
+        private ToolStripMenuItem DialogItem(string label, string iconId, EventHandler onClick)
+        {
+            ToolStripMenuItem item = new ToolStripMenuItem(label);
+            item.Image = MenuIcons.For(iconId);
+            item.Click += onClick;
+            return item;
+        }
         /// <summary>Permission-gated menu entry that opens a module by id.</summary>
         private ToolStripMenuItem StoreAndMenu(NavItem item, Keys? shortcut)
         {
@@ -339,6 +336,128 @@ namespace HR.UI.UI
                 menu.Enabled = false;
             }
             return menu;
+        }
+
+        // ---------------- company / session info bar (ENT3, blueprint 3.1) ----------------
+
+        /// <summary>Builds the approved info strip below the menu: company, branch scope,
+        /// active fiscal year and the signed-in user. Read-only labels through BLL only;
+        /// any data failure degrades to a dash instead of breaking startup.</summary>
+        private void BuildInfoBar()
+        {
+            Panel bar = new Panel();
+            bar.Dock = DockStyle.Top;
+            bar.Height = 26;
+            bar.BackColor = Theme.ToolbarColor;
+            bar.RightToLeft = RightToLeft.Yes;
+
+            _infoBarLabel = new Label();
+            _infoBarLabel.Dock = DockStyle.Fill;
+            _infoBarLabel.TextAlign = ContentAlignment.MiddleLeft; // RTL.Yes mirrors this to the right edge
+            _infoBarLabel.ForeColor = Theme.BodyTextColor;
+            _infoBarLabel.Font = Theme.Font(9f);
+            _infoBarLabel.Padding = new Padding(10, 0, 10, 0);
+            bar.Controls.Add(_infoBarLabel);
+
+            Controls.Add(bar);
+            RefreshInfoBar();
+        }
+
+        /// <summary>Refreshes the info strip (company / branch / fiscal year / user) and the
+        /// last-auto-backup status label in the status bar. Never throws.</summary>
+        private void RefreshInfoBar()
+        {
+            if (_infoBarLabel == null || IsDisposed)
+            {
+                return;
+            }
+            try
+            {
+                string company = "-";
+                List<Company> companies = OrganizationBLL.Companies(true);
+                if (companies != null && companies.Count > 0)
+                {
+                    Company first = companies[0];
+                    company = first.CompanyNameAr ?? first.CompanyNameEn ?? first.CompanyCode ?? "-";
+                }
+                string branchText = "-";
+                List<Branch> branches = OrganizationBLL.Branches(true);
+                if (branches != null && branches.Count == 1)
+                {
+                    branchText = branches[0].BranchName;
+                }
+                else if (branches != null && branches.Count > 1)
+                {
+                    branchText = branches.Count.ToString() + " فروع";
+                }
+                string fiscal = "-";
+                try
+                {
+                    int balanceYear = LeaveBLL.BalanceYearFor(DateTime.Today);
+                    fiscal = balanceYear.ToString() + " / " + LeaveBLL.FiscalEnd(balanceYear).Year.ToString();
+                }
+                catch (Exception unexpected)
+                {
+                    Logger.LogError(unexpected, "FrmMain.RefreshInfoBar.Fiscal");
+                }
+                string user = AppContext.CurrentUser != null
+                    ? (AppContext.CurrentUser.FullName ?? AppContext.CurrentUser.Username)
+                    : "";
+                if (AppContext.IsCurrentUserAdmin)
+                {
+                    user = user + " (مسؤول النظام)";
+                }
+                _infoBarLabel.Text = "الشركة: " + company
+                    + "    |    الفرع: " + branchText
+                    + "    |    السنة المالية: " + fiscal
+                    + "    |    المستخدم: " + user;
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmMain.RefreshInfoBar");
+            }
+            RefreshBackupStatus();
+        }
+
+        /// <summary>Last automatic backup, shown read-only in the status bar. Never throws.</summary>
+        private void RefreshBackupStatus()
+        {
+            if (_statusBackup == null || IsDisposed)
+            {
+                return;
+            }
+            try
+            {
+                List<BackupLog> log = BackupBLL.GetLog(1);
+                if (log != null && log.Count > 0 && log[0].CreatedAt.HasValue)
+                {
+                    _statusBackup.Text = "آخر نسخة: " + log[0].CreatedAt.Value.ToString("yyyy-MM-dd HH:mm")
+                        + (string.Equals(log[0].Status, "Completed", StringComparison.OrdinalIgnoreCase) ? "" : " (فشل)");
+                    _statusBackup.ForeColor = string.Equals(log[0].Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                        ? SystemColors.ControlText : Theme.StatusBad;
+                }
+                else
+                {
+                    _statusBackup.Text = "آخر نسخة: -";
+                    _statusBackup.ForeColor = SystemColors.ControlText;
+                }
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmMain.RefreshBackupStatus");
+            }
+        }
+
+        /// <summary>Ctrl+W closes the active MDI child exactly like its tab close box;
+        /// Ctrl+1..8 open the eight navigation groups (ShortcutKeys on the menu items).</summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.W) && ActiveMdiChild != null)
+            {
+                ActiveMdiChild.Close();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         // ---------------- open-window tab strip ----------------
@@ -621,6 +740,9 @@ namespace HR.UI.UI
                 (AppContext.IsCurrentUserAdmin ? " (مسؤول النظام)" : "");
             statusDate.Text = "الجهاز: " + AppContext.MachineName;
 
+            _statusBackup = new ToolStripStatusLabel();
+            _statusBackup.Text = "آخر نسخة: -";
+
             _statusAlerts = new ToolStripStatusLabel();
             _statusAlerts.Text = "تنبيهات: 0";
             _statusAlerts.ForeColor = Theme.StatusWarn;
@@ -630,6 +752,8 @@ namespace HR.UI.UI
             status.Items.Add(statusUser);
             status.Items.Add(new ToolStripStatusLabel("            "));
             status.Items.Add(statusDate);
+            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(_statusBackup);
             status.Items.Add(new ToolStripStatusLabel("            "));
             status.Items.Add(_statusAlerts);
             Controls.Add(status);
