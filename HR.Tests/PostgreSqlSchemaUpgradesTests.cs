@@ -82,7 +82,7 @@ namespace HR.Tests
             // A legacy database has the two upgraded core tables (IsInitialized
             // only checks the core ones, so a missing leave schema means the
             // full script runs instead) but none of the columns/seeds added
-            // afterwards. The plan must cover every seed: 8 CREATE TABLE +
+            // afterwards. The plan must cover every seed: 9 CREATE TABLE +
             // 8 CREATE INDEX + 2 ALTER TABLE + 4 AppSettings + 10 Permissions
             // (ENT2 adds rotationtemplates + rotationtemplateitems + one index
             // + the Schedule.RotationManage permission).
@@ -91,10 +91,10 @@ namespace HR.Tests
             legacy.Tables.Add("missions");
             List<string> plan = PostgreSqlSchemaUpgrades.BuildUpgradePlan(legacy);
             Check.Equal(33, plan.Count,
-                "8 tables + 8 indexes + 2 columns + 4 settings + 10 permissions");
+                "9 tables + 8 indexes + 2 columns + 4 settings + 10 permissions");
 
             List<string> creates = plan.Where(s => s.StartsWith("CREATE TABLE IF NOT EXISTS", StringComparison.Ordinal)).ToList();
-            Check.Equal(8, creates.Count, "eight additive tables (seven leave-service + ENT2 rotation templates)");
+            Check.Equal(9, creates.Count, "nine additive tables (seven leave-service + two ENT2 rotation-template tables)");
             List<string> indexCreates = plan.Where(s => s.StartsWith("CREATE INDEX IF NOT EXISTS", StringComparison.Ordinal)).ToList();
             Check.Equal(8, indexCreates.Count, "eight additive indexes for the new tables (incl. ENT2 ix_rotitems_template)");
 
