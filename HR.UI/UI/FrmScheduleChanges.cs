@@ -637,7 +637,7 @@ namespace HR.UI.UI
                     row.Cells[1].Value = day;
                     row.Cells[2].Value = newShift.ShiftCode + " (" + newShift.ShiftName + ")";
                     row.Cells[2].Tag = newShiftId;
-                    row.Cells[3].Value = (newShift.DurationHrs ?? newShift.NormalHours ?? 8f).ToString("0.#");
+                    row.Cells[3].Value = ShiftBLL.EffectiveHours(newShift).ToString("0.#");
                     UpdateBalance();
                 }
                 catch (BusinessException expected)
@@ -691,13 +691,13 @@ namespace HR.UI.UI
                             Shift oldShift;
                             if (_month.Shifts.TryGetValue(oldShiftId, out oldShift))
                             {
-                                oldHours += oldShift.DurationHrs ?? oldShift.NormalHours ?? 8f;
+                                oldHours += ShiftBLL.EffectiveHours(oldShift);
                             }
                         }
                         Shift newShift;
                         if (_month.Shifts.TryGetValue((int)newShiftIdRaw, out newShift))
                         {
-                            newHours += newShift.DurationHrs ?? newShift.NormalHours ?? 8f;
+                            newHours += ShiftBLL.EffectiveHours(newShift);
                         }
                     }
                     _lblBalance.Text = "مجموع القديم: " + oldHours.ToString("0.#") + " ساعة — مجموع الجديد: " +

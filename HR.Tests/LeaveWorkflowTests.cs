@@ -31,6 +31,7 @@ namespace HR.Tests
             TestRunner.Run("LW10: workflow - full state-transition matrix", TestStateTransitionMatrix);
             TestRunner.Run("LW11: workflow - status constants stay the stored DB literals", TestStatusConstantsAreDbLiterals);
             TestRunner.Run("LW12: ledger - cancel reverse entry restores the balance exactly", TestCancelReverseRoundTrip);
+            TestRunner.Run("LW13: long leave - calendar-day span rule", TestLongLeaveCalendarDays);
         }
 
         /// <summary>The complete phase-4 regression matrix: for every stored
@@ -63,6 +64,21 @@ namespace HR.Tests
             // can never go back to Pending through any public path.
             Check.True(!LeaveWorkflowBLL.CanApprove(LeaveWorkflowBLL.StatusPosted), "Posted cannot be re-approved");
             Check.True(!LeaveWorkflowBLL.CanPost(LeaveWorkflowBLL.StatusCancelled), "Cancelled cannot be re-posted");
+        }
+
+        /// <summary>The long-leave duration label counts calendar days with
+        /// both ends inclusive (phase 6 UI6b - the rule moved from
+        /// FrmLongLeaves into LongLeaveBLL); validation itself stays
+        /// month-based, this only pins the display counting rule.</summary>
+        private static void TestLongLeaveCalendarDays()
+        {
+            DateTime from = new DateTime(2026, 3, 1);
+            DateTime to = new DateTime(2026, 3, 10);
+            Check.Equal(10, LongLeaveBLL.CalendarDays(from, to), "ten calendar days inclusive");
+            Check.Equal(1, LongLeaveBLL.CalendarDays(from, from), "single day counts as one");
+            Check.Equal(2, LongLeaveBLL.CalendarDays(from, from.AddDays(1)), "two adjacent days");
+            Check.Equal(31, LongLeaveBLL.CalendarDays(new DateTime(2026, 1, 1), new DateTime(2026, 1, 31)), "full January");
+            Check.Equal(366, LongLeaveBLL.CalendarDays(new DateTime(2028, 1, 1), new DateTime(2028, 12, 31)), "leap year 2028");
         }
 
         private static void TestStatusConstantsAreDbLiterals()

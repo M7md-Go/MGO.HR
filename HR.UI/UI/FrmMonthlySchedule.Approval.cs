@@ -99,7 +99,7 @@ namespace HR.UI.UI
                         else
                         {
                             workers++;
-                            dayHours += shift.DurationHrs ?? shift.NormalHours ?? 8f;
+                            dayHours += ShiftBLL.EffectiveHours(shift);
                         }
                     }
                     monthHours += dayHours;

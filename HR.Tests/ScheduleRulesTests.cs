@@ -22,6 +22,7 @@ namespace HR.Tests
             TestRunner.Run("SC4: rotation - template spec parsing (valid/invalid/unknown)", TestRotationTemplateSpecParsing);
             TestRunner.Run("SC5: rotation - ApplyRotation cycling, DEF/REST, holiday fallback", TestApplyRotation);
             TestRunner.Run("SC6: schedule - period bounds validation", TestValidatePeriodBounds);
+            TestRunner.Run("SC7: shifts - the single effective-hours rule", TestEffectiveHoursRule);
         }
 
         /// <summary>The schedule approval matrix: Draft and Rejected may be
@@ -210,6 +211,31 @@ namespace HR.Tests
             {
                 ThrowsBusinessException(delegate { ScheduleBLL.ValidatePeriod(2026, month); }, "month " + month);
             }
+        }
+
+        /// <summary>The effective-hours rule is now single-sourced in
+        /// ShiftBLL (phase 6 UI6a - it used to be duplicated five times);
+        /// this pins its precedence chain and the non-positive clamp so the
+        /// UI totals always match the schedule-change balance engine.</summary>
+        private static void TestEffectiveHoursRule()
+        {
+            Shift shift = new Shift();
+            shift.ShiftId = 1;
+            shift.ShiftCode = "T1";
+            shift.DurationHrs = 7.5f;
+            shift.NormalHours = 8f;
+            Check.Equal(7.5, ShiftBLL.EffectiveHours(shift), "DurationHrs wins over NormalHours");
+            shift.DurationHrs = null;
+            Check.Equal(8.0, ShiftBLL.EffectiveHours(shift), "NormalHours fallback");
+            shift.NormalHours = null;
+            Check.Equal(8.0, ShiftBLL.EffectiveHours(shift), "8h last default");
+            shift.DurationHrs = -3f;
+            Check.Equal(0.0, ShiftBLL.EffectiveHours(shift), "negative DurationHrs clamps to zero");
+            shift.DurationHrs = 0f;
+            Check.Equal(0.0, ShiftBLL.EffectiveHours(shift), "zero DurationHrs clamps to zero");
+            shift.DurationHrs = null;
+            shift.NormalHours = -1f;
+            Check.Equal(0.0, ShiftBLL.EffectiveHours(shift), "negative NormalHours clamps to zero");
         }
 
         private static void ThrowsBusinessException(Action action, string label)

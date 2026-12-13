@@ -284,7 +284,7 @@ namespace HR.UI.UI
             {
                 return string.Empty;
             }
-            int days = (request.ToDate.Value.Date - request.FromDate.Value.Date).Days + 1;
+            int days = LongLeaveBLL.CalendarDays(request.FromDate.Value.Date, request.ToDate.Value.Date);
             return days.ToString() + " يوماً";
         }
 

@@ -149,7 +149,7 @@ namespace HR.UI.UI
                     Shift shift;
                     if (_data.Shifts.TryGetValue(pair.Value, out shift) && !CategoryRest(shift))
                     {
-                        total += shift.DurationHrs ?? shift.NormalHours ?? 8f;
+                        total += ShiftBLL.EffectiveHours(shift);
                     }
                 }
             }

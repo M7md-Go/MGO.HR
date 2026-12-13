@@ -187,6 +187,15 @@ namespace HR.BLL
             }
         }
 
+        /// <summary>Pure calendar-day span with both ends inclusive (phase 6
+        /// UI6b, previously computed inline in FrmLongLeaves for the duration
+        /// label). The long-leave VALIDATION itself stays month-based -
+        /// this helper only centralizes the counting rule for display.</summary>
+        public static int CalendarDays(DateTime fromDate, DateTime toDate)
+        {
+            return (toDate.Date - fromDate.Date).Days + 1;
+        }
+
         /// <summary>Whole months spanned by the period (used against MaxMonths).</summary>
         private static int DurationMonths(DateTime fromDate, DateTime toDate)
         {

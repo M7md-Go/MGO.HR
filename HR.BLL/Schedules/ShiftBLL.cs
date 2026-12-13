@@ -30,6 +30,18 @@ namespace HR.BLL
             return ShiftDAL.GetByCode(shiftCode);
         }
 
+        /// <summary>THE single effective-hours rule for a shift (phase 6 UI6a,
+        /// previously duplicated five times - once private in ScheduleChangeBLL
+        /// and four raw copies in HR.UI): the scheduled DurationHrs wins,
+        /// NormalHours is the fallback, 8h is the last default, and
+        /// non-positive values clamp to zero exactly like the schedule-change
+        /// balance engine. Pure - no database, no context.</summary>
+        public static double EffectiveHours(Shift shift)
+        {
+            float hours = shift.DurationHrs ?? shift.NormalHours ?? 8f;
+            return hours <= 0f ? 0.0 : (double)hours;
+        }
+
         /// <summary>Creates a shift (permission "Org.Manage").</summary>
         public static int Create(Shift shift)
         {

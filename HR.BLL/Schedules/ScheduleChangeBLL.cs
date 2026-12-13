@@ -222,8 +222,7 @@ namespace HR.BLL
 
         private static double ShiftHours(Shift shift)
         {
-            float hours = shift.DurationHrs ?? shift.NormalHours ?? 8f;
-            return hours <= 0f ? 0.0 : (double)hours;
+            return ShiftBLL.EffectiveHours(shift);
         }
     }
 }
