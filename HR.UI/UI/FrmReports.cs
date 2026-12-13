@@ -558,9 +558,7 @@ namespace HR.UI.UI
                 }
                 else if (code == "LeaveSummaryByType")
                 {
-                    DateTime fiscalFrom = LeaveBLL.FiscalStart(fromDate.Year);
-                    DateTime fiscalTo = fiscalFrom.AddYears(1).AddDays(-1);
-                    _report = ReportEngine.LeaveSummaryByType(fiscalFrom, fiscalTo);
+                    _report = ReportEngine.LeaveSummaryByType(LeaveBLL.FiscalStart(fromDate.Year), LeaveBLL.FiscalEnd(fromDate.Year));
                 }
                 else if (code == "OvertimeSummary")
                 {

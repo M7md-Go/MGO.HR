@@ -70,7 +70,7 @@ namespace HR.BLL.LeaveManagement
             decimal baseOrdinaryDays, decimal baseCasualDays)
         {
             DateTime fiscalStart = LeaveBLL.FiscalStart(year).Date;
-            DateTime fiscalEnd = LeaveBLL.FiscalStart(year + 1).Date.AddDays(-1);
+            DateTime fiscalEnd = LeaveBLL.FiscalEnd(year);
             List<EntitlementPeriodInput> periods = ToEntitlementPeriods(
                 PartTimeDAL.ListOverlapping(employeeId, fiscalStart, fiscalEnd),
                 fiscalStart, fiscalEnd);

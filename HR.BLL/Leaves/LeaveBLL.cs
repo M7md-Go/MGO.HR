@@ -292,6 +292,26 @@ namespace HR.BLL
             return new DateTime(balanceYear, monthDay[0], monthDay[1]);
         }
 
+        /// <summary>Pure core of the fiscal-end rule (phase 6 UI6e): the fiscal
+        /// year ends on the day BEFORE the next fiscal year starts - so the
+        /// default 07-01 configuration gives fiscal 2025 = 2025-07-01 through
+        /// 2026-06-30. Kept pure over an explicit start so the rule is
+        /// testable without the settings store.</summary>
+        public static DateTime FiscalEndFromStart(DateTime fiscalStart)
+        {
+            return fiscalStart.Date.AddYears(1).AddDays(-1);
+        }
+
+        /// <summary>Last DAY of the fiscal year whose balance label is
+        /// <paramref name="balanceYear"/>. Single-sourced here (phase 6 UI6e) -
+        /// the "next fiscal start minus one day" expression used to be
+        /// duplicated inline in PartTimeBLL, FrmFiscalYears, FrmLeaveBalances
+        /// and FrmReports; they all delegate now.</summary>
+        public static DateTime FiscalEnd(int balanceYear)
+        {
+            return FiscalEndFromStart(FiscalStart(balanceYear));
+        }
+
         /// <summary>
         /// Balance label of the fiscal year a given date belongs to
         /// (dates before 1/7 belong to the fiscal year that started the previous year).

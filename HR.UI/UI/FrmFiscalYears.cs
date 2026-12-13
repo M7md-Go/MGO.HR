@@ -108,7 +108,7 @@ namespace HR.UI.UI
                 for (int year = currentYear - 5; year <= currentYear + 2; year++)
                 {
                     DateTime start = LeaveBLL.FiscalStart(year);
-                    DateTime end = LeaveBLL.FiscalStart(year + 1).Date.AddDays(-1);
+                    DateTime end = LeaveBLL.FiscalEnd(year);
                     int balanceCount = LeaveBLL.CountBalances(year);
 
                     int rowIndex = _grid.Rows.Add();

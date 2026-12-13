@@ -249,7 +249,7 @@ namespace HR.UI.UI
                 }
                 int year = (int)_numYear.Value;
                 _lblFiscalRange.Text = "الفترة: من " + LeaveBLL.FiscalStart(year).ToString("yyyy-MM-dd") +
-                    " إلى " + LeaveBLL.FiscalStart(year + 1).AddDays(-1).ToString("yyyy-MM-dd");
+                    " إلى " + LeaveBLL.FiscalEnd(year).ToString("yyyy-MM-dd");
                 _balanceRows = LeaveBLL.BalanceGrid(_employeeId, year);
                 foreach (LeaveBalanceView view in _balanceRows)
                 {

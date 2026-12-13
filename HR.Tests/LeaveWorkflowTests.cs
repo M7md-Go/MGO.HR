@@ -32,6 +32,7 @@ namespace HR.Tests
             TestRunner.Run("LW11: workflow - status constants stay the stored DB literals", TestStatusConstantsAreDbLiterals);
             TestRunner.Run("LW12: ledger - cancel reverse entry restores the balance exactly", TestCancelReverseRoundTrip);
             TestRunner.Run("LW13: long leave - calendar-day span rule", TestLongLeaveCalendarDays);
+            TestRunner.Run("LW14: fiscal - the single end-of-year rule", TestFiscalEndRule);
         }
 
         /// <summary>The complete phase-4 regression matrix: for every stored
@@ -79,6 +80,24 @@ namespace HR.Tests
             Check.Equal(2, LongLeaveBLL.CalendarDays(from, from.AddDays(1)), "two adjacent days");
             Check.Equal(31, LongLeaveBLL.CalendarDays(new DateTime(2026, 1, 1), new DateTime(2026, 1, 31)), "full January");
             Check.Equal(366, LongLeaveBLL.CalendarDays(new DateTime(2028, 1, 1), new DateTime(2028, 12, 31)), "leap year 2028");
+        }
+
+        /// <summary>The fiscal-year END rule is now single-sourced in
+        /// LeaveBLL (phase 6 UI6e - "next fiscal start minus one day" used to
+        /// be computed inline in PartTimeBLL, FrmFiscalYears, FrmLeaveBalances
+        /// and FrmReports). The pure core is pinned here: default 07-01
+        /// configuration gives fiscal 2025 = 2025-07-01 through 2026-06-30,
+        /// and end+1 always equals the next start whatever the configured
+        /// month/day (including Dec-31 edge).</summary>
+        private static void TestFiscalEndRule()
+        {
+            DateTime start2025 = new DateTime(2025, 7, 1);
+            Check.Equal(new DateTime(2026, 6, 30), LeaveBLL.FiscalEndFromStart(start2025), "default 07-01: fiscal 2025 ends 2026-06-30");
+            Check.Equal(LeaveBLL.FiscalEndFromStart(start2025), start2025.AddYears(1).AddDays(-1), "end is exactly one day before the next anniversary");
+            Check.Equal(new DateTime(2027, 6, 30), LeaveBLL.FiscalEndFromStart(new DateTime(2026, 7, 1)), "next fiscal year ends 2027-06-30");
+            Check.Equal(new DateTime(2026, 12, 30), LeaveBLL.FiscalEndFromStart(new DateTime(2025, 12, 31)), "Dec-31 configuration ends Dec-30 next year");
+            DateTime jan1 = new DateTime(2030, 1, 1);
+            Check.Equal(new DateTime(2030, 12, 31), LeaveBLL.FiscalEndFromStart(jan1), "calendar-year configuration ends Dec-31");
         }
 
         private static void TestStatusConstantsAreDbLiterals()
