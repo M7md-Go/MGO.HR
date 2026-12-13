@@ -23,6 +23,7 @@ namespace HR.Tests
             LeaveOpsTests.RunAll();
             ScheduleRulesTests.RunAll();
             SecurityGuardTests.RunAll();
+            ArabicDataTests.RunAll();
             return TestRunner.Finish();
         }
     }
