@@ -1,5 +1,5 @@
-# Continuous build for Modern Time (WinForms / .NET Framework 4.0 / x86).
-# Windows runners ship only the .NET 4.8 targeting pack, so .NET 4.0 reference
+# Continuous build for Modern Time (WinForms / .NET Framework 4.8 / x86).
+# Windows runners ship only the .NET 4.8 targeting pack, so .NET 4.8 reference
 # assemblies are installed from NuGet and fed to MSBuild via FrameworkPathOverride.
 name: Build
 
@@ -22,21 +22,111 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install .NET Framework 4.0 reference assemblies
+      - name: Install .NET Framework 4.8 reference assemblies
         shell: pwsh
-        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -NonInteractive -ExcludeVersion -OutputDirectory "$env:GITHUB_WORKSPACE\refs"
+        run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net48 -NonInteractive -ExcludeVersion -OutputDirectory "$env:GITHUB_WORKSPACE\refs"
 
-      - name: Build solution (Release, x86, full 4.0 profile)
-        run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release /p:TargetFrameworkProfile= "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net40\build\.NETFramework\v4.0"
+      - name: Stamp version from tag (release builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($tag -notmatch '^\d+\.\d+\.\d+$') { Write-Host "tag '$env:GITHUB_REF_NAME' is not a plain vMAJOR.MINOR.PATCH - skipping stamp"; exit 0 }
+          $path = 'HR.UI\Properties\AssemblyInfo.cs'
+          $text = [System.IO.File]::ReadAllText($path)
+          $text = [System.Text.RegularExpressions.Regex]::Replace($text, 'AssemblyVersion\("[^"]+"\)', ('AssemblyVersion("' + $tag + '.0")'))
+          $text = [System.Text.RegularExpressions.Regex]::Replace($text, 'AssemblyFileVersion\("[^"]+"\)', ('AssemblyFileVersion("' + $tag + '.0")'))
+          [System.IO.File]::WriteAllText($path, $text)
+          Write-Host ("stamped assembly version {0} from tag {1}" -f $tag, $env:GITHUB_REF_NAME)
+
+      - name: Build solution (Release, x86, full 4.8 profile)
+        run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net48\build\.NETFramework\v4.8"
+
+      - name: Run QA tests (pure logic, no database)
+        shell: pwsh
+        run: |
+          & "HR.Tests\bin\Release\HR.Tests.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Bundle Npgsql 4.1.x (runtime load, no compile-time reference)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @{
+            'Npgsql' = '4.1.14'
+            'System.Threading.Channels' = '4.7.1'
+            'System.Memory' = '4.5.5'
+            'System.Runtime.CompilerServices.Unsafe' = '4.7.1'
+            'System.Buffers' = '4.5.1'
+            'System.Numerics.Vectors' = '4.5.0'
+            'System.Text.Encoding.CodePages' = '4.7.1'
+          }
+          foreach ($entry in $packages.GetEnumerator()) {
+            nuget install $entry.Key -Version $entry.Value -NonInteractive -ExcludeVersion -OutputDirectory packages
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          New-Item -ItemType Directory -Force -Path output | Out-Null
+          Get-ChildItem packages -Directory | ForEach-Object {
+            $dll = $null
+            foreach ($tfm in @('net461','net46','net451','netstandard2.0')) {
+              $candidate = Join-Path $_.FullName ("lib\$tfm\" + $_.Name + '.dll')
+              if (Test-Path $candidate) { $dll = $candidate; break }
+            }
+            if ($dll) {
+              Copy-Item $dll output\ -Force
+              Write-Host ("bundled {0} from {1}" -f $_.Name, $dll)
+            }
+            else {
+              Write-Host ("WARNING: no net461/net46/net451/netstandard2.0 assembly for {0}" -f $_.Name)
+            }
+          }
+          if (-not (Test-Path 'output\Npgsql.dll')) { Write-Host 'ERROR: Npgsql.dll missing from output'; exit 1 }
 
       - name: Collect output
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path output | Out-Null
           New-Item -ItemType Directory -Force -Path output\Database | Out-Null
           Copy-Item HR.UI\bin\Release\* output\ -Force
           Copy-Item Database\ModernTime_Schema.sql output\Database\ -Force
+          Copy-Item Database\PostgreSQL_Schema.sql output\Database\ -Force
+          # LicenseStudio deliberately ships ONLY as its own LicenseStudio.zip -
+          # it is a developer tool and must never travel inside the client zip
+          if (Test-Path 'output\LicenseStudio.exe') { Write-Host 'ERROR: LicenseStudio.exe leaked into the client output folder'; exit 1 }
           Compress-Archive -Path output\* -Force -DestinationPath ModernTime.zip
+
+      - name: Collect LicenseStudio developer tool
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tool = 'LicenseStudio\bin\Release\LicenseStudio.exe'
+          if (-not (Test-Path $tool)) { Write-Host 'ERROR: LicenseStudio.exe missing from the solution build'; exit 1 }
+          $config = 'LicenseStudio\bin\Release\LicenseStudio.exe.config'
+          if (-not (Test-Path $config)) { Write-Host 'ERROR: LicenseStudio.exe.config missing (App.config must ship with the tool so a fatal startup error surfaces instead of failing silently)'; exit 1 }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item $tool dist\ -Force
+          Copy-Item $config dist\ -Force
+          Compress-Archive -Path dist\LicenseStudio.exe, dist\LicenseStudio.exe.config -Force -DestinationPath dist\LicenseStudio.zip
+          Write-Host ("licence studio tool collected: {0:N0} bytes" -f (Get-Item $tool).Length)
+          Write-Host ("licence studio zip collected: {0:N0} bytes" -f (Get-Item 'dist\LicenseStudio.zip').Length)
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup -y --no-progress
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { Write-Host 'ISCC not found - skipping installer compile (non-fatal)'; exit 0 }
+          & $iscc "Installer\ModernTimeSetup.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path 'dist\MGO.HR-Setup.exe') { Write-Host ("installer built: {0:N0} bytes" -f (Get-Item 'dist\MGO.HR-Setup.exe').Length) }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MGO.HR-Setup
+          path: dist/MGO.HR-Setup.exe
+          if-no-files-found: ignore
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -44,9 +134,20 @@ jobs:
           name: ModernTime-win-x86
           path: ModernTime.zip
 
+      - name: Upload LicenseStudio tool artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LicenseStudio-tool
+          path: dist/LicenseStudio.*
+          if-no-files-found: ignore
+
       - name: Create release (tags only)
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" ModernTime.zip --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
+        run: |
+          $assets = @('ModernTime.zip')
+          if (Test-Path 'dist\MGO.HR-Setup.exe') { $assets += 'dist\MGO.HR-Setup.exe' }
+          if (Test-Path 'dist\LicenseStudio.zip') { $assets += 'dist\LicenseStudio.zip' }
+          gh release create "$env:GITHUB_REF_NAME" @assets --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"

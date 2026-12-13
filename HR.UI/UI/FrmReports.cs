@@ -7,6 +7,8 @@ using HR.Entities;
 using HR.Helpers;
 using HR.Services;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -480,17 +482,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         /// <summary>Builds the selected report from the shared filters.</summary>
@@ -566,9 +558,7 @@ namespace HR.UI.UI
                 }
                 else if (code == "LeaveSummaryByType")
                 {
-                    DateTime fiscalFrom = LeaveBLL.FiscalStart(fromDate.Year);
-                    DateTime fiscalTo = fiscalFrom.AddYears(1).AddDays(-1);
-                    _report = ReportEngine.LeaveSummaryByType(fiscalFrom, fiscalTo);
+                    _report = ReportEngine.LeaveSummaryByType(LeaveBLL.FiscalStart(fromDate.Year), LeaveBLL.FiscalEnd(fromDate.Year));
                 }
                 else if (code == "OvertimeSummary")
                 {

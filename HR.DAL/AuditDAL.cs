@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -25,7 +25,7 @@ namespace HR.DAL
                 Db.P(audit.IpAddress));
         }
 
-        private static AuditLog MapRow(OleDbDataReader reader)
+        private static AuditLog MapRow(DbDataReader reader)
         {
             AuditLog audit = new AuditLog();
             audit.AuditId = reader.GetInt32(0);
@@ -51,7 +51,7 @@ namespace HR.DAL
             StringBuilder sql = new StringBuilder(
                 "SELECT TOP " + maxRows + " " + SelectColumns +
                 " FROM (AuditLogs a LEFT JOIN Users u ON a.UserId = u.UserId) WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
 
             if (!string.IsNullOrWhiteSpace(actionName))
             {

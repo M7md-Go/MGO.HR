@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -18,7 +20,8 @@ namespace HR.UI.UI
     {
         private static readonly string[] TypeCodes = new string[]
         {
-            "", "BadShift", "Absent", "MissingPunch", "ExtraPunch", "Late", "EarlyLeave", "OverContinuous"
+            "", "BadShift", "Absent", "MissingPunch", "ExtraPunch", "Late", "EarlyLeave", "OverContinuous",
+            "LateSettlement", "LateAllowanceExceeded", "LeaveWithPunch"
         };
 
         private ComboBox _cboType;
@@ -74,6 +77,9 @@ namespace HR.UI.UI
             _cboType.Items.Add("تأخير (دقائق)");
             _cboType.Items.Add("انصراف مبكر (دقائق)");
             _cboType.Items.Add("تجاوز ساعات متواصلة");
+            _cboType.Items.Add("تأخير يستوجب تسوية (إحالة قانونية)");
+            _cboType.Items.Add("تجاوز سقف التأخير الشهري (مجازاة)");
+            _cboType.Items.Add("حضور في يوم إجازة معتمدة");
             _cboType.SelectedIndex = 0;
 
             Label lblEmployee = new Label();
@@ -157,17 +163,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         private void Reload()

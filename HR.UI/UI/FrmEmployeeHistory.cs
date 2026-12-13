@@ -62,7 +62,7 @@ namespace HR.UI.UI
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.AutoSize = true;
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
             _lblEmployeeName.Margin = new Padding(3, 10, 3, 0);
 
             Button btnRefresh = new Button();
@@ -141,8 +141,7 @@ namespace HR.UI.UI
                     gridRow.Cells["FieldName"].Value = row.FieldName ?? "";
                     gridRow.Cells["OldValue"].Value = row.OldValue ?? "";
                     gridRow.Cells["NewValue"].Value = row.NewValue ?? "";
-                    gridRow.Cells["ChangedBy"].Value = row.ChangedBy == null ? "" :
-                        row.ChangedBy.Value.ToString();
+                    gridRow.Cells["ChangedBy"].Value = UserNames.For(row.ChangedBy);
                 }
                 if (_rows.Count == 0)
                 {

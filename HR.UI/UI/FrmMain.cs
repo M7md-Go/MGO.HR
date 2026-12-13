@@ -4,6 +4,8 @@ using System.Windows.Forms;
 using HR.BLL;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -46,6 +48,14 @@ namespace HR.UI.UI
                 BackupBLL.RunAutoBackupIfDue();
                 FingerprintBLL.RunAutoDownloadIfDue();
                 RefreshAlertsCounter();
+                string blockReason = LicenseBLL.GetBlockReason();
+                if (blockReason != null)
+                {
+                    // Signed licence: a running session must not outlive its validity.
+                    Theme.ShowError(blockReason + "\nسيُغلق النظام الآن.");
+                    Close();
+                    return;
+                }
             };
             _backupTimer.Start();
         }
@@ -53,7 +63,48 @@ namespace HR.UI.UI
         protected override void OnShown(EventArgs args)
         {
             base.OnShown(args);
+            if (!CheckLicenseOnStartup())
+            {
+                return; // expired: CheckLicenseOnStartup already showed the error and asked the form to close
+            }
             OpenModule("dashboard");
+        }
+
+        /// <summary>
+        /// Signed licence check at startup: anything other than a valid licence → error + close
+        /// (never opens the dashboard); 30 days or less remaining → a non-blocking warning.
+        /// Returns false only when the form must close.
+        /// </summary>
+        private bool CheckLicenseOnStartup()
+        {
+            try
+            {
+                string blockReason = LicenseBLL.GetBlockReason();
+                if (blockReason != null)
+                {
+                    Theme.ShowError(blockReason + "\nسيُغلق النظام الآن.");
+                    Close();
+                    return false;
+                }
+                LicenseState state = LicenseBLL.Evaluate();
+                if (state.Status == LicenseStatus.Trial)
+                {
+                    // the trial warning fires on EVERY open, as long as the trial lasts
+                    Theme.ShowInfo("نسخة تجريبية: متبقٍ " + state.DaysRemaining.Value + " يوم من أصل " + LicenseBLL.TrialDays + " يوم.\nعند انتهاء المدة سيُغلق النظام حتى إضافة ملف ترخيص license.key.");
+                }
+                else if (state.DaysRemaining != null && state.DaysRemaining.Value <= 30)
+                {
+                    string message = state.DaysRemaining.Value <= 0
+                        ? "ينتهي ترخيص النظام اليوم."
+                        : "تنبيه: ترخيص النظام ينتهي خلال " + state.DaysRemaining.Value + " يوم.";
+                    Theme.ShowInfo(message + "\nيُرجى التواصل مع مطوّر النظام للتجديد.");
+                }
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmMain.OnShown license check");
+            }
+            return true;
         }
 
         // ---------------- menu item model ----------------
@@ -115,19 +166,24 @@ namespace HR.UI.UI
             miFile.DropDownItems.Add(new ToolStripSeparator());
             miFile.DropDownItems.Add(StoreAndMenu(new NavItem("logins", "سجل الدخول",
                 new string[] { "Audit.View" }), null));
+            miFile.DropDownItems.Add(StoreAndMenu(new NavItem("monthlocks", "أقفال الأشهر",
+                new string[] { "System.MonthLock", "Schedule.Approve" }), null));
             miFile.DropDownItems.Add(StoreAndMenu(new NavItem("audit", "سجل العمليات",
                 new string[] { "Audit.View" }), null));
             miFile.DropDownItems.Add(new ToolStripSeparator());
 
             ToolStripMenuItem miChangePassword = new ToolStripMenuItem("تغيير كلمة المرور");
+            miChangePassword.Image = MenuIcons.For("changepassword");
             miChangePassword.Click += OnChangePasswordClick;
             miFile.DropDownItems.Add(miChangePassword);
 
             ToolStripMenuItem miLogout = new ToolStripMenuItem("تسجيل الخروج");
+            miLogout.Image = MenuIcons.For("logout");
             miLogout.Click += OnLogoutClick;
             miFile.DropDownItems.Add(miLogout);
 
             ToolStripMenuItem miExit = new ToolStripMenuItem("إنهاء البرنامج");
+            miExit.Image = MenuIcons.For("exit");
             miExit.Click += delegate { Close(); };
             miFile.DropDownItems.Add(miExit);
 
@@ -165,6 +221,17 @@ namespace HR.UI.UI
             // Order aa2c7e45: fiscal-year batch balance entry by the authorized staff.
             miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("balanceentry", "إدخال أرصدة الموظفين (فردي أو جماعي)",
                 new string[] { "Leaves.Approve", "Leaves.Balances" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepermissions", "الأذونات بالساعات",
+                new string[] { "Leaves.Permissions", "Leaves.Approve" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت",
+                new string[] { "Leaves.PartTime" }), null));
+            // LV13 (rule 19.2): management screens - policies / fiscal years / carry-forward.
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leavepolicies", "سياسات الإجازات",
+                new string[] { "Leaves.Policy" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("fiscalyears", "السنوات المالية",
+                new string[] { "Leaves.Approve", "Leaves.Balances" }), null));
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("carryforward", "إدارة الترحيل",
+                new string[] { "Leaves.Adjust" }), null));
 
             // Tab 4: الجداول الشهرية.
             ToolStripMenuItem miSchedule = new ToolStripMenuItem("الجداول الشهرية");
@@ -186,6 +253,8 @@ namespace HR.UI.UI
                 new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fplogs", "سجلات البصمات",
                 new string[] { "Devices.Manage", "Fingerprint.Download", "Fingerprint.ReadUsers" }), null));
+            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("fpimport", "استيراد بصمات من Excel",
+                new string[] { "Fingerprint.Import" }), null));
             miAttendance.DropDownItems.Add(new ToolStripSeparator());
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("holidays", "العطل الرسمية",
                 new string[] { "Attendance.Holidays", "Attendance.Edit", "Attendance.ApproveAdjust", "Reports.View" }), null));
@@ -211,15 +280,27 @@ namespace HR.UI.UI
                 new string[] { "Settings.Manage", "Database.Cleanup" }), null));
             miDatabase.DropDownItems.Add(StoreAndMenu(new NavItem("demo", "توليد بيانات تجريبية",
                 new string[] { "Settings.Manage" }), null));
+            ToolStripMenuItem miDbSettings = new ToolStripMenuItem("نوع قاعدة البيانات وإعدادات الاتصال");
+            miDbSettings.Click += OnDatabaseSettingsClick;
+            miDatabase.DropDownItems.Add(miDbSettings);
+            ToolStripMenuItem miDataTransfer = new ToolStripMenuItem("نقل البيانات من Access إلى PostgreSQL");
+            miDataTransfer.Click += OnDataTransferClick;
+            miDatabase.DropDownItems.Add(miDataTransfer);
 
             // Tab 6: عن النظام والمطور.
             ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
             ToolStripMenuItem miAboutSystem = new ToolStripMenuItem("عن النظام");
+            miAboutSystem.Image = MenuIcons.For("about");
             miAboutSystem.Click += OnAboutClick;
             miAbout.DropDownItems.Add(miAboutSystem);
             ToolStripMenuItem miAboutDeveloper = new ToolStripMenuItem("المطور");
+            miAboutDeveloper.Image = MenuIcons.For("developer");
             miAboutDeveloper.Click += OnDeveloperClick;
             miAbout.DropDownItems.Add(miAboutDeveloper);
+            ToolStripMenuItem miAboutLicense = new ToolStripMenuItem("الترخيص والتفعيل");
+            miAboutLicense.Image = MenuIcons.For("license");
+            miAboutLicense.Click += delegate { OpenModule("license"); };
+            miAbout.DropDownItems.Add(miAboutLicense);
 
             menu.Items.Add(miFile);
             menu.Items.Add(miEmployees);
@@ -237,6 +318,7 @@ namespace HR.UI.UI
         private ToolStripMenuItem StoreAndMenu(NavItem item, Keys? shortcut)
         {
             ToolStripMenuItem menu = new ToolStripMenuItem(item.Label);
+            menu.Image = MenuIcons.For(item.Id);
             if (shortcut.HasValue)
             {
                 menu.ShortcutKeys = shortcut.Value;
@@ -411,6 +493,7 @@ namespace HR.UI.UI
                 case "attengine": form = new FrmAttendanceCalc(); break;
                 case "devices": form = new FrmDevices(); break;
                 case "fplogs": form = new FrmFingerprintLogs(); break;
+                case "fpimport": form = new FrmFingerprintImport(); break;
                 case "leaves": form = new FrmLeaves(); break;
                 case "longleaves": form = new FrmLongLeaves(); break;
                 case "missions": form = new FrmMissions(); break;
@@ -418,6 +501,8 @@ namespace HR.UI.UI
                 case "reports": form = new FrmReports(); break;
                 case "users": form = new FrmUsers(); break;
                 case "audit": form = new FrmAuditLog(); break;
+                case "monthlocks": form = new FrmMonthLocks(); break;
+                case "license": form = new FrmLicense(); break;
                 case "logins": form = new FrmLoginHistory(); break;
                 case "backup": form = new FrmBackupRestore(); break;
                 case "archive": form = new FrmArchive(); break;
@@ -425,6 +510,11 @@ namespace HR.UI.UI
                 case "printsettings": form = new FrmPrintSettings(); break;
                 case "leavetypes": form = new FrmLeaveTypes(); break;
                 case "balanceentry": form = new FrmBalanceEntry(); break;
+                case "leavepermissions": form = new FrmLeavePermissions(); break;
+                case "parttime": form = new FrmPartTime(); break;
+                case "leavepolicies": form = new FrmLeavePolicies(); break;
+                case "fiscalyears": form = new FrmFiscalYears(); break;
+                case "carryforward": form = new FrmCarryForward(); break;
                 case "empschedule": form = new FrmEmployeeSchedule(); break;
                 case "schedchanges": form = new FrmScheduleChanges(); break;
                 case "longleavetypes": form = new FrmLongLeaveTypes(); break;
@@ -460,6 +550,32 @@ namespace HR.UI.UI
             form.FormClosed += delegate { SyncTabs(); RefreshAlertsCounter(); };
             form.Show();
             SyncTabs();
+        }
+
+        private void OnDatabaseSettingsClick(object sender, EventArgs e)
+        {
+            if (!AppContext.HasAnyPermission(new string[] { "Database.Manage", "Settings.Manage" }))
+            {
+                Theme.ShowError("لا تملك صلاحية تغيير إعدادات قاعدة البيانات.");
+                return;
+            }
+            using (FrmDatabaseSettings dialog = new FrmDatabaseSettings())
+            {
+                dialog.ShowDialog(this);
+            }
+        }
+
+        private void OnDataTransferClick(object sender, EventArgs e)
+        {
+            if (!AppContext.HasAnyPermission(new string[] { "Database.Manage", "Settings.Manage" }))
+            {
+                Theme.ShowError("لا تملك صلاحية نقل البيانات بين محركات قواعد البيانات.");
+                return;
+            }
+            using (FrmDataTransfer dialog = new FrmDataTransfer())
+            {
+                dialog.ShowDialog(this);
+            }
         }
 
         // ---------------- about ----------------

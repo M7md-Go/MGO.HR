@@ -232,6 +232,7 @@ RequestedBy      LONG,
 ApprovedBy       LONG,
 ApprovedAt       DATETIME,
 Notes            LONGCHAR,
+CreatedAt        DATETIME,
 CONSTRAINT UQ_OvT UNIQUE (EmployeeId, OtDate)
 );
 
@@ -255,6 +256,9 @@ Reason      LONGCHAR,
 RejectReason LONGCHAR,
 Status      VARCHAR(12),
 ApprovedBy  LONG,
+PostedAt    DATETIME,
+PostedBy    LONG,
+PolicySnapshot LONGCHAR,
 CreatedAt   DATETIME,
 CreatedBy   LONG
 );
@@ -270,6 +274,127 @@ Remaining   CURRENCY,
 CONSTRAINT UQ_LevBal UNIQUE (EmployeeId, YearVal, LeaveTypeId)
 );
 
+-- ====================== LV phase 2: LeaveCalculationEngine completion ======================
+-- Balance ledger (rule 5.4): append-only movement log; every deduction,
+-- cancellation, adjustment, carry-forward, permission deduction, early-return
+-- refund and administrative correction is one signed row with
+-- balance-before/after. Historical rows are never edited or deleted;
+-- cancellations are REVERSE entries. Idempotency guard: (LeaveId, EntryKind).
+CREATE TABLE LeaveLedger (
+LedgerId      AUTOINCREMENT PRIMARY KEY,
+EmployeeId    LONG NOT NULL,
+LeaveTypeId   LONG,
+FiscalYear    LONG NOT NULL,
+EntryKind     VARCHAR(30) NOT NULL,
+Amount        CURRENCY NOT NULL,
+BalanceBefore CURRENCY,
+BalanceAfter  CURRENCY,
+LeaveId       LONG,
+PermissionId  LONG,
+UserName      VARCHAR(60),
+Notes         LONGCHAR,
+CreatedAt     DATETIME
+);
+
+CREATE INDEX IX_LevLedger_Emp   ON LeaveLedger (EmployeeId, LeaveTypeId, FiscalYear);
+CREATE INDEX IX_LevLedger_Leave ON LeaveLedger (LeaveId, EntryKind);
+
+-- Sick-leave cycles (rule 9.3): one 360-day cycle per 3 years measured from
+-- the FIRST work date - never a new cycle per request.
+CREATE TABLE SickCycles (
+CycleId       AUTOINCREMENT PRIMARY KEY,
+EmployeeId    LONG NOT NULL,
+FirstWorkDate DATETIME NOT NULL,
+CycleStart    DATETIME NOT NULL,
+CycleEnd      DATETIME NOT NULL,
+CycleYears    LONG,
+CreatedAt     DATETIME
+);
+
+CREATE INDEX IX_SickCycle_Emp ON SickCycles (EmployeeId, CycleStart);
+
+-- Per-request sick consumption with automatic cross-slab splitting (rule 9.5).
+CREATE TABLE SickConsumptions (
+ConsumptionId AUTOINCREMENT PRIMARY KEY,
+CycleId       LONG NOT NULL,
+LeaveId       LONG,
+FromDate      DATETIME,
+ToDate        DATETIME,
+Slab1Days     CURRENCY,
+Slab2Days     CURRENCY,
+Slab3Days     CURRENCY,
+CreatedAt     DATETIME
+);
+
+CREATE INDEX IX_SickCons_Cycle ON SickConsumptions (CycleId);
+
+-- Part-time periods (rule 11): work ratio, salary ratio and entitlement
+-- ratios are stored per period and mapped into the entitlement engine.
+CREATE TABLE PartTimePeriods (
+PeriodId      AUTOINCREMENT PRIMARY KEY,
+EmployeeId    LONG NOT NULL,
+StartDate     DATETIME NOT NULL,
+EndDate       DATETIME NOT NULL,
+WorkRatio     CURRENCY,
+SalaryRatio   CURRENCY,
+OrdinaryRatio CURRENCY,
+CasualRatio   CURRENCY,
+DecisionNo    VARCHAR(40),
+Notes         LONGCHAR,
+CreatedBy     LONG,
+CreatedAt     DATETIME
+);
+
+CREATE INDEX IX_PartTime_Emp ON PartTimePeriods (EmployeeId, StartDate);
+
+-- Hourly permission requests (rule 12): 1-2h bounds, monthly cap, deduction
+-- mode (A/B) captured at registration so mode changes never reinterpret
+-- history (rule 12.3).
+CREATE TABLE LeavePermissions (
+PermissionId AUTOINCREMENT PRIMARY KEY,
+EmployeeId   LONG NOT NULL,
+PermissionDate DATETIME NOT NULL,
+Hours        CURRENCY NOT NULL,
+Reason       VARCHAR(200),
+Status       VARCHAR(12),
+ApprovedBy   LONG,
+DeductMode   VARCHAR(8),
+DeductedDays CURRENCY,
+CreatedBy    LONG,
+CreatedAt    DATETIME
+);
+
+CREATE INDEX IX_LevPerm_EmpDate ON LeavePermissions (EmployeeId, PermissionDate);
+
+-- Early returns / leave cutting (rule 15): the refund is a ledger
+-- ReturnAdjustment entry approved explicitly - never an edit of the leave.
+CREATE TABLE LeaveEarlyReturns (
+ReturnId         AUTOINCREMENT PRIMARY KEY,
+LeaveId          LONG NOT NULL,
+ActualReturnDate DATETIME NOT NULL,
+ExpectedEndDate  DATETIME,
+Reason           LONGCHAR,
+RequestedBy      LONG,
+ApprovedBy       LONG,
+RefundedDays     CURRENCY,
+Notes            LONGCHAR,
+CreatedAt        DATETIME
+);
+
+CREATE INDEX IX_EarlyRet_Leave ON LeaveEarlyReturns (LeaveId);
+
+-- Policy versions (rule 22.1): every request stores the policy snapshot it
+-- was calculated with; versions here are the referenceable registry.
+CREATE TABLE LeavePolicyVersions (
+VersionId     AUTOINCREMENT PRIMARY KEY,
+VersionCode   VARCHAR(30),
+EffectiveFrom DATETIME,
+PolicyText    LONGCHAR NOT NULL,
+CreatedBy     LONG,
+CreatedAt     DATETIME,
+Notes         LONGCHAR
+);
+
 CREATE TABLE Missions (
 MissionId   AUTOINCREMENT PRIMARY KEY,
 EmployeeId  LONG NOT NULL,
@@ -282,7 +407,8 @@ Purpose     LONGCHAR,
 IsExemptAtt YESNO,
 Status      VARCHAR(12),
 ApprovedBy  LONG,
-CreatedAt   DATETIME
+CreatedAt   DATETIME,
+CreatedBy   LONG
 );
 
 CREATE TABLE Penalties (
@@ -351,7 +477,8 @@ IsLocked     YESNO,
 FailedLogins LONG,
 LastLogin    DATETIME,
 CreatedAt    DATETIME,
-CreatedBy    LONG
+CreatedBy    LONG,
+MustChangePassword YESNO
 );
 
 CREATE TABLE UserPermissions (
@@ -616,6 +743,10 @@ VALUES ('Fingerprint.Download', 'البصمات: تنزيل بيانات الح�
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Fingerprint.ReadUsers', 'البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Fingerprint.Import', 'البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Fingerprint.ManualEntry', 'البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.View', 'الموظفون: عرض الموظفين والبحث دون تعديل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Employees.Files', 'الموظفون: إدارة ملفات ومرفقات الموظفين');
@@ -631,6 +762,20 @@ INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Backup.Restore', 'قاعدة البيانات: استعادة النسخ الاحتياطية');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Print.Manage', 'النظام: إعدادات الطباعة والشعارات');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leave.Post', 'الإجازات: ترحيل طلب معتمد إلى دفتر الأرصدة (نقطة الخصم الوحيدة)');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leaves.Adjust', 'الإجازات: تسوية رصيد موثّقة بحركة في الدفتر');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leaves.Permissions', 'الأذونات البالساعة: إدارة واعتماد الأذونات');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leaves.PermissionsExceed', 'الأذونات: تجاوز الحد الشهري بصلاحية خاصة');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leaves.PartTime', 'الإجازات: إدارة فترات العمل بعض الوقت');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leaves.EarlyReturn', 'الإجازات: تسجيل واعتماد العودة المبكرة');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Leaves.Policy', 'الإجازات: إدارة إصدارات سياسات الإجازات');
 INSERT INTO EmployeeStatus (StatusCode, StatusName)
 VALUES ('Permanent', 'دائم');
 INSERT INTO EmployeeStatus (StatusCode, StatusName)
@@ -644,6 +789,14 @@ VALUES ('Org.CompanyNameAr', 'Modern Time', 'اسم المؤسسة', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesLate', '30', 'فتح التأخير المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.MaxAllowedLatePerIncident', '60', 'حد التأخير للحالة الواحدة بالدقائق — ما فوقه تأخير يستوجب تسوية وإحالة للشئون القانونية ولا يُحتسب ضمن السقف الشهري', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.MonthlyLateAllowanceMin', '360', 'سقف دقائق التأخير المسموحة شهريًا لكل موظف — التجاوز يستوجب مجازاة (0 = تعطيل الفحص)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ManualEntryEnabled', '1', 'تشغيل الإدخال اليدوي للبصمات بقرار معتمد (1 = مفعل، 0 = معطل)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ManualEntryMaxDaysBack', '7', 'أقصى عمق زمني للإدخال اليدوي بالأيام إلى الخلف من اليوم — حماية للبصمات الخام من العبث (0 = بلا حد)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.GraceMinutesEarlyLeave', '15', 'فتح الانصراف المبكر المسموح (دقيقة)', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.LateCountMode', 'FromShiftStart', 'احتساب التأخير: FromShiftStart أو AfterGrace', Now());
@@ -655,6 +808,8 @@ INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.HolidayOTRate', '2.0', 'معامل إضافي العطلة الرسمية', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Att.DuplicatePunchWindowMin','1', 'فترة إهمال البصمة المكررة (دقيقة)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Att.RestCrossMidnightHours', '4', 'ساعات تمديد عمل يوم الراحة بعد منتصف الليل (E-02): البصمات خلالها تُحسب ليوم الراحة السابق إذا كان اليوم التالي يوم عمل. 0 = تعطيل', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sch.MinWeeklyHours', '36', 'الحد الأدنى الأسبوعي', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
@@ -683,6 +838,10 @@ INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sec.MaxFailedLogins', '5', 'أقصى محاولات دخول فاشلة', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Sec.LockoutMinutes', '15', 'مدة قفل الحساب (دقيقة)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Sec.Pbkdf2Iterations', '10000', 'عدد دورات PBKDF2 لتجزئة كلمات المرور الجديدة (لا تخفّضه دون تبرير أمني)', Now());
+INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
+VALUES ('Fp.ExcelImportEnabled', 'NO', 'استيراد البصمات من ملفات Excel/CVL — معطّل افتراضيًا؛ التفعيل من مسؤول النظام فقط وكل تغيير يُسجّل في سجل العمليات', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
 VALUES ('Backup.AutoEnabled', 'YES', 'تفعيل النسخ الاحتياطي التلقائي', Now());
 INSERT INTO AppSettings (SettingKey, SettingValue, SettingDesc, UpdatedAt)
@@ -769,6 +928,9 @@ DayNumber  LONG NOT NULL,
 OldShiftId LONG,
 NewShiftId LONG
 );
+CREATE INDEX IX_SchedAppr_Sched   ON ScheduleApprovals (ScheduleId);
+CREATE INDEX IX_SchedChg_Status   ON ScheduleChangeRequests (Status);
+CREATE INDEX IX_SchedChgItem_Req  ON ScheduleChangeItems (RequestId);
 CREATE INDEX IX_EmployeeFiles_Emp ON EmployeeFiles (EmployeeId);
 
 INSERT INTO LongLeaveTypes (TypeCode, TypeName, IsLimited, MaxMonths, IsActive, Notes)

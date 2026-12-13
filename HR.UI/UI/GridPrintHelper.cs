@@ -82,8 +82,31 @@ namespace HR.UI.UI
                 string[] cells = new string[visibleColumns.Count];
                 for (int c = 0; c < visibleColumns.Count; c++)
                 {
-                    object value = row.Cells[visibleColumns[c]].Value;
-                    cells[c] = value != null ? value.ToString() : string.Empty;
+                    DataGridViewCell cell = row.Cells[visibleColumns[c]];
+                    // Combo columns (monthly-schedule day cells) carry the
+                    // underlying ShiftId in Value while the grid displays the
+                    // ShiftCode via DisplayMember — printing the raw Value put
+                    // numbers on the A3 sheet. FormattedValue is exactly the
+                    // displayed text for every cell kind; fall back to the raw
+                    // value when formatting is unavailable (virtual rows).
+                    string text;
+                    try
+                    {
+                        object formatted = cell.FormattedValue;
+                        text = formatted != null ? formatted.ToString() : null;
+                    }
+                    catch (Exception)
+                    {
+                        // Display-only fallback: never let formatting edge cases
+                        // abort the print preview; show the raw value instead.
+                        text = null;
+                    }
+                    if (text == null)
+                    {
+                        object raw = cell.Value;
+                        text = raw != null ? raw.ToString() : string.Empty;
+                    }
+                    cells[c] = text;
                 }
                 rows.Add(cells);
             }

@@ -62,7 +62,7 @@ namespace HR.UI.UI
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblDate = new Label();
             lblDate.Text = "اليوم المصحَّح *:";

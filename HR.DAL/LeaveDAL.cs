@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>
@@ -29,7 +29,7 @@ namespace HR.DAL
             return rows.Count > 0 ? rows[0] : null;
         }
 
-        private static LeaveType MapType(OleDbDataReader r)
+        private static LeaveType MapType(DbDataReader r)
         {
             LeaveType row = new LeaveType();
             row.LeaveTypeId = r.GetInt32(0);
@@ -67,7 +67,7 @@ namespace HR.DAL
                 "v.StartDate, v.EndDate, v.DaysCount, v.Reason, v.RejectReason, v.Status, v.ApprovedBy, v.CreatedAt " +
                 "FROM (LeaveRequests v INNER JOIN Employees e ON v.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN LeaveTypes t ON v.LeaveTypeId = t.LeaveTypeId WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND v.Status = ?";
@@ -92,7 +92,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapRequestView, parameters.ToArray());
         }
 
-        private static LeaveRequestView MapRequestView(OleDbDataReader r)
+        private static LeaveRequestView MapRequestView(DbDataReader r)
         {
             LeaveRequestView row = new LeaveRequestView();
             row.LeaveId = r.GetInt32(0);
@@ -114,23 +114,23 @@ namespace HR.DAL
 
         public static int InsertRequest(LeaveRequest request)
         {
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(
+                using (DbCommand command = Db.CreateCommand(
                     "INSERT INTO LeaveRequests (EmployeeId, LeaveTypeId, StartDate, EndDate, DaysCount, Reason, Status, CreatedAt, CreatedBy) " +
                     "VALUES (?, ?, ?, ?, ?, ?, 'Pending', Now(), ?)",
                     connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(request.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.P(request.LeaveTypeId ?? 0));
-                    command.Parameters.Add(Db.PDateRequired(request.StartDate));
-                    command.Parameters.Add(Db.PDateRequired(request.EndDate));
-                    command.Parameters.Add(Db.P(request.DaysCount ?? 0));
-                    command.Parameters.Add(Db.P(request.Reason ?? string.Empty));
-                    command.Parameters.Add(Db.PNullableId(request.CreatedBy));
+                    Db.Add(command, Db.P(request.EmployeeId ?? 0));
+                    Db.Add(command, Db.P(request.LeaveTypeId ?? 0));
+                    Db.Add(command, Db.PDateRequired(request.StartDate));
+                    Db.Add(command, Db.PDateRequired(request.EndDate));
+                    Db.Add(command, Db.P(request.DaysCount ?? 0));
+                    Db.Add(command, Db.P(request.Reason ?? string.Empty));
+                    Db.Add(command, Db.PNullableId(request.CreatedBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }
@@ -174,23 +174,27 @@ namespace HR.DAL
 
         public static bool HasOverlappingRequests(int employeeId, DateTime startDate, DateTime endDate, int? excludeLeaveId)
         {
+            // Posted requests still occupy their period (deduction already
+            // registered in the ledger), so the overlap guard includes them.
             return Db.Count(
-                "SELECT COUNT(*) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Pending', 'Approved') " +
+                "SELECT COUNT(*) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Pending', 'Approved', 'Posted') " +
                 "AND StartDate <= ? AND EndDate >= ? AND LeaveId <> ?",
                 Db.P(employeeId), Db.PDate(endDate), Db.PDate(startDate), Db.P(excludeLeaveId ?? 0)) > 0;
         }
 
         /// <summary>
-        /// SUM of DaysCount over approved requests inside an explicit date
+        /// SUM of DaysCount over deducted requests inside an explicit date
         /// window (balance source of truth). The window is the FISCAL YEAR
         /// (default 1/7 → 30/6) resolved by LeaveBLL — the DAL stays
-        /// year-label agnostic.
+        /// year-label agnostic. Deducted statuses are 'Approved' (legacy rows
+        /// predating the ledger) and 'Posted' (deduction registered in the
+        /// ledger) — the amount is deducted exactly once either way.
         /// </summary>
         public static decimal UsedDaysInWindow(int employeeId, int leaveTypeId,
             DateTime fromDate, DateTime toExclusive)
         {
             object value = Db.ExecuteScalar(
-                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status = 'Approved' " +
+                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Approved', 'Posted') " +
                 "AND LeaveTypeId = ? AND StartDate >= ? AND StartDate < ?",
                 Db.P(employeeId), Db.P(leaveTypeId), Db.PDate(fromDate), Db.PDate(toExclusive));
             return value == null || value == DBNull.Value ? 0m : Convert.ToDecimal(value);
@@ -200,7 +204,7 @@ namespace HR.DAL
         public static decimal UsedDaysAllYears(int employeeId, int leaveTypeId)
         {
             object value = Db.ExecuteScalar(
-                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status = 'Approved' AND LeaveTypeId = ?",
+                "SELECT SUM(DaysCount) FROM LeaveRequests WHERE EmployeeId = ? AND Status IN ('Approved', 'Posted') AND LeaveTypeId = ?",
                 Db.P(employeeId), Db.P(leaveTypeId));
             return value == null || value == DBNull.Value ? 0m : Convert.ToDecimal(value);
         }
@@ -214,7 +218,7 @@ namespace HR.DAL
             return rows.Count > 0 ? rows[0] : null;
         }
 
-        private static LeaveBalance MapBalance(OleDbDataReader r)
+        private static LeaveBalance MapBalance(DbDataReader r)
         {
             LeaveBalance row = new LeaveBalance();
             row.BalanceId = r.GetInt32(0);
@@ -233,6 +237,97 @@ namespace HR.DAL
                 "SELECT BalanceId, EmployeeId, YearVal, LeaveTypeId, QuotaDays, UsedDays, Remaining " +
                 "FROM LeaveBalances WHERE EmployeeId = ? AND YearVal = ? ORDER BY LeaveTypeId",
                 MapBalance, Db.P(employeeId), Db.P(year));
+        }
+
+        /// <summary>All balance rows of one leave type in one balance year
+        /// (the carry-forward run walks these per employee — rule 5.5).</summary>
+        public static List<LeaveBalance> ListBalancesForYear(int year, int leaveTypeId)
+        {
+            return Db.ReadList(
+                "SELECT BalanceId, EmployeeId, YearVal, LeaveTypeId, QuotaDays, UsedDays, Remaining " +
+                "FROM LeaveBalances WHERE YearVal = ? AND LeaveTypeId = ? ORDER BY EmployeeId",
+                MapBalance, Db.P(year), Db.P(leaveTypeId));
+        }
+
+        /// <summary>Number of balance rows stored for one balance year
+        /// (fiscal-years screen shows how much of the year is initialized).</summary>
+        public static int CountBalances(int year)
+        {
+            object value = Db.ExecuteScalar(
+                "SELECT COUNT(*) FROM LeaveBalances WHERE YearVal = ?", Db.P(year));
+            return value == null || value == DBNull.Value ? 0 : Convert.ToInt32(value);
+        }
+
+        /// <summary>
+        /// ONE atomic carry-forward movement (rule 5.5): inside a single
+        /// transaction it consumes the carried days from the old-year balance
+        /// (documented by a CarryForwardOut ledger row), adds them to the
+        /// new-year balance (CarryForwardIn row) and keeps both ledger rows
+        /// idempotent - when a CarryForwardOut row already exists for the
+        /// (employee, type, old year) the call returns -1 and changes NOTHING
+        /// (no double carry on a repeated run, rules 10/23).
+        /// </summary>
+        public static int ApplyCarryForward(LeaveBalance oldRow, LeaveBalance newRow,
+            decimal carriedDays, string userName, string notes)
+        {
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
+            {
+                using (DbCommand exists = Db.CreateCommand(
+                    "SELECT COUNT(*) FROM LeaveLedger WHERE EmployeeId = ? AND LeaveTypeId = ? " +
+                    "AND FiscalYear = ? AND EntryKind = 'CarryForwardOut'",
+                    connection, transaction))
+                {
+                    Db.Add(exists, Db.PNullableId(oldRow.EmployeeId));
+                    Db.Add(exists, Db.PNullableId(oldRow.LeaveTypeId));
+                    Db.Add(exists, Db.PNullableId(oldRow.YearVal));
+                    if (Convert.ToInt32(exists.ExecuteScalar()) > 0)
+                    {
+                        return -1;
+                    }
+                }
+                decimal oldBefore = oldRow.Remaining ?? 0m;
+                Db.ExecuteNonQueryOn(connection, transaction,
+                    "UPDATE LeaveBalances SET QuotaDays = ?, UsedDays = ?, Remaining = ? WHERE BalanceId = ?",
+                    Db.P(oldRow.QuotaDays ?? 0), Db.P(oldRow.UsedDays ?? 0), Db.P(oldRow.Remaining ?? 0),
+                    Db.P(oldRow.BalanceId));
+                using (DbCommand outEntry = Db.CreateCommand(
+                    "INSERT INTO LeaveLedger (EmployeeId, LeaveTypeId, FiscalYear, EntryKind, Amount, " +
+                    "BalanceBefore, BalanceAfter, LeaveId, PermissionId, UserName, Notes, CreatedAt) " +
+                    "VALUES (?, ?, ?, 'CarryForwardOut', ?, ?, ?, NULL, NULL, ?, ?, Now())",
+                    connection, transaction))
+                {
+                    Db.Add(outEntry, Db.PNullableId(oldRow.EmployeeId));
+                    Db.Add(outEntry, Db.PNullableId(oldRow.LeaveTypeId));
+                    Db.Add(outEntry, Db.PNullableId(oldRow.YearVal));
+                    Db.Add(outEntry, Db.P(-carriedDays));
+                    Db.Add(outEntry, Db.P(oldBefore));
+                    Db.Add(outEntry, Db.P(oldBefore - carriedDays));
+                    Db.Add(outEntry, Db.P(userName ?? string.Empty));
+                    Db.Add(outEntry, Db.P(notes ?? string.Empty));
+                    outEntry.ExecuteNonQuery();
+                }
+                using (DbCommand inEntry = Db.CreateCommand(
+                    "INSERT INTO LeaveLedger (EmployeeId, LeaveTypeId, FiscalYear, EntryKind, Amount, " +
+                    "BalanceBefore, BalanceAfter, LeaveId, PermissionId, UserName, Notes, CreatedAt) " +
+                    "VALUES (?, ?, ?, 'CarryForwardIn', ?, ?, ?, NULL, NULL, ?, ?, Now())",
+                    connection, transaction))
+                {
+                    decimal newBefore = newRow.Remaining ?? 0m;
+                    Db.Add(inEntry, Db.PNullableId(newRow.EmployeeId));
+                    Db.Add(inEntry, Db.PNullableId(newRow.LeaveTypeId));
+                    Db.Add(inEntry, Db.PNullableId(newRow.YearVal));
+                    Db.Add(inEntry, Db.P(carriedDays));
+                    Db.Add(inEntry, Db.P(newBefore));
+                    Db.Add(inEntry, Db.P(newBefore + carriedDays));
+                    Db.Add(inEntry, Db.P(userName ?? string.Empty));
+                    Db.Add(inEntry, Db.P(notes ?? string.Empty));
+                    inEntry.ExecuteNonQuery();
+                }
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
+                {
+                    return Convert.ToInt32(identity.ExecuteScalar());
+                }
+            });
         }
 
         /// <summary>Insert-or-update keyed by (EmployeeId, YearVal, LeaveTypeId) — UQ_LevBal.</summary>
@@ -298,7 +393,7 @@ namespace HR.DAL
                 "b.LeaveTypeId, t.LeaveTypeCode, t.TypeName, b.QuotaDays, b.UsedDays, b.Remaining " +
                 "FROM ((LeaveBalances b INNER JOIN Employees e ON b.EmployeeId = e.EmployeeId) " +
                 "LEFT JOIN LeaveTypes t ON b.LeaveTypeId = t.LeaveTypeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (year != null)
             {
                 sql += " AND b.YearVal = ?";
@@ -313,7 +408,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapBalanceLedger, parameters.ToArray());
         }
 
-        private static LeaveBalanceLedgerView MapBalanceLedger(OleDbDataReader r)
+        private static LeaveBalanceLedgerView MapBalanceLedger(DbDataReader r)
         {
             LeaveBalanceLedgerView row = new LeaveBalanceLedgerView();
             row.BalanceId = Convert.ToInt32(r.GetValue(0));
@@ -328,6 +423,45 @@ namespace HR.DAL
             row.UsedDays = r.IsDBNull(9) ? (decimal?)null : Convert.ToDecimal(r.GetValue(9));
             row.Remaining = r.IsDBNull(10) ? (decimal?)null : Convert.ToDecimal(r.GetValue(10));
             return row;
+        }
+
+        // ---- Posted workflow (LV phase 2) ----------------------------------
+
+        /// <summary>Registers the posting: status → 'Posted' with the posting
+        /// user/time and the policy snapshot used at calculation time (rule
+        /// 22.1 - every request keeps the policy it was decided under).</summary>
+        public static void SetRequestPosted(int leaveId, int? postedBy, string policySnapshot)
+        {
+            Db.ExecuteNonQuery(
+                "UPDATE LeaveRequests SET Status = 'Posted', ApprovedBy = ?, PostedAt = Now(), PostedBy = ?, PolicySnapshot = ? WHERE LeaveId = ?",
+                Db.PNullableId(postedBy), Db.PNullableId(postedBy),
+                Db.P(policySnapshot ?? string.Empty), Db.P(leaveId));
+        }
+
+        /// <summary>Cancellation of a posted request (rule 13.3): status →
+        /// 'Cancelled'. The original ledger row stays; the refund is a NEW
+        /// reverse entry, never an edit or deletion.</summary>
+        public static void SetRequestCancelled(int leaveId, int? cancelledBy)
+        {
+            Db.ExecuteNonQuery(
+                "UPDATE LeaveRequests SET Status = 'Cancelled', PostedAt = NULL, PostedBy = ? WHERE LeaveId = ?",
+                Db.PNullableId(cancelledBy), Db.P(leaveId));
+        }
+
+        /// <summary>Posting state of one request: PostedAt (null = not posted).</summary>
+        public static DateTime? GetPostedAt(int leaveId)
+        {
+            object value = Db.ExecuteScalar(
+                "SELECT PostedAt FROM LeaveRequests WHERE LeaveId = ?", Db.P(leaveId));
+            return value == null || value == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(value);
+        }
+
+        /// <summary>Stores the policy snapshot used when the request was computed.</summary>
+        public static void SetPolicySnapshot(int leaveId, string policySnapshot)
+        {
+            Db.ExecuteNonQuery(
+                "UPDATE LeaveRequests SET PolicySnapshot = ? WHERE LeaveId = ?",
+                Db.P(policySnapshot ?? string.Empty), Db.P(leaveId));
         }
     }
 }

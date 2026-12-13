@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Read access to the Overtime table for reports and approvals.</summary>
@@ -17,7 +17,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " o.OvertimeId, o.EmployeeId, e.EmployeeCode, e.FullNameAr, o.OtDate, " +
                 "o.PlannedMinutes, o.ActualMinutes, o.EffectiveMinutes, o.Rate, o.Source, o.Status " +
                 "FROM (Overtime o INNER JOIN Employees e ON o.EmployeeId = e.EmployeeId) WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (fromDate != null)
             {
                 sql.Append(" AND o.OtDate >= ?");
@@ -43,6 +43,17 @@ namespace HR.DAL
         }
 
         /// <summary>Sets the approval state of one overtime row.</summary>
+        /// <summary>Reads the OtDate of one overtime row (month-lock guard of Approve/Reject).</summary>
+        public static DateTime? GetOtDate(int overtimeId)
+        {
+            object raw = Db.ExecuteScalar("SELECT OtDate FROM Overtime WHERE OvertimeId = ?", Db.P(overtimeId));
+            if (raw == null || raw is DBNull)
+            {
+                return null;
+            }
+            return Convert.ToDateTime(raw);
+        }
+
         public static void SetStatus(int overtimeId, string status, int? approvedBy)
         {
             Db.ExecuteNonQuery(
@@ -50,7 +61,7 @@ namespace HR.DAL
                 Db.P(status), Db.PNullableId(approvedBy), Db.P(overtimeId));
         }
 
-        private static OvertimeView MapView(OleDbDataReader r)
+        private static OvertimeView MapView(DbDataReader r)
         {
             OvertimeView view = new OvertimeView();
             view.OvertimeId = r.GetInt32(0);

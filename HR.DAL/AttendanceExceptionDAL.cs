@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -19,7 +19,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " x.ExceptionId, x.EmployeeId, e.EmployeeCode, e.FullNameAr, x.AttDate, " +
                 "x.ExcType, x.ExcValue, x.CreatedBy, x.CreatedAt " +
                 "FROM (AttendanceExceptions x INNER JOIN Employees e ON x.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (employeeId != null)
             {
                 sql += " AND x.EmployeeId = ?";
@@ -60,7 +60,73 @@ namespace HR.DAL
             Db.ExecuteNonQuery("DELETE FROM AttendanceExceptions WHERE ExceptionId = ?", Db.P(exceptionId));
         }
 
-        private static AttendanceExceptionView MapView(OleDbDataReader r)
+        /// <summary>Arabic display name of an engine exception type. Shared by
+        /// the exceptions screen, the engine screen and the daily attendance
+        /// report (the mapping lives here because HR.Services references the
+        /// DAL but not the BLL).</summary>
+        public static string TypeName(string excType)
+        {
+            if (excType == "BadShift") { return "وردية غير محددة"; }
+            if (excType == "Absent") { return "غائب"; }
+            if (excType == "MissingPunch") { return "بصمة ناقصة"; }
+            if (excType == "ExtraPunch") { return "بصمة زائدة"; }
+            if (excType == "Late") { return "تأخير (دقائق)"; }
+            if (excType == "EarlyLeave") { return "انصراف مبكر (دقائق)"; }
+            if (excType == "OverContinuous") { return "تجاوز ساعات متواصلة"; }
+            if (excType == "LateSettlement") { return "تأخير يستوجب تسوية (إحالة للشئون القانونية)"; }
+            if (excType == "LateAllowanceExceeded") { return "تجاوز سقف التأخير الشهري (مجازاة)"; }
+            if (excType == "LeaveWithPunch") { return "حضور/بصمات في يوم إجازة معتمدة"; }
+            return excType;
+        }
+
+        /// <summary>
+        /// Multi-case summary for the daily attendance surfaces. Key
+        /// "employeeId|date.Ticks" → Arabic type names (with values) joined
+        /// by "+" so multi-case days (late + early leave, missing punch +
+        /// late, punches on approved leave) are all shown.</summary>
+        public static Dictionary<string, string> SummaryByDay(int? employeeId, DateTime fromDate,
+            DateTime toDate, int maxRows)
+        {
+            List<AttendanceExceptionView> rows = Browse(employeeId, fromDate.Date,
+                toDate.Date, null, maxRows);
+            Dictionary<string, List<string>> grouped = new Dictionary<string, List<string>>();
+            foreach (AttendanceExceptionView row in rows)
+            {
+                if (row.EmployeeId == null || row.AttDate == null || string.IsNullOrEmpty(row.ExcType))
+                {
+                    continue;
+                }
+                string key = row.EmployeeId.Value + "|" + row.AttDate.Value.Date.Ticks;
+                List<string> names;
+                if (!grouped.TryGetValue(key, out names))
+                {
+                    names = new List<string>();
+                    grouped[key] = names;
+                }
+                names.Add(DisplayText(row));
+            }
+            Dictionary<string, string> summary = new Dictionary<string, string>();
+            foreach (KeyValuePair<string, List<string>> pair in grouped)
+            {
+                pair.Value.Reverse();
+                summary[pair.Key] = string.Join(" + ", pair.Value.ToArray());
+            }
+            return summary;
+        }
+
+        private static string DisplayText(AttendanceExceptionView row)
+        {
+            string name = TypeName(row.ExcType);
+            if (row.ExcValue != null &&
+                (row.ExcType == "Late" || row.ExcType == "EarlyLeave" ||
+                 row.ExcType == "LateSettlement" || row.ExcType == "LateAllowanceExceeded"))
+            {
+                name += " " + row.ExcValue.Value;
+            }
+            return name;
+        }
+
+        private static AttendanceExceptionView MapView(DbDataReader r)
         {
             AttendanceExceptionView view = new AttendanceExceptionView();
             view.ExceptionId = r.GetInt32(0);

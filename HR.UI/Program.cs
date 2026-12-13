@@ -30,7 +30,34 @@ namespace HR.UI
 
             try
             {
-                BootstrapBLL.EnsureDatabase();
+                if (!DatabaseSetupBLL.HasSavedConfiguration())
+                {
+                    using (FrmDatabaseSetup setupForm = new FrmDatabaseSetup())
+                    {
+                        if (setupForm.ShowDialog() != DialogResult.OK)
+                        {
+                            return;
+                        }
+                    }
+                }
+                HR.Entities.DatabaseSetupModel savedSetup = DatabaseSetupBLL.LoadSavedConfiguration();
+                DatabaseSetupBLL.ActivateSavedEngine();
+                if (savedSetup != null && savedSetup.EngineCode != 0)
+                {
+                    DatabaseSetupBLL.SetupResult bootstrap = DatabaseSetupBLL.BootstrapSavedPostgreSql();
+                    if (!bootstrap.Success)
+                    {
+                        Logger.LogError(new InvalidOperationException(bootstrap.Message),
+                            "Program.Main — PostgreSQL bootstrap failed");
+                        Theme.ShowError("تعذّر إعداد قاعدة بيانات PostgreSQL. التفاصيل: "
+                            + bootstrap.Message);
+                        return;
+                    }
+                }
+                else
+                {
+                    BootstrapBLL.EnsureDatabase();
+                }
                 UserBLL.InitializeFirstAdmin();
                 SettingsBLL.Refresh();
             }

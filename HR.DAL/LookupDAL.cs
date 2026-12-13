@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>
@@ -14,7 +14,7 @@ namespace HR.DAL
     {
         // ---------------- mapping ----------------
 
-        private static Company MapCompany(OleDbDataReader r)
+        private static Company MapCompany(DbDataReader r)
         {
             Company entity = new Company();
             entity.CompanyId = r.GetInt32(0);
@@ -24,7 +24,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static Branch MapBranch(OleDbDataReader r)
+        private static Branch MapBranch(DbDataReader r)
         {
             Branch entity = new Branch();
             entity.BranchId = r.GetInt32(0);
@@ -35,7 +35,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static Department MapDepartment(OleDbDataReader r)
+        private static Department MapDepartment(DbDataReader r)
         {
             Department entity = new Department();
             entity.DepartmentId = r.GetInt32(0);
@@ -46,7 +46,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static Section MapSection(OleDbDataReader r)
+        private static Section MapSection(DbDataReader r)
         {
             Section entity = new Section();
             entity.SectionId = r.GetInt32(0);
@@ -57,7 +57,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static JobTitle MapJobTitle(OleDbDataReader r)
+        private static JobTitle MapJobTitle(DbDataReader r)
         {
             JobTitle entity = new JobTitle();
             entity.JobTitleId = r.GetInt32(0);
@@ -67,7 +67,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static ActualJob MapActualJob(OleDbDataReader r)
+        private static ActualJob MapActualJob(DbDataReader r)
         {
             ActualJob entity = new ActualJob();
             entity.ActualJobId = r.GetInt32(0);
@@ -78,7 +78,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static Qualification MapQualification(OleDbDataReader r)
+        private static Qualification MapQualification(DbDataReader r)
         {
             Qualification entity = new Qualification();
             entity.QualificationId = r.GetInt32(0);
@@ -87,7 +87,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static EmployeeStatus MapEmployeeStatus(OleDbDataReader r)
+        private static EmployeeStatus MapEmployeeStatus(DbDataReader r)
         {
             EmployeeStatus entity = new EmployeeStatus();
             entity.EmployeeStatusId = r.GetInt32(0);
@@ -96,25 +96,7 @@ namespace HR.DAL
             return entity;
         }
 
-        private static Shift MapShift(OleDbDataReader r)
-        {
-            Shift entity = new Shift();
-            entity.ShiftId = r.GetInt32(0);
-            entity.ShiftCode = Text(r, 1);
-            entity.ShiftName = Text(r, 2);
-            entity.StartTime = Text(r, 3);
-            entity.EndTime = Text(r, 4);
-            entity.CrossDay = r.IsDBNull(5) ? (bool?)null : r.GetBoolean(5);
-            entity.DurationHrs = r.IsDBNull(6) ? (float?)null : Convert.ToSingle(r.GetValue(6));
-            entity.NormalHours = r.IsDBNull(7) ? (float?)null : Convert.ToSingle(r.GetValue(7));
-            entity.BreakMinutes = r.IsDBNull(8) ? (int?)null : r.GetInt32(8);
-            entity.CategoryCode = Text(r, 9);
-            entity.RequireCheck = r.IsDBNull(10) ? (bool?)null : r.GetBoolean(10);
-            entity.IsActive = r.IsDBNull(11) ? (bool?)null : r.GetBoolean(11);
-            return entity;
-        }
-
-        private static string Text(OleDbDataReader r, int ordinal)
+        private static string Text(DbDataReader r, int ordinal)
         {
             return r.IsDBNull(ordinal) ? null : r.GetString(ordinal);
         }
@@ -142,7 +124,7 @@ namespace HR.DAL
         public static List<Section> GetSections(int? departmentId, bool activeOnly)
         {
             string sql = "SELECT SectionId, SectionCode, SectionName, DepartmentId, IsActive FROM Sections WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (activeOnly)
             {
                 sql = sql + " AND IsActive <> 0";   // Jet YESNO stores True as -1; ' = 1' never matches
@@ -165,7 +147,7 @@ namespace HR.DAL
         public static List<ActualJob> GetActualJobs(int? departmentId, bool activeOnly)
         {
             string sql = "SELECT ActualJobId, JobCode, JobName, DepartmentId, IsActive FROM ActualJobs WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (activeOnly)
             {
                 sql = sql + " AND IsActive <> 0";   // Jet YESNO stores True as -1; ' = 1' never matches
@@ -189,19 +171,6 @@ namespace HR.DAL
         {
             return Db.ReadList("SELECT EmployeeStatusId, StatusCode, StatusName FROM EmployeeStatus ORDER BY EmployeeStatusId",
                 MapEmployeeStatus);
-        }
-
-        public static List<Shift> GetShifts(bool activeOnly)
-        {
-            return Db.ReadList("SELECT ShiftId, ShiftCode, ShiftName, StartTime, EndTime, CrossDay, DurationHrs, NormalHours, BreakMinutes, CategoryCode, RequireCheck, IsActive FROM Shifts" + WhereActive(activeOnly) + " ORDER BY ShiftCode",
-                MapShift);
-        }
-
-        public static Shift GetShiftByCode(string shiftCode)
-        {
-            return Db.ReadOne(
-                "SELECT ShiftId, ShiftCode, ShiftName, StartTime, EndTime, CrossDay, DurationHrs, NormalHours, BreakMinutes, CategoryCode, RequireCheck, IsActive FROM Shifts WHERE ShiftCode = ?",
-                MapShift, Db.P(shiftCode));
         }
 
         // ---------------- write ----------------
@@ -237,7 +206,7 @@ namespace HR.DAL
         /// <summary>Updates code/name/active of one whitelisted lookup row.</summary>
         public static void UpdateLookup(LookupTable table, int id, string code, string name, int? parentId, bool isActive, int? userId)
         {
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             parameters.Add(Db.P(code));
             parameters.Add(Db.P(name));
             bool hasParent = HasParentColumn(table);
@@ -299,14 +268,14 @@ namespace HR.DAL
                          (hasParent ? ", " + ParentColumn(table) : ", NULL") +
                          (hasActive ? ", IsActive" : ", NULL") +
                          " FROM " + TableName(table) + " WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!includeInactive && hasActive)
             {
                 sql = sql + " AND IsActive <> 0";   // Jet YESNO stores True as -1; ' = 1' never matches
             }
             sql = sql + " ORDER BY " + CodeColumn(table);
             rows = Db.ReadList(sql,
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     LookupRow row = new LookupRow();
                     row.Id = reader.GetInt32(0);
@@ -335,7 +304,7 @@ namespace HR.DAL
                          (hasParent ? ", " + ParentColumn(table) : ", NULL") +
                          " FROM " + TableName(table) + " WHERE " + IdColumn(table) + " = ?";
             return Db.ReadOne(sql,
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     LookupRow row = new LookupRow();
                     row.Id = id;
@@ -384,23 +353,23 @@ namespace HR.DAL
                 values = values + ", ?";
             }
             string sql = "INSERT INTO " + tableName + " (" + columnList + ") VALUES (" + values + ")";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(code));
-                    command.Parameters.Add(Db.P(name));
+                    Db.Add(command, Db.P(code));
+                    Db.Add(command, Db.P(name));
                     if (hasParent)
                     {
-                        command.Parameters.Add(Db.PNullableId(parentId));
+                        Db.Add(command, Db.PNullableId(parentId));
                     }
                     if (hasActive)
                     {
-                        command.Parameters.Add(Db.PBool(isActive));
+                        Db.Add(command, Db.PBool(isActive));
                     }
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

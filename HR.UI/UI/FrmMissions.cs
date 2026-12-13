@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -198,17 +200,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         private void Reload()
@@ -250,7 +242,7 @@ namespace HR.UI.UI
                     row.Cells["Purpose"].Value = mission.Purpose;
                     row.Cells["IsExemptAtt"].Value = mission.IsExemptAtt == true ? "نعم" : "لا";
                     row.Cells["Status"].Value = TranslateStatus(mission.Status);
-                    row.Cells["ApprovedBy"].Value = mission.ApprovedBy;
+                    row.Cells["ApprovedBy"].Value = UserNames.For(mission.ApprovedBy);
                 }
             }
             catch (BusinessException expected)
