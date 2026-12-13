@@ -64,6 +64,28 @@ namespace HR.DAL
                     ExecuteUpgrade(connection,
                         "INSERT INTO LongLeaveTypes (TypeCode, TypeName, IsLimited, MaxMonths, IsActive, Notes) VALUES ('IncomeImprove', 'تحسين الدخل', 0, NULL, 1, 'افتراضياً غير محدودة — عدّل المدة من شاشة القوائم')");
                 }
+                // ENT2: rotation templates move from the Sch.RotationTemplates
+                // settings string into dedicated tables (header + ordered
+                // detail rows with a per-slot day count). Additive-only; the
+                // legacy string itself is seeded into the tables by
+                // RotationTemplateBLL.EnsureLegacySeeded on first read.
+                if (!TableExists(connection, "RotationTemplates"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE RotationTemplates (" +
+                        "RotationTemplateId AUTOINCREMENT PRIMARY KEY, " +
+                        "TemplateName VARCHAR(60) NOT NULL UNIQUE, Notes LONGCHAR)");
+                }
+                if (!TableExists(connection, "RotationTemplateItems"))
+                {
+                    ExecuteUpgrade(connection,
+                        "CREATE TABLE RotationTemplateItems (" +
+                        "ItemId AUTOINCREMENT PRIMARY KEY, " +
+                        "TemplateId LONG NOT NULL, Position LONG NOT NULL, " +
+                        "ShiftCode VARCHAR(20) NOT NULL, DayCount LONG NOT NULL)");
+                    ExecuteUpgrade(connection,
+                        "CREATE INDEX IX_RotationTemplateItems_Template ON RotationTemplateItems (TemplateId, Position)");
+                }
                 using (OleDbCommand settingCount = new OleDbCommand(
                     "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.AutoDownloadMinutes'", connection))
                 {
@@ -258,6 +280,7 @@ namespace HR.DAL
                     new string[] { "Fingerprint.Import", "البصمات: استيراد بصمات من ملفات Excel/CVL (يتطلب تفعيل الميزة من الإعدادات)" },
                     new string[] { "Fingerprint.ReadUsers", "البصمات: قراءة مستخدمي الأجهزة (أرقام الموظفين)" },
                     new string[] { "System.MonthLock", "النظام: قفل/فتح الأشهر — منع الإضافة والتعديل على بيانات الشهر المقفل" },
+                    new string[] { "Schedule.RotationManage", "الجداول: إدارة قوالب أنظمة العمل الثابتة (تناوب الورديات)" },
                     new string[] { "Fingerprint.ManualEntry", "البصمات: إدخال بصمة يدويًا بقرار معتمد — تُحتسب في المحرك وتُوسَم كمصدر يدوي" },
                     new string[] { "Employees.View", "الموظفون: عرض الموظفين والبحث دون تعديل" },
                     new string[] { "Employees.Files", "الموظفون: إدارة ملفات ومرفقات الموظفين" },

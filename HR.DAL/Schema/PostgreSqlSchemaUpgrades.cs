@@ -70,7 +70,17 @@ namespace HR.DAL
             "CREATE INDEX IF NOT EXISTS ix_earlyret_leave ON leaveearlyreturns (leaveid)",
             "CREATE TABLE IF NOT EXISTS leavepolicyversions ("
                 + "versionid SERIAL PRIMARY KEY, versioncode VARCHAR(30), effectivefrom TIMESTAMP(0), "
-                + "policytext TEXT NOT NULL, createdby INTEGER, createdat TIMESTAMP(0) DEFAULT now(), notes TEXT)"
+                + "policytext TEXT NOT NULL, createdby INTEGER, createdat TIMESTAMP(0) DEFAULT now(), notes TEXT)",
+            // ENT2: rotation templates move from the Sch.RotationTemplates
+            // settings string into dedicated tables (header + ordered detail
+            // rows with a per-slot day count); the legacy string is seeded by
+            // RotationTemplateBLL.EnsureLegacySeeded on first read.
+            "CREATE TABLE IF NOT EXISTS rotationtemplates ("
+                + "rotationtemplateid SERIAL PRIMARY KEY, templatename VARCHAR(60) NOT NULL UNIQUE, notes TEXT)",
+            "CREATE TABLE IF NOT EXISTS rotationtemplateitems ("
+                + "itemid SERIAL PRIMARY KEY, templateid INTEGER NOT NULL, position INTEGER NOT NULL, "
+                + "shiftcode VARCHAR(20) NOT NULL, daycount INTEGER NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_rotitems_template ON rotationtemplateitems (templateid, position)"
         };
 
         private static readonly string[][] SettingSeeds = new string[][]
@@ -105,6 +115,8 @@ namespace HR.DAL
                 "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u062a\u0633\u062c\u064a\u0644 \u0648\u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0639\u0644\u0649 \u0627\u0644\u0639\u0648\u062f\u0629 \u0627\u0644\u0645\u0628\u0643\u0631\u0629 \u0648\u0642\u0637\u0639 \u0627\u0644\u0625\u062c\u0627\u0632\u0629" },
             new string[] { "Leaves.Policy",
                 "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a: \u062d\u0641\u0638 \u0648\u0625\u062f\u0627\u0631\u0629 \u0625\u0635\u062f\u0627\u0631\u0627\u062a \u0633\u064a\u0627\u0633\u0627\u062a \u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a" },
+            new string[] { "Schedule.RotationManage",
+                "\u0627\u0644\u062c\u062f\u0627\u0648\u0644: \u0625\u062f\u0627\u0631\u0629 \u0642\u0648\u0627\u0644\u0628 \u0623\u0646\u0638\u0645\u0629 \u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u062b\u0627\u0628\u062a\u0629 (\u062a\u0646\u0627\u0648\u0628 \u0627\u0644\u0648\u0631\u062f\u064a\u0627\u062a)" },
         };
 
         /// <summary>Applies every missing upgrade inside one transaction; never throws for "already exists" reasons.</summary>

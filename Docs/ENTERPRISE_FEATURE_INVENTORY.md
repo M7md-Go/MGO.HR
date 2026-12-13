@@ -4,6 +4,8 @@
 
 تصنيف الحالة: [م] منفذة ومرئية بالقائمة · [د] ديالوج تحرير يُفتح من شاشة أم · [مخ] مخفية/غير قابلة للوصول · [ب] بنية تشغيل (دخول/إطار)
 
+تصحيح ENT2: صف FrmMonthLocks أعلاه تم تصحيحه من [مخ] إلى [م] — النتيجة الأولية كانت خطأً لأن البحث الآلي عن استدعاء حرفي لـ OpenModule("معرّف") لا يرى مفوض StoreAndMenu العام الذي يربط كل NavItem بـ OpenModule(item.Id) داخل FrmMain (FrmMain.cs:318). كما أُضيف في ENT2: FrmRotationTemplates (قوالب أنظمة العمل الثابتة، معرّف rottemplates، مفتاح Schedule.RotationManage) وتم نقل FrmLicense إلى مجموعة إدارة قاعدة البيانات وفق المخطط 5.10.
+
 
 ## إطار التطبيق
 
@@ -36,7 +38,7 @@
 
 | الشاشة | العنوان | الحالة | معرف القائمة | الأصناف BLL المستخدمة | مفاتيح الصلاحية الظاهرة |
 |---|---|---|---|---|---|
-| FrmMonthLocks | أقفال الأشهر — الشهر المقفل لا يمكن الإضافة أو التعديل عليه في أي بيانات | [مخ] | `monthlocks` | MonthLockBLL | FrmMonthLocks.OnLockClick, FrmMonthLocks.OnUnlockClick, FrmMonthLocks.Reload, Schedule.Approve, Schedule.Unlock, System.MonthLock |
+| FrmMonthLocks | أقفال الأشهر — الشهر المقفل لا يمكن الإضافة أو التعديل عليه في أي بيانات | [م] | `monthlocks` | MonthLockBLL | FrmMonthLocks.OnLockClick, FrmMonthLocks.OnUnlockClick, FrmMonthLocks.Reload, Schedule.Approve, Schedule.Unlock, System.MonthLock |
 | FrmMonthlySchedule | الجدول الشهري للورديات | [م] | `monthly` | OrganizationBLL, PublicHolidayBLL, ScheduleBLL, SettingsBLL | FrmMonthlySchedule.LoadMonthData.Holidays, FrmMonthlySchedule.OnLoadClick, Schedule.Approve, Schedule.Edit, Schedule.Unlock |
 | FrmMonthlySchedule\.Approval | خريطة التغطية اليومية —  | [ب] | `monthly` | ScheduleBLL, SettingsBLL, ShiftBLL | FrmMonthlySchedule.OnApproveFinalClick, FrmMonthlySchedule.OnCoverageClick, FrmMonthlySchedule.OnCsvClick, FrmMonthlySchedule.OnPrintClick, FrmMonthlySchedule.OnPrintClick.Status, FrmMonthlySchedule.OnRejectFinalClick … |
 | FrmMonthlySchedule\.Editing |  | [ب] | `monthly` | ScheduleBLL | FrmMonthlySchedule.OnCopyDayClick, FrmMonthlySchedule.OnCopyPrevMonthClick, FrmMonthlySchedule.OnCopyRowClick, FrmMonthlySchedule.OnCopyWeekClick, FrmMonthlySchedule.OnFillClick, FrmMonthlySchedule.OnLockClick … |

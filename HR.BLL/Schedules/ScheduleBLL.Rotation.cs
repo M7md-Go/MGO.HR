@@ -14,10 +14,18 @@ namespace HR.BLL
     {
         // ---------------- rotation templates (RosterCore lesson) ----------------
 
-        /// <summary>Names of the rotation templates stored in Sch.RotationTemplates
-        /// (format: name=CODE:count,CODE:count;name2=... ; DEF=default fill shift, REST=rest).</summary>
+        /// <summary>Names of the stored rotation templates (RotationTemplates
+        /// table, ENT2). The legacy Sch.RotationTemplates settings string is
+        /// seeded into the table once and is kept as a fallback when the table
+        /// is still empty (format: name=CODE:count,CODE:count;name2=... ;
+        /// DEF=default fill shift, REST=rest).</summary>
         public static List<string> RotationTemplateNames()
         {
+            List<string> stored = RotationTemplateBLL.Names();
+            if (stored != null && stored.Count > 0)
+            {
+                return stored;
+            }
             return ParseRotationTemplateNames(SettingsBLL.GetString("Sch.RotationTemplates", ""));
         }
 
@@ -40,9 +48,16 @@ namespace HR.BLL
             return names;
         }
 
-        /// <summary>Parses one rotation template into its (shiftCode, dayCount) pattern.</summary>
+        /// <summary>Parses one rotation template into its (shiftCode, dayCount) pattern.
+        /// Reads the stored RotationTemplates table first (ENT2); falls back to the
+        /// legacy Sch.RotationTemplates settings string when the name is not stored.</summary>
         public static List<KeyValuePair<string, int>> RotationTemplateSpec(string templateName)
         {
+            List<KeyValuePair<string, int>> stored = RotationTemplateBLL.Pattern(templateName);
+            if (stored != null && stored.Count > 0)
+            {
+                return stored;
+            }
             return ParseRotationTemplateSpec(SettingsBLL.GetString("Sch.RotationTemplates", ""), templateName);
         }
 
@@ -94,9 +109,12 @@ namespace HR.BLL
         }
 
         /// <summary>Builds a one-employee full-month cell map by cycling a rotation
-        /// pattern from day 1. Work slots fall back to the rest shift on public
-        /// holidays; DEF = default fill shift, REST = rest shift, other codes
-        /// resolve through the passed shift dictionary by ShiftCode.</summary>
+        /// pattern from day 1. Each entry contributes its DayCount CONSECUTIVE
+        /// days (ENT2 decision — the parsed count is applied, closing the SC5b2
+        /// gap where one day per entry was cycled). Work slots fall back to the
+        /// rest shift on public holidays; DEF = default fill shift, REST = rest
+        /// shift, other codes resolve through the passed shift dictionary by
+        /// ShiftCode.</summary>
         public static Dictionary<int, Dictionary<int, int>> ApplyRotation(int year, int month,
             List<KeyValuePair<string, int>> pattern, Dictionary<int, Shift> shifts,
             int? defaultShiftId, int? restShiftId, HashSet<int> holidayDays)
@@ -116,29 +134,40 @@ namespace HR.BLL
             List<int> patternIds = new List<int>();
             foreach (KeyValuePair<string, int> pair in pattern)
             {
+                int resolvedId;
                 if (pair.Key == "DEF")
                 {
-                    patternIds.Add(defaultShiftId.Value);
-                    continue;
+                    resolvedId = defaultShiftId.Value;
                 }
-                if (pair.Key == "REST")
+                else if (pair.Key == "REST")
                 {
-                    patternIds.Add(restShiftId.Value);
-                    continue;
+                    resolvedId = restShiftId.Value;
                 }
-                bool found = false;
-                foreach (Shift shift in shifts.Values)
+                else
                 {
-                    if (string.Equals(shift.ShiftCode, pair.Key, StringComparison.OrdinalIgnoreCase))
+                    bool found = false;
+                    resolvedId = 0;
+                    foreach (Shift shift in shifts.Values)
                     {
-                        patternIds.Add(shift.ShiftId);
-                        found = true;
-                        break;
+                        if (string.Equals(shift.ShiftCode, pair.Key, StringComparison.OrdinalIgnoreCase))
+                        {
+                            resolvedId = shift.ShiftId;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found)
+                    {
+                        throw new BusinessException("القالب يشير إلى كود وردية غير موجود: " + pair.Key);
                     }
                 }
-                if (!found)
+                // ENT2: the parsed count is APPLIED — the slot repeats for its
+                // day count (parser and BLL validation reject counts < 1; the
+                // defensive floor keeps legacy callers safe).
+                int repeats = pair.Value < 1 ? 1 : pair.Value;
+                for (int repeat = 0; repeat < repeats; repeat++)
                 {
-                    throw new BusinessException("القالب يشير إلى كود وردية غير موجود: " + pair.Key);
+                    patternIds.Add(resolvedId);
                 }
             }
             int daysInMonth = DateTime.DaysInMonth(year, month);

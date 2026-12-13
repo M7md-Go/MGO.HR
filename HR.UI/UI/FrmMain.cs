@@ -245,6 +245,11 @@ namespace HR.UI.UI
             miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("schedchanges", "طلبات تعديل الورديات (بعد الاعتماد)",
                 new string[] { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" }), null));
 
+            // ENT2: fixed rotation work-system templates, stored in dedicated DB tables.
+            miSchedule.DropDownItems.Add(new ToolStripSeparator());
+            miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("rottemplates", "قوالب أنظمة العمل الثابتة",
+                new string[] { "Schedule.RotationManage" }), null));
+
             // Tab 5: الحضور والانصراف والإعدادات.
             ToolStripMenuItem miAttendance = new ToolStripMenuItem("الحضور والانصراف والإعدادات");
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("attengine", "محرك الحضور",
@@ -287,6 +292,12 @@ namespace HR.UI.UI
             miDataTransfer.Click += OnDataTransferClick;
             miDatabase.DropDownItems.Add(miDataTransfer);
 
+            // ENT2 (blueprint 5.10): license belongs with administration tools, not About.
+            ToolStripMenuItem miDbLicense = new ToolStripMenuItem("الترخيص والتفعيل");
+            miDbLicense.Image = MenuIcons.For("license");
+            miDbLicense.Click += delegate { OpenModule("license"); };
+            miDatabase.DropDownItems.Add(miDbLicense);
+
             // Tab 6: عن النظام والمطور.
             ToolStripMenuItem miAbout = new ToolStripMenuItem("عن النظام والمطور");
             ToolStripMenuItem miAboutSystem = new ToolStripMenuItem("عن النظام");
@@ -297,10 +308,6 @@ namespace HR.UI.UI
             miAboutDeveloper.Image = MenuIcons.For("developer");
             miAboutDeveloper.Click += OnDeveloperClick;
             miAbout.DropDownItems.Add(miAboutDeveloper);
-            ToolStripMenuItem miAboutLicense = new ToolStripMenuItem("الترخيص والتفعيل");
-            miAboutLicense.Image = MenuIcons.For("license");
-            miAboutLicense.Click += delegate { OpenModule("license"); };
-            miAbout.DropDownItems.Add(miAboutLicense);
 
             menu.Items.Add(miFile);
             menu.Items.Add(miEmployees);
@@ -517,6 +524,7 @@ namespace HR.UI.UI
                 case "carryforward": form = new FrmCarryForward(); break;
                 case "empschedule": form = new FrmEmployeeSchedule(); break;
                 case "schedchanges": form = new FrmScheduleChanges(); break;
+                case "rottemplates": form = new FrmRotationTemplates(); break;
                 case "longleavetypes": form = new FrmLongLeaveTypes(); break;
                 case "holidays": form = new FrmPublicHolidays(); break;
                 case "overtime": form = new FrmOvertime(); break;

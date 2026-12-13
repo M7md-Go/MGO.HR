@@ -27,13 +27,14 @@
 | الإجازات | leaves→FrmLeaves، longleaves→FrmLongLeaves، missions→FrmMissions، penalties→FrmPenalties، leavetypes→FrmLeaveTypes، longleavetypes→FrmLongLeaveTypes، balanceentry→FrmBalanceEntry | Leaves.Approve/Leave.Create/Leaves.Edit، Missions.*، Penalties.Add، Org.Manage، Leaves.Balances |
 | الجداول | monthly→FrmMonthlySchedule (F6)، empschedule→FrmEmployeeSchedule، schedchanges→FrmScheduleChanges | Schedule.Edit/Approve/Unlock |
 | التقارير | reports→FrmReports | Reports.View |
-| الحضور | attengine→FrmAttendanceCalc، devices→FrmDevices، fplogs→FrmFingerprintLogs، fpimport→FrmFingerprintImport، holidays→FrmPublicHolidays، overtime→FrmOvertime، adjustments→FrmAdjustments، attexceptions→FrmAttendanceExceptions | Attendance.*، Devices.Manage، Fingerprint.* |
-| إدارة قاعدة البيانات | dbinfo→FrmDbInfo، dbtables→FrmDbTables، dbcleanup→FrmDataCleanup، demo→FrmDemoData + إعدادات الاتصال ونقل البيانات (حوارات مباشرة) | Settings.Manage، Database.Manage/Cleanup |
-| عن النظام | عن النظام، المطور، الترخيص→FrmLicense | — |
+| الحضور | attengine→FrmAttendanceCalc، devices→FrmDevices، fplogs→FrmFingerprintLogs، fpimport→FrmFingerprintImport، holidays→FrmPublicHolidays، overtime→FrmOvertime، adjustments→FrmAdjustments، attexceptions→FrmAttendanceExceptions، rottemplates→FrmRotationTemplates [ENT2] | Attendance.*، Devices.Manage، Fingerprint.*، Schedule.RotationManage [ENT2] |
+| إدارة قاعدة البيانات | dbinfo→FrmDbInfo، dbtables→FrmDbTables، dbcleanup→FrmDataCleanup، demo→FrmDemoData، license→FrmLicense [ENT2] + إعدادات الاتصال ونقل البيانات (حوارات مباشرة) | Settings.Manage، Database.Manage/Cleanup |
+| عن النظام | عن النظام، المطور [تم نقل الترخيص إلى إدارة القاعدة في ENT2] | — |
 
 ## 4. الوحدات المعلقة في OpenModule بلا قائمة
 
 | المعرف | الشاشة | الحالة |
 |---|---|---|
-| monthlocks | FrmMonthLocks | **غير قابلة للوصول** — لا يوجد أي استدعاء `OpenModule("monthlocks")` في الكود (فجوة مكتشفة، راجع FEATURE_GAPS.md) |
-| license | FrmLicense | قابلة للوصول من قائمة «عن النظام» عبر miAboutLicense — موضعها المخططي المستهدف «إدارة النظام» |
+| monthlocks | FrmMonthLocks | **[منقّح ENT2]** قابلة للوصول بفعل من قائمة «الملف» — نتيجة الجرد الأول كانت خطأً: مفوض StoreAndMenu العام يربط كل NavItem بـ OpenModule(item.Id) والبحث الحرفي عن `OpenModule("monthlocks")` لا يكشفه |
+| rottemplates | FrmRotationTemplates | [جديد ENT2] قائمة «الجداول الشهرية» بمفتاح Schedule.RotationManage — قوالب أنظمة العمل الثابتة كجدولين مستقلين |
+| license | FrmLicense | **[نقل ENT2]** أُنقلت من قائمة «عن النظام» إلى مجموعة «إدارة قاعدة البيانات» وفق المخطط 5.10 (miDbLicense بدلاً عن miAboutLicense) |

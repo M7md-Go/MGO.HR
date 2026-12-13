@@ -21,6 +21,7 @@ namespace HR.Tests
             TestRunner.Run("SC3: rotation - template name parsing", TestRotationTemplateNamesParsing);
             TestRunner.Run("SC4: rotation - template spec parsing (valid/invalid/unknown)", TestRotationTemplateSpecParsing);
             TestRunner.Run("SC5: rotation - ApplyRotation cycling, DEF/REST, holiday fallback", TestApplyRotation);
+            TestRunner.Run("SC8: rotation - pattern day counts are applied (ENT2 closes SC5b2)", TestApplyRotationCounts);
             TestRunner.Run("SC6: schedule - period bounds validation", TestValidatePeriodBounds);
             TestRunner.Run("SC7: shifts - the single effective-hours rule", TestEffectiveHoursRule);
         }
@@ -117,10 +118,10 @@ namespace HR.Tests
         /// <summary>ApplyRotation builds one employee's full month by cycling
         /// the pattern from day 1: DEF/REST resolve directly, named codes
         /// resolve through the shift dictionary, work slots on public holidays
-        /// fall back to the rest shift, and invalid inputs throw. Each pattern
-        /// ENTRY contributes exactly one day (the parsed count is validated by
-        /// the parser but the engine cycles one slot per entry) - documented
-        /// actual behavior, pinned here, not silently changed.</summary>
+        /// fall back to the rest shift, and invalid inputs throw. Since ENT2
+        /// (owner-approved) each pattern entry repeats for its parsed day
+        /// count, closing the SC5b2 gap where the count was parsed but
+        /// ignored - previously one day per entry.</summary>
         private static void TestApplyRotation()
         {
             Dictionary<int, Shift> shifts = new Dictionary<int, Shift>();
@@ -138,22 +139,23 @@ namespace HR.Tests
             shifts[20] = rest;
 
             // cycling: DEF:2,REST:1 over December (31 days).
-            // ACTUAL engine semantics (verified against CI, not assumed): each
-            // pattern ENTRY contributes exactly one day - the parsed count is
-            // validated at parse time but ApplyRotation cycles one slot per
-            // entry, so DEF:2,REST:1 yields [DEF, REST] and the month
-            // alternates work/rest every two days.
+            // ENT2 decision (owner-approved): the parsed count IS applied -
+            // DEF:2,REST:1 expands to [DEF,DEF,REST], a 3-day cycle of two
+            // work days then one rest day (previously one day per entry,
+            // SC5b2). December: 31 mod 3 = 1 so day 31 restarts the cycle.
             List<KeyValuePair<string, int>> pattern = new List<KeyValuePair<string, int>>();
             pattern.Add(new KeyValuePair<string, int>("DEF", 2));
             pattern.Add(new KeyValuePair<string, int>("REST", 1));
             Dictionary<int, Dictionary<int, int>> cells = ScheduleBLL.ApplyRotation(2026, 12, pattern, shifts, 10, 20, null);
             Dictionary<int, int> row = cells[1];
             Check.Equal(31, row.Count, "one employee row with every day of December");
-            Check.Equal(10, row[1], "day 1 work");
-            Check.Equal(20, row[2], "day 2 rest - one day per pattern entry");
-            Check.Equal(10, row[3], "day 3 work - cycle restarts");
+            Check.Equal(10, row[1], "day 1 work - count 2 applied");
+            Check.Equal(10, row[2], "day 2 work - second day of the DEF pair");
+            Check.Equal(20, row[3], "day 3 rest");
+            Check.Equal(10, row[4], "day 4 work - cycle restarts");
+            Check.Equal(10, row[5], "day 5 work");
             Check.Equal(20, row[6], "day 6 rest");
-            Check.Equal(10, row[31], "day 31 work");
+            Check.Equal(10, row[31], "day 31 work - cycle position 1");
 
             // explicit shift codes resolve case-insensitively by ShiftCode
             pattern = new List<KeyValuePair<string, int>>();
@@ -192,6 +194,63 @@ namespace HR.Tests
             pattern[0] = new KeyValuePair<string, int>("DEF", 1);
             ThrowsBusinessException(delegate { ScheduleBLL.ApplyRotation(2026, 1, pattern, shifts, null, 20, null); }, "missing default shift");
             ThrowsBusinessException(delegate { ScheduleBLL.ApplyRotation(2026, 1, pattern, shifts, 10, null, null); }, "missing rest shift");
+        }
+
+        /// <summary>SC8 (ENT2 - closes SC5b2): the parsed day count of each
+        /// pattern entry is actually applied by ApplyRotation. DEF:5,FR:2
+        /// yields a 7-day cycle of five work days then two rest days, and the
+        /// holiday fallback only replaces WORK slots while REST-pattern days
+        /// keep their rest shift on a holiday.</summary>
+        private static void TestApplyRotationCounts()
+        {
+            Dictionary<int, Shift> shifts = new Dictionary<int, Shift>();
+            Shift work = new Shift();
+            work.ShiftId = 10;
+            work.ShiftCode = "M1";
+            work.CategoryCode = "Work";
+            work.StartTime = "08:00";
+            work.DurationHrs = 8f;
+            Shift rest = new Shift();
+            rest.ShiftId = 20;
+            rest.ShiftCode = "FR";
+            rest.CategoryCode = "Rest";
+            shifts[10] = work;
+            shifts[20] = rest;
+
+            // DEF:5,FR:2 over January 2026 (31 days, cycle length 7):
+            // days 1-5 work, 6-7 rest, 8-12 work, 13-14 rest, ..., 27-28 rest,
+            // 29-31 work (cycle restarts after the 4 full cycles).
+            List<KeyValuePair<string, int>> pattern = new List<KeyValuePair<string, int>>();
+            pattern.Add(new KeyValuePair<string, int>("DEF", 5));
+            pattern.Add(new KeyValuePair<string, int>("FR", 2));
+            Dictionary<int, Dictionary<int, int>> cells = ScheduleBLL.ApplyRotation(2026, 1, pattern, shifts, 10, 20, null);
+            Dictionary<int, int> row = cells[1];
+            Check.Equal(31, row.Count, "January fully covered");
+            Check.Equal(10, row[5], "day 5 - last day of the DEF run of five");
+            Check.Equal(20, row[6], "day 6 - first FR rest day");
+            Check.Equal(20, row[7], "day 7 - second FR rest day");
+            Check.Equal(10, row[12], "day 12 - last day of the second DEF run");
+            Check.Equal(20, row[13], "day 13 - second cycle rest");
+            Check.Equal(20, row[14], "day 14 - second cycle rest");
+            Check.Equal(20, row[28], "day 28 - fourth cycle rest");
+            Check.Equal(10, row[29], "day 29 - fifth cycle restarts with work");
+            Check.Equal(10, row[31], "day 31 - cycle position 3");
+
+            // count + holiday interaction: DEF:2,REST:1 with holidays on days
+            // 1 and 3. Day 3 is a REST-pattern day so it stays rest; day 1 is
+            // a WORK-pattern day on a holiday so it falls back to rest.
+            HashSet<int> holidays = new HashSet<int>();
+            holidays.Add(1);
+            holidays.Add(3);
+            pattern = new List<KeyValuePair<string, int>>();
+            pattern.Add(new KeyValuePair<string, int>("DEF", 2));
+            pattern.Add(new KeyValuePair<string, int>("REST", 1));
+            cells = ScheduleBLL.ApplyRotation(2026, 1, pattern, shifts, 10, 20, holidays);
+            row = cells[1];
+            Check.Equal(20, row[1], "holiday on a WORK-pattern day falls back to rest");
+            Check.Equal(10, row[2], "day 2 work - the DEF run continues");
+            Check.Equal(20, row[3], "holiday on a REST-pattern day stays rest");
+            Check.Equal(10, row[4], "day 4 work - cycle continues");
         }
 
         /// <summary>ValidatePeriod accepts years 2000-2100 and months 1-12

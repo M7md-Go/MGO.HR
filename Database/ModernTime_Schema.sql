@@ -693,6 +693,8 @@ VALUES ('Schedule.Edit', 'تعديل الجدول الشهري');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Schedule.Approve', 'اعتماد الجدول الشهري');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
+VALUES ('Schedule.RotationManage', 'الجداول: إدارة قوالب أنظمة العمل الثابتة (تناوب الورديات)');
+INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Schedule.Unlock', 'فتح شهر مقفل');
 INSERT INTO Permissions (PermissionKey, DescriptionAr)
 VALUES ('Attendance.Edit', 'تعديل الحضور');
@@ -865,6 +867,22 @@ IsLimited         YESNO,
 MaxMonths         LONG,
 IsActive          YESNO,
 Notes             LONGCHAR
+);
+
+-- ENT2: fixed work-rotation templates configured by the organization
+-- (replaces the legacy Sch.RotationTemplates settings string).
+CREATE TABLE RotationTemplates (
+RotationTemplateId AUTOINCREMENT PRIMARY KEY,
+TemplateName       VARCHAR(60) NOT NULL UNIQUE,
+Notes              LONGCHAR
+);
+
+CREATE TABLE RotationTemplateItems (
+ItemId      AUTOINCREMENT PRIMARY KEY,
+TemplateId  LONG NOT NULL,
+Position    LONG NOT NULL,
+ShiftCode   VARCHAR(20) NOT NULL,
+DayCount    LONG NOT NULL
 );
 
 CREATE TABLE LongLeaves (
