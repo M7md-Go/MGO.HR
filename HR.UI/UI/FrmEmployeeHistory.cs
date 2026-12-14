@@ -159,7 +159,9 @@ namespace HR.UI.UI
             }
         }
 
-        private static string TranslateChangeType(string changeType)
+        /// <summary>Internal so the employee file center (FrmEmployeeFile) renders
+        /// the same change-type vocabulary as this screen - single source of truth.</summary>
+        internal static string TranslateChangeType(string changeType)
         {
             if (changeType == "StatusChange") { return "تغيير حالة"; }
             if (changeType == "Archive") { return "أرشفة"; }

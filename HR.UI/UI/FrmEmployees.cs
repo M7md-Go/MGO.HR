@@ -14,7 +14,8 @@ namespace HR.UI.UI
     /// Employees screen (rule 8): search, filters (free text, department,
     /// section scoped to the chosen department, job title, status), paging,
     /// add/edit, suspend, activate, archive — with permission-aware toolbar
-    /// buttons. The section/job-title filters feed the existing
+    /// buttons, and the employee file center entry (ENT4b, read-only dialog).
+    /// The section/job-title filters feed the existing
     /// EmployeeSearchFilter fields (ENT4a); no new query surface.
     /// </summary>
     public class FrmEmployees : Form
@@ -36,6 +37,7 @@ namespace HR.UI.UI
         private Button _btnActivate;
         private Button _btnArchive;
         private Button _btnFiles;
+        private Button _btnFile;
         private List<Employee> _rows;
         private Dictionary<int, string> _departmentNames;
 
@@ -153,6 +155,11 @@ namespace HR.UI.UI
             _btnFiles.Height = 30;
             _btnFiles.Click += OnFilesClick;
 
+            _btnFile = new Button();
+            _btnFile.Text = "الملف";
+            _btnFile.Height = 30;
+            _btnFile.Click += OnFileClick;
+
             toolbar.Controls.Add(_txtSearch);
             toolbar.Controls.Add(_cboDepartment);
             toolbar.Controls.Add(lblSection);
@@ -168,6 +175,7 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnActivate);
             toolbar.Controls.Add(_btnArchive);
             toolbar.Controls.Add(_btnFiles);
+            toolbar.Controls.Add(_btnFile);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -207,6 +215,8 @@ namespace HR.UI.UI
             archive.Click += OnArchiveClick;
             ToolStripMenuItem files = new ToolStripMenuItem("المرفقات");
             files.Click += OnFilesClick;
+            ToolStripMenuItem file = new ToolStripMenuItem("ملف الموظف");
+            file.Click += OnFileClick;
             ToolStripMenuItem print = new ToolStripMenuItem("طباعة");
             print.Click += delegate { GridPrintHelper.Print(_grid, "قائمة الموظفين"); };
             menu.Items.Add(add);
@@ -214,10 +224,28 @@ namespace HR.UI.UI
             menu.Items.Add(activate);
             menu.Items.Add(suspend);
             menu.Items.Add(archive);
+            menu.Items.Add(file);
             menu.Items.Add(files);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(print);
             _grid.ContextMenuStrip = menu;
+        }
+
+        /// <summary>Opens the read-only employee file center (ENT4b) and
+        /// refreshes the list afterwards (the edit dialog inside it can change
+        /// the status/suspension shown in the grid).</summary>
+        private void OnFileClick(object sender, EventArgs args)
+        {
+            Employee selected = SelectedEmployee();
+            if (selected == null)
+            {
+                return;
+            }
+            using (FrmEmployeeFile dialog = new FrmEmployeeFile(selected.EmployeeId))
+            {
+                dialog.ShowDialog(this);
+            }
+            Search(null);
         }
 
         /// <summary>Opens the attachments manager for the selected employee.</summary>
