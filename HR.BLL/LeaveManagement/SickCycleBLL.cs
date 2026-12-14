@@ -153,6 +153,18 @@ namespace HR.BLL.LeaveManagement
             return deleted;
         }
 
+        /// <summary>Stored cycles of one employee (read path for the sick-cycle viewer screen).</summary>
+        public static List<SickCycleRecord> CyclesFor(int employeeId)
+        {
+            return SickCycleDAL.ListByEmployee(employeeId);
+        }
+
+        /// <summary>Consumption chunks inside one cycle (read path for the sick-cycle viewer screen).</summary>
+        public static List<SickConsumptionRecord> ConsumptionsFor(int cycleId)
+        {
+            return SickCycleDAL.ListConsumptions(cycleId);
+        }
+
         /// <summary>Cycle state for the sick screen/report: consumed, remaining, window.</summary>
         public static string Describe(SickCycleRecord cycle)
         {

@@ -227,6 +227,8 @@ namespace HR.UI.UI
             miLeaves.DropDownItems.Add(StoreGroup("الأرصدة والسياسات",
                 StoreAndMenu(new NavItem("leavebalances", "أرصدة الإجازات",
                     new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
+                StoreAndMenu(new NavItem("sickcycles", "الدورات المرضية (سجل الشرائح)",
+                    new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
                 StoreAndMenu(new NavItem("balanceentry", "إدخال أرصدة الموظفين (فردي أو جماعي)",
                     new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
                 StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت", new string[] { "Leaves.PartTime" }), null),
@@ -640,6 +642,7 @@ namespace HR.UI.UI
                 case "printsettings": form = new FrmPrintSettings(); break;
                 case "leavetypes": form = new FrmLeaveTypes(); break;
                 case "leavebalances": form = new FrmLeaveBalances(null); break;
+                case "sickcycles": form = new FrmSickCycles(); break;
                 case "balanceentry": form = new FrmBalanceEntry(); break;
                 case "leavepermissions": form = new FrmLeavePermissions(); break;
                 case "parttime": form = new FrmPartTime(); break;
