@@ -45,9 +45,6 @@ namespace HR.UI.UI
             _employeeId = employeeId ?? 0;
             Theme.Apply(this);
             Text = "أرصدة الإجازات";
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MinimizeBox = false;
-            MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             int workingHeight = Screen.PrimaryScreen.WorkingArea.Height;
             ClientSize = new Size(720, Math.Min(620, workingHeight - 80));

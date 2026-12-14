@@ -223,6 +223,8 @@ namespace HR.UI.UI
                 new string[] { "Leaves.Permissions", "Leaves.Approve" }), null));
             // Order aa2c7e45: fiscal-year batch balance entry by the authorized staff.
             miLeaves.DropDownItems.Add(StoreGroup("الأرصدة والسياسات",
+                StoreAndMenu(new NavItem("leavebalances", "أرصدة الإجازات",
+                    new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
                 StoreAndMenu(new NavItem("balanceentry", "إدخال أرصدة الموظفين (فردي أو جماعي)",
                     new string[] { "Leaves.Approve", "Leaves.Balances" }), null),
                 StoreAndMenu(new NavItem("parttime", "العمل بعض الوقت", new string[] { "Leaves.PartTime" }), null),
@@ -635,6 +637,7 @@ namespace HR.UI.UI
                 case "settings": form = new FrmSettings(); break;
                 case "printsettings": form = new FrmPrintSettings(); break;
                 case "leavetypes": form = new FrmLeaveTypes(); break;
+                case "leavebalances": form = new FrmLeaveBalances(null); break;
                 case "balanceentry": form = new FrmBalanceEntry(); break;
                 case "leavepermissions": form = new FrmLeavePermissions(); break;
                 case "parttime": form = new FrmPartTime(); break;

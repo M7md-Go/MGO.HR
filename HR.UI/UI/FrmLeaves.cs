@@ -32,7 +32,6 @@ namespace HR.UI.UI
         private Button _btnEdit;
         private Button _btnApprove;
         private Button _btnReject;
-        private Button _btnBalances;
         private Button _btnLong;
         private Button _btnPost;
         private Button _btnCancelPost;
@@ -134,11 +133,6 @@ namespace HR.UI.UI
             _btnReject.Height = 30;
             _btnReject.Click += delegate { OnRejectClick(); };
 
-            _btnBalances = new Button();
-            _btnBalances.Text = "الأرصدة";
-            _btnBalances.Height = 30;
-            _btnBalances.Click += delegate { OnBalancesClick(); };
-
             _btnLong = new Button();
             _btnLong.Text = "إجازات طويلة";
             _btnLong.Height = 30;
@@ -177,7 +171,6 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnApprove);
             toolbar.Controls.Add(_btnReject);
-            toolbar.Controls.Add(_btnBalances);
             toolbar.Controls.Add(_btnLong);
             toolbar.Controls.Add(_btnPost);
             toolbar.Controls.Add(_btnCancelPost);
@@ -584,13 +577,6 @@ namespace HR.UI.UI
         private void OnLongLeavesClick()
         {
             FrmLongLeaves dialog = new FrmLongLeaves();
-            dialog.ShowDialog(this);
-        }
-
-        private void OnBalancesClick()
-        {
-            LeaveRequestView request = SelectedRequest();
-            FrmLeaveBalances dialog = new FrmLeaveBalances(request == null ? null : (int?)request.EmployeeId);
             dialog.ShowDialog(this);
         }
 
