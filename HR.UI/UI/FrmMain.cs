@@ -25,6 +25,8 @@ namespace HR.UI.UI
         private TabControl _tabs;
         private bool _syncingTabs;
         private Timer _backupTimer;
+        private int? _lastAlertsCount;
+        private FrmAlertToast _alertToast;
         private ToolStripStatusLabel _statusAlerts;
         private ToolStripStatusLabel _statusBackup;
         private Label _infoBarLabel;
@@ -775,11 +777,32 @@ namespace HR.UI.UI
                 int count = AlertsBLL.Summary().Count;
                 _statusAlerts.Text = "تنبيهات: " + count;
                 _statusAlerts.ForeColor = count > 0 ? Theme.StatusWarn : SystemColors.ControlText;
+                if (_lastAlertsCount.HasValue && count > _lastAlertsCount.Value)
+                {
+                    ShowAlertToast(count);
+                }
+                _lastAlertsCount = count;
             }
             catch (Exception unexpected)
             {
                 Logger.LogError(unexpected, "FrmMain.RefreshAlertsCounter");
             }
+        }
+
+        private void ShowAlertToast(int count)
+        {
+            if (_alertToast != null)
+            {
+                _alertToast.Close();
+                _alertToast = null;
+            }
+            _alertToast = new FrmAlertToast(
+                "لديك " + count + " تنبيه جديد بانتظار الإجراء — انقر لفتح مركز التنبيهات",
+                delegate { OpenModule("alerts"); });
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            _alertToast.Location = new Point(area.Left + 12, area.Bottom - _alertToast.Height - 48);
+            _alertToast.FormClosed += delegate { _alertToast = null; };
+            _alertToast.Show(this);
         }
 
         // ---------------- lifecycle ----------------
