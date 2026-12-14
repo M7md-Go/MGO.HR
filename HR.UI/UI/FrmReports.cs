@@ -111,6 +111,33 @@ namespace HR.UI.UI
             "كل الأنواع", "إنذار", "خصم", "جزاء", "غياب", "مخالفة"
         };
 
+        /// <summary>IA-3 (phase 3): the reports browser is classified by owning
+        /// unit — a category combo filters the report combo; display-only
+        /// redistribution, no report logic changes. ReportCategories aligns
+        /// index-by-index with ReportCodes/ReportNames/FilterModes.</summary>
+        private static readonly string[] CategoryCodes = new string[]
+        {
+            "Attendance", "Fingerprints", "Leaves", "Schedules", "Workforce", "Requests", "System"
+        };
+
+        private static readonly string[] CategoryNames = new string[]
+        {
+            "الحضور والغياب", "البصمات والأجهزة", "الإجازات", "الجدولة والورديات", "الموظفون", "المهمّات والعقوبات والإضافي", "النظام والإدارة"
+        };
+
+        private static readonly string[] ReportCategories = new string[]
+        {
+            "Attendance", "Attendance", "Attendance", "Attendance", "Attendance",
+            "Leaves", "Requests", "Requests", "Requests",
+            "Fingerprints", "Workforce",
+            "Leaves", "Leaves", "Requests",
+            "Attendance", "Attendance", "Attendance", "Attendance",
+            "Schedules", "Fingerprints",
+            "Workforce",
+            "System", "System", "System"
+        };
+
+        private ComboBox _cboCategory;
         private ComboBox _cboReport;
         private ComboBox _cboDepartment;
         private TextBox _txtEmployee;
@@ -156,6 +183,38 @@ namespace HR.UI.UI
             toolbar.WrapContents = true;
             toolbar.Padding = new Padding(6, 8, 6, 4);
 
+            Label lblCategory = new Label();
+            lblCategory.Text = "الوحدة:";
+            lblCategory.AutoSize = true;
+            lblCategory.Margin = new Padding(3, 10, 3, 0);
+
+            _cboCategory = new ComboBox();
+            _cboCategory.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboCategory.Width = 150;
+            for (int c = 0; c < CategoryCodes.Length; c++)
+            {
+                bool hasVisibleReport = false;
+                for (int i = 0; i < ReportNames.Length; i++)
+                {
+                    if (string.Equals(ReportCategories[i], CategoryCodes[c], StringComparison.Ordinal) &&
+                        (!ReportAdminOnly[i] || AppContext.HasAnyPermission(AdminReportKeys)))
+                    {
+                        hasVisibleReport = true;
+                        break;
+                    }
+                }
+                if (hasVisibleReport)
+                {
+                    _cboCategory.Items.Add(CategoryNames[c]);
+                }
+            }
+            if (_cboCategory.Items.Count > 0)
+            {
+                _cboCategory.SelectedIndex = 0;
+            }
+            _cboCategory.SelectedIndexChanged += delegate { RepopulateReports(); UpdateFilterItems(); UpdateHint(); };
+            _cboCategory.Margin = new Padding(3, 8, 3, 0);
+
             Label lblReport = new Label();
             lblReport.Text = "التقرير:";
             lblReport.AutoSize = true;
@@ -165,16 +224,7 @@ namespace HR.UI.UI
             _cboReport.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboReport.Width = 140;
             _reportIndexes = new List<int>();
-            for (int i = 0; i < ReportNames.Length; i++)
-            {
-                if (ReportAdminOnly[i] && !AppContext.HasAnyPermission(AdminReportKeys))
-                {
-                    continue; // admin-scoped reports stay invisible to normal users
-                }
-                _reportIndexes.Add(i);
-                _cboReport.Items.Add(ReportNames[i]);
-            }
-            _cboReport.SelectedIndex = 0;
+            RepopulateReports();
             _cboReport.SelectedIndexChanged += delegate { UpdateFilterItems(); UpdateHint(); };
             _cboReport.Margin = new Padding(3, 8, 3, 0);
 
@@ -255,6 +305,8 @@ namespace HR.UI.UI
             _btnExport.Enabled = false;
             _btnExport.Click += delegate { OnExportClick(); };
 
+            toolbar.Controls.Add(lblCategory);
+            toolbar.Controls.Add(_cboCategory);
             toolbar.Controls.Add(lblReport);
             toolbar.Controls.Add(_cboReport);
             toolbar.Controls.Add(lblDepartment);
@@ -294,6 +346,41 @@ namespace HR.UI.UI
         {
             int displayIndex = _cboReport.SelectedIndex >= 0 ? _cboReport.SelectedIndex : 0;
             return displayIndex < _reportIndexes.Count ? _reportIndexes[displayIndex] : 0;
+        }
+
+        /// <summary>Code of the currently selected owning unit (category).</summary>
+        private string CurrentCategoryCode()
+        {
+            int index = _cboCategory.SelectedIndex >= 0 ? _cboCategory.SelectedIndex : 0;
+            return index < CategoryCodes.Length ? CategoryCodes[index] : CategoryCodes[0];
+        }
+
+        /// <summary>Refills the report combo with the visible reports of the
+        /// selected unit; the admin-scoped hiding rule is re-applied here.
+        /// Filters/hints are refreshed by the callers because keeping the
+        /// same display index may still change the underlying report.</summary>
+        private void RepopulateReports()
+        {
+            _cboReport.Items.Clear();
+            _reportIndexes.Clear();
+            string category = CurrentCategoryCode();
+            for (int i = 0; i < ReportNames.Length; i++)
+            {
+                if (!string.Equals(ReportCategories[i], category, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (ReportAdminOnly[i] && !AppContext.HasAnyPermission(AdminReportKeys))
+                {
+                    continue; // admin-scoped reports stay invisible to normal users
+                }
+                _reportIndexes.Add(i);
+                _cboReport.Items.Add(ReportNames[i]);
+            }
+            if (_cboReport.Items.Count > 0)
+            {
+                _cboReport.SelectedIndex = 0;
+            }
         }
 
         private void LoadDepartments()
