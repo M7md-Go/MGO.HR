@@ -11,15 +11,22 @@ using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
-    /// Employees screen (rule 8): search, filters, paging, add/edit, suspend,
-    /// activate, archive — with permission-aware toolbar buttons.
+    /// Employees screen (rule 8): search, filters (free text, department,
+    /// section scoped to the chosen department, job title, status), paging,
+    /// add/edit, suspend, activate, archive — with permission-aware toolbar
+    /// buttons. The section/job-title filters feed the existing
+    /// EmployeeSearchFilter fields (ENT4a); no new query surface.
     /// </summary>
     public class FrmEmployees : Form
     {
         private DataGridView _grid;
         private TextBox _txtSearch;
         private ComboBox _cboDepartment;
-        private ComboBox _cboStatus;
+        private ComboBox _cboSection;
+        private ComboBox _cboJobTitle;
+        private List<Section> _sections;
+        private List<Section> _sectionChoices;
+        private List<JobTitle> _jobTitles;
         private Button _btnSearch;
         private Button _btnMore;
         private Button _btnAdd;
@@ -75,6 +82,25 @@ namespace HR.UI.UI
             _cboDepartment = new ComboBox();
             _cboDepartment.Width = 150;
             _cboDepartment.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboDepartment.SelectedIndexChanged += delegate { FillSectionChoices(); };
+
+            Label lblSection = new Label();
+            lblSection.Text = "القطاع:";
+            lblSection.AutoSize = true;
+            lblSection.Margin = new Padding(8, 10, 3, 0);
+
+            _cboSection = new ComboBox();
+            _cboSection.Width = 150;
+            _cboSection.DropDownStyle = ComboBoxStyle.DropDownList;
+
+            Label lblJobTitle = new Label();
+            lblJobTitle.Text = "المسمى:";
+            lblJobTitle.AutoSize = true;
+            lblJobTitle.Margin = new Padding(8, 10, 3, 0);
+
+            _cboJobTitle = new ComboBox();
+            _cboJobTitle.Width = 150;
+            _cboJobTitle.DropDownStyle = ComboBoxStyle.DropDownList;
 
             _cboStatus = new ComboBox();
             _cboStatus.Width = 110;
@@ -128,6 +154,10 @@ namespace HR.UI.UI
 
             toolbar.Controls.Add(_txtSearch);
             toolbar.Controls.Add(_cboDepartment);
+            toolbar.Controls.Add(lblSection);
+            toolbar.Controls.Add(_cboSection);
+            toolbar.Controls.Add(lblJobTitle);
+            toolbar.Controls.Add(_cboJobTitle);
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(_btnSearch);
             toolbar.Controls.Add(_btnMore);
@@ -224,6 +254,60 @@ namespace HR.UI.UI
                 _departmentNames[department.DepartmentId] = department.DepartmentName;
             }
             _cboDepartment.SelectedIndex = 0;
+
+            _sections = OrganizationBLL.Sections(null, false);
+            _jobTitles = OrganizationBLL.JobTitles(false);
+            _cboJobTitle.Items.Clear();
+            _cboJobTitle.Items.Add("كل المسميات");
+            foreach (JobTitle jobTitle in _jobTitles)
+            {
+                _cboJobTitle.Items.Add(jobTitle.TitleName);
+            }
+            _cboJobTitle.SelectedIndex = 0;
+            FillSectionChoices();
+        }
+
+        /// <summary>Id of the department chosen in the filter combo, or null for
+        /// "all departments" (index 0) / unresolved. Shared by Search and the
+        /// section-choice refill so both read one source of truth.</summary>
+        private int? SelectedDepartmentId()
+        {
+            if (_cboDepartment.SelectedIndex <= 0 || _departmentNames == null)
+            {
+                return null;
+            }
+            foreach (KeyValuePair<int, string> pair in _departmentNames)
+            {
+                if (string.Equals(pair.Value, Convert.ToString(_cboDepartment.SelectedItem), StringComparison.Ordinal))
+                {
+                    return pair.Key;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Refills the section filter to the sections of the selected
+        /// department (all sections when no department is chosen). UI-only
+        /// scoping of choices — the search itself stays server-side through
+        /// EmployeeSearchFilter.SectionId (already honored by EmployeeDAL).</summary>
+        private void FillSectionChoices()
+        {
+            _cboSection.Items.Clear();
+            _cboSection.Items.Add("كل القطاعات");
+            _sectionChoices = new List<Section>();
+            int? departmentId = SelectedDepartmentId();
+            if (_sections != null)
+            {
+                foreach (Section section in _sections)
+                {
+                    if (departmentId == null || section.DepartmentId == departmentId)
+                    {
+                        _cboSection.Items.Add(section.SectionName);
+                        _sectionChoices.Add(section);
+                    }
+                }
+            }
+            _cboSection.SelectedIndex = 0;
         }
 
         private string StatusFilterText()
@@ -252,16 +336,16 @@ namespace HR.UI.UI
             {
                 EmployeeSearchFilter filter = new EmployeeSearchFilter();
                 filter.Text = _txtSearch.Text;
-                if (_cboDepartment.SelectedIndex > 0)
+                filter.DepartmentId = SelectedDepartmentId();
+                if (_cboSection.SelectedIndex > 0 && _sectionChoices != null &&
+                    _cboSection.SelectedIndex <= _sectionChoices.Count)
                 {
-                    foreach (KeyValuePair<int, string> pair in _departmentNames)
-                    {
-                        if (string.Equals(pair.Value, Convert.ToString(_cboDepartment.SelectedItem), StringComparison.Ordinal))
-                        {
-                            filter.DepartmentId = pair.Key;
-                            break;
-                        }
-                    }
+                    filter.SectionId = _sectionChoices[_cboSection.SelectedIndex - 1].SectionId;
+                }
+                if (_cboJobTitle.SelectedIndex > 0 && _jobTitles != null &&
+                    _cboJobTitle.SelectedIndex <= _jobTitles.Count)
+                {
+                    filter.JobTitleId = _jobTitles[_cboJobTitle.SelectedIndex - 1].JobTitleId;
                 }
                 filter.Status = StatusFilterText();
                 filter.IncludeArchived = string.Equals(filter.Status, EmployeeBLL.StatusArchived, StringComparison.Ordinal) ||
