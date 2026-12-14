@@ -2,6 +2,8 @@
 
 مخرج المرحلة 1 من مخطط المنتج المؤسسي — مولّد من قراءة الكود الفعلي على الالتزام `956e5fa` (فوق وسم v2.3.9). مصادر الجرد: 83 ملف Frm* في HR.UI/UI، مادة OpenModule في FrmMain، ومجموعات NavItem الثمان مع مفاتيح الصلاحيات.
 
+**تحديث تدقيق ENTERPRISE AUDIT (`29d1bf4`، رأس فرع `vibe/moderntime2-phase1-audit-5a98c5`):** أُضيفت صفوف FrmRotationTemplates/FrmRotationTemplateEdit (ENT2، جدولا RotationTemplates + RotationTemplateItems على المحركين) وFrmEmployeeFile (ENT4b، مركز عرض ملف الموظف بـ 11 تبويبًا، يُفتح من FrmEmployees فقط)، وقسم جديد في نهاية الملف "قدرات خلفية بلا واجهة أو نائمة": وحدة SickCycle بلا أي مستدعٍ خارج منطق محرك الإجازات عبر السياسات، وأداتا LicenseStudio وHR.Tests خارج ModernTime.sln، وفجوة تغطية مركز التنبيهات. إجمالي النوافذ على رأس الفرع: **86 شاشة Frm*** (95 ملفًا في HR.UI/UI).
+
 تصنيف الحالة: [م] منفذة ومرئية بالقائمة · [د] ديالوج تحرير يُفتح من شاشة أم · [مخ] مخفية/غير قابلة للوصول · [ب] بنية تشغيل (دخول/إطار)
 
 تصحيح ENT2: صف FrmMonthLocks أعلاه تم تصحيحه من [مخ] إلى [م] — النتيجة الأولية كانت خطأً لأن البحث الآلي عن استدعاء حرفي لـ OpenModule("معرّف") لا يرى مفوض StoreAndMenu العام الذي يربط كل NavItem بـ OpenModule(item.Id) داخل FrmMain (FrmMain.cs:318). كما أُضيف في ENT2: FrmRotationTemplates (قوالب أنظمة العمل الثابتة، معرّف rottemplates، مفتاح Schedule.RotationManage) وتم نقل FrmLicense إلى مجموعة إدارة قاعدة البيانات وفق المخطط 5.10.
@@ -28,6 +30,7 @@
 |---|---|---|---|---|---|
 | FrmArchive | أرشفة البيانات القديمة — تصدير ثم تفريغ آمن | [م] | `archive` | ArchiveBLL | Arch.ActivePeriodDays, Archive.Execute, FrmArchive.LoadLog, FrmArchive.OnArchiveClick, FrmArchive.OnPreviewClick |
 | FrmEmployeeEdit | اختيار صورة… | [د] |  | EmployeeBLL, OrganizationBLL | FrmEmployeeEdit.OnPickPhotoClick, FrmEmployeeEdit.OnSaveClick, FrmEmployeeEdit.SetPhoto |
+| FrmEmployeeFile | ملف الموظف — مركز عرض من 11 تبويبًا (أساسية/وظيفية/هيكل/تاريخ وظيفي/جدول/حضور/إجازات/مأموريات وأذونات/جزاءات وإضافي/مستندات/سجل تغييرات) — قراءة فقط ولا يعالج عمليات؛ كل قسم معزول try/catch وبوابات AnyOf موجودة | [م] | — (يُفتح من FrmEmployees فقط: زر شريط الأدوات + قائمة السياق) | AttendanceBLL, EmployeeBLL, EmployeeHistoryBLL, EmployeeFileBLL, LeaveBLL, LeavePermissionBLL, LeaveWorkflowBLL, MissionBLL, OvertimeBLL, OrganizationBLL, PenaltyBLL, ScheduleBLL, UserNames | Employees.View (دخول) + مفاتيح AnyOf لكل تبويب حسب Wireframe 03 |
 | FrmEmployeeFiles | مرفقات الموظف:  | [د] |  | EmployeeFileBLL | Employees.Edit, Employees.Files, FrmEmployeeFiles.OnAddClick, FrmEmployeeFiles.OnDeleteClick, FrmEmployeeFiles.OnOpenClick, FrmEmployeeFiles.Reload |
 | FrmEmployeeHistory | سجل تاريخ الموظف — كل تغييرات الحالة والحقول المُتتبَّعة مع القيم قبل وبعد | [م] | `emphistory` | EmployeeHistoryBLL | FrmEmployeeHistory.Reload |
 | FrmEmployeeSchedule | تعديل جدول موظف واحد لأيام محددة — مثال: تصحيح وردية يوم الإجازة. الحفظ يمر بقواعد الجداول وقفل الشهر وسجل العمليات | [م] | `empschedule` | EmployeeBLL, PublicHolidayBLL, ScheduleBLL | FrmEmployeeSchedule.OnSaveClick, FrmEmployeeSchedule.Reload, FrmEmployeeSchedule.Reload.Holidays, Schedule.Edit |
@@ -40,6 +43,8 @@
 |---|---|---|---|---|---|
 | FrmMonthLocks | أقفال الأشهر — الشهر المقفل لا يمكن الإضافة أو التعديل عليه في أي بيانات | [م] | `monthlocks` | MonthLockBLL | FrmMonthLocks.OnLockClick, FrmMonthLocks.OnUnlockClick, FrmMonthLocks.Reload, Schedule.Approve, Schedule.Unlock, System.MonthLock |
 | FrmMonthlySchedule | الجدول الشهري للورديات | [م] | `monthly` | OrganizationBLL, PublicHolidayBLL, ScheduleBLL, SettingsBLL | FrmMonthlySchedule.LoadMonthData.Holidays, FrmMonthlySchedule.OnLoadClick, Schedule.Approve, Schedule.Edit, Schedule.Unlock |
+| FrmRotationTemplates | قوالب أنظمة العمل الثابتة — تعريف قالب دوران (مثال: DEF:2,REST:1) وتطبيقه من الجدول الشهري | [م] | `rottemplates` | RotationTemplateBLL | Schedule.RotationManage |
+| FrmRotationTemplateEdit | اسم القالب *: | [د] |  | RotationTemplateBLL | FrmRotationTemplateEdit.OnSaveClick |
 | FrmMonthlySchedule\.Approval | خريطة التغطية اليومية —  | [ب] | `monthly` | ScheduleBLL, SettingsBLL, ShiftBLL | FrmMonthlySchedule.OnApproveFinalClick, FrmMonthlySchedule.OnCoverageClick, FrmMonthlySchedule.OnCsvClick, FrmMonthlySchedule.OnPrintClick, FrmMonthlySchedule.OnPrintClick.Status, FrmMonthlySchedule.OnRejectFinalClick … |
 | FrmMonthlySchedule\.Editing |  | [ب] | `monthly` | ScheduleBLL | FrmMonthlySchedule.OnCopyDayClick, FrmMonthlySchedule.OnCopyPrevMonthClick, FrmMonthlySchedule.OnCopyRowClick, FrmMonthlySchedule.OnCopyWeekClick, FrmMonthlySchedule.OnFillClick, FrmMonthlySchedule.OnLockClick … |
 | FrmMonthlySchedule\.Grid |  | [ب] | `monthly` | SettingsBLL, ShiftBLL | Sch.TargetMonthlyHours |
@@ -144,3 +149,12 @@
 |---|---|---|---|---|---|
 | FrmEarlyReturn | الموظف:  | [د] |  | EarlyReturnBLL | FrmEarlyReturn.OnSaveClick |
 | FrmRejectReason | سبب الرفض (اختياري): | [د] |  | — | — |
+
+## قدرات خلفية بلا واجهة أو نائمة (Backend without UI / Dormant)
+
+| القدرة | الكلاس المسؤول | قاعدة البيانات | الحالة المُثبَتة بالأدلة | التوصية |
+|---|---|---|---|---|
+| سجلات دورات الإجازة المرضية | SickCycleBLL, SickCycleDAL, SickCycleCalculator | SickCycles, SickConsumptions | منطق الدورة نشط داخل محرك الإجازات عبر حقول السياسة (SickCycleDays/SickCycleYears — مُثبَت باختبار LV20)، لكن SickCycleBLL.ResolveCycle وSickCycleDAL **بلا أي مستدعٍ** في HR.UI أو بقية HR.BLL، وجدولا SickCycles/SickConsumptions موجودان في المخططين (51/52 جدولًا) دون واجهة عرض أو إدارة | قرار مالك: إما شاشة عرض دورات مرضية لكل موظف، أو توثيق الوحدة كمنطق محرك فقط وترك الجدولين للترحيل دون واجهة |
+| استوديو إصدار التراخيص | LicenseStudio (FrmIssueLicence, Signing, LicenceFile, CompanyStore, SubscriptionPlan) | ملفات ترخيص موقعة | مشروع مستقل بـ csproj خاص **خارج ModernTime.sln** — يبنيه CI ويرفقه في Release للوسوم؛ ليس جزءًا من تطبيق HR | لا تغيير — أداة مطوّر؛ موثقة في LICENSE_STUDIO.md |
+| حزمة اختبارات المنطق | HR.Tests (20 ملفًا، 154 اختبارًا) | — | مشروع خارج ModernTime.sln، يُنفَّذ كخطوة CI إلزامية بعد البناء | لا تغيير |
+| التنبيهات الجزئية | AlertsBLL.Collect | — | مركز التنبيهات يغطي 4 أنواع فقط (إجازات معلقة، مأموريات معلقة، أجهزة خاملة، طلبات تعديل ورديات) — **لا يغطي** اعتمادات الإضافي وتصحيحات الحضور والأذونات بالساعات والعودة المبكرة الموجودة فعلًا كشاشات اعتماد | توسيع Collect ليشمل أنواع الاعتماد الموجودة (بلا قواعد عمل جديدة) — التفصيل في FEATURE_UTILIZATION_AND_GAPS.md |
