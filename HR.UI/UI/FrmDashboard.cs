@@ -12,9 +12,12 @@ namespace HR.UI.UI
     /// <summary>
     /// Dashboard (rule 18): KPI cards over a selectable period (today /
     /// current week / current month / custom), department statistics, the
-    /// newest fingerprint punches and device sync status. Read-only: it only
-    /// consumes HR.Services.DashboardEngine (no writes, no permission gate,
-    /// consistent with the reports module).
+    /// newest fingerprint punches and device sync status, plus a U1-style
+    /// "needs action" alert strip read from AlertsBLL.Summary(). Read-only:
+    /// it only consumes HR.Services.DashboardEngine and the guarded alerts
+    /// aggregation (no writes, no permission gate, consistent with the
+    /// reports module); each alert source is permission-guarded at its own
+    /// BLL, so a user without the key simply sees no alert for it.
     /// </summary>
     public class FrmDashboard : Form
     {
@@ -37,10 +40,24 @@ namespace HR.UI.UI
         private DataGridView _gridDevices;
         private BarChartPanel _chartPresent;
         private BarChartPanel _chartAbsent;
+        private DataGridView _gridAlerts;
+        private List<AlertItem> _alertRows;
+        private Label _lblAlertsEmpty;
+        private readonly FrmMain _main;
         private Timer _refreshTimer;
 
-        public FrmDashboard()
+        /// <summary>
+        /// Preview/standalone constructor (FrmPreviewHost): the alert strip is
+        /// still populated read-only, but double-click navigation is disabled
+        /// because there is no shell to route through.
+        /// </summary>
+        public FrmDashboard() : this(null)
         {
+        }
+
+        public FrmDashboard(FrmMain main)
+        {
+            _main = main;
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "لوحة التحكم";
             ClientSize = new Size(1150, 740);
@@ -184,6 +201,34 @@ namespace HR.UI.UI
             kpis.Controls.Add(BuildKpiPanel("مأموريات معتمدة", ref _lblMissions, Theme.HeaderColor), 1, 1);
             kpis.Controls.Add(BuildKpiPanel("أيام عمل محسوبة", ref _lblWorked, Theme.StatusOk), 0, 1);
 
+            // U1-style "needs action" strip (FORM_REDESIGN_MATRIX row FrmDashboard):
+            // the same guarded aggregation the shell status bar and the alerts
+            // center use — read-only, per-source permission filtering stays in
+            // the BLL (rule 11), double-click routes through FrmMain.OpenModule
+            // exactly like the module landing pages.
+            Panel alertsPanel = new Panel();
+            alertsPanel.Dock = DockStyle.Top;
+            alertsPanel.Height = 150;
+            Label lblAlerts = new Label();
+            lblAlerts.Text = "تنبيهات بحاجة إلى إجراء (نقر مزدوج يفتح الوحدة)";
+            lblAlerts.Dock = DockStyle.Top;
+            lblAlerts.Height = 24;
+            lblAlerts.TextAlign = ContentAlignment.MiddleLeft;
+            _lblAlertsEmpty = new Label();
+            _lblAlertsEmpty.Text = "لا توجد تنبيهات حاليًا — لا طلبات معلّقة ولا أجهزة متوقفة.";
+            _lblAlertsEmpty.Dock = DockStyle.Fill;
+            _lblAlertsEmpty.TextAlign = ContentAlignment.MiddleCenter;
+            _lblAlertsEmpty.ForeColor = Theme.StatusOk;
+            _lblAlertsEmpty.Visible = false;
+            _gridAlerts = BuildGrid();
+            Panel alertsGridHost = new Panel();
+            alertsGridHost.Dock = DockStyle.Fill;
+            alertsGridHost.Controls.Add(_gridAlerts);
+            alertsGridHost.Controls.Add(_lblAlertsEmpty);
+            alertsPanel.Controls.Add(alertsGridHost);
+            alertsPanel.Controls.Add(lblAlerts);
+            _gridAlerts.CellDoubleClick += delegate { OpenAlertModule(); };
+
             // RTL bar charts (pure GDI, zero new references) between the KPI row
             // and the data grids.
             _chartPresent = new BarChartPanel();
@@ -264,6 +309,7 @@ namespace HR.UI.UI
 
             Controls.Add(bottom);
             Controls.Add(chartRow);
+            Controls.Add(alertsPanel);
             Controls.Add(kpis);
             Controls.Add(toolbar);
             Controls.Add(header);
@@ -298,6 +344,63 @@ namespace HR.UI.UI
                 _refreshTimer = null;
             }
             base.OnFormClosed(args);
+        }
+
+        /// <summary>
+        /// Opens the owning module of the double-clicked alert through the
+        /// shell (same routing as the landing pages). Disabled in preview
+        /// mode; the target BLL re-checks permissions on open (rule 11).
+        /// </summary>
+        private void OpenAlertModule()
+        {
+            if (_main == null || _gridAlerts == null || _alertRows == null ||
+                _gridAlerts.CurrentRow == null || _gridAlerts.CurrentRow.Index < 0 ||
+                _gridAlerts.CurrentRow.Index >= _alertRows.Count)
+            {
+                return;
+            }
+            string moduleId = _alertRows[_gridAlerts.CurrentRow.Index].ModuleId;
+            if (!string.IsNullOrEmpty(moduleId))
+            {
+                _main.OpenModule(moduleId);
+            }
+        }
+
+        /// <summary>
+        /// Re-reads the guarded alerts summary and repaints the strip. Any
+        /// failure is logged and swallowed — the alerts strip must never
+        /// break the dashboard reload.
+        /// </summary>
+        private void ReloadAlerts()
+        {
+            if (IsDisposed || _gridAlerts == null || _gridAlerts.IsDisposed || _lblAlertsEmpty == null)
+            {
+                return;
+            }
+            try
+            {
+                if (_gridAlerts.Columns.Count == 0)
+                {
+                    BuildAlertColumns();
+                }
+                _alertRows = AlertsBLL.Summary().Items;
+                _gridAlerts.Rows.Clear();
+                if (_alertRows != null)
+                {
+                    foreach (AlertItem item in _alertRows)
+                    {
+                        _gridAlerts.Rows.Add(item.Category, item.Message,
+                            string.Equals(item.Severity, "bad", StringComparison.Ordinal) ? "عاجل" : "بحاجة لمتابعة");
+                    }
+                }
+                bool empty = _alertRows == null || _alertRows.Count == 0;
+                _lblAlertsEmpty.Visible = empty;
+                _gridAlerts.Visible = !empty;
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmDashboard.ReloadAlerts");
+            }
         }
 
         private DateTime StartOfWeek(DateTime value)
@@ -361,6 +464,7 @@ namespace HR.UI.UI
             {
                 return;
             }
+            ReloadAlerts();
             RefreshCharts(null);
             try
             {
@@ -502,6 +606,30 @@ namespace HR.UI.UI
             AddColumn(_gridDepartments, "Employees", "الموظفون", 70);
             AddColumn(_gridDepartments, "Present", "أيام حضور", 80);
             AddColumn(_gridDepartments, "Absent", "أيام غياب", 80);
+        }
+
+        private void BuildAlertColumns()
+        {
+            AddColumn(_gridAlerts, "Category", "الفئة", 20);
+            AddColumn(_gridAlerts, "Message", "التنبيه", 60);
+            AddColumn(_gridAlerts, "Severity", "الأهمية", 20);
+            _gridAlerts.CellFormatting += delegate(object sender, DataGridViewCellFormattingEventArgs args)
+            {
+                if (args.RowIndex < 0 || _alertRows == null || args.RowIndex >= _alertRows.Count)
+                {
+                    return;
+                }
+                if (string.Equals(_alertRows[args.RowIndex].Severity, "bad", StringComparison.Ordinal))
+                {
+                    args.CellStyle.BackColor = Color.FromArgb(250, 235, 235);
+                    args.CellStyle.ForeColor = Theme.StatusBad;
+                }
+                else
+                {
+                    args.CellStyle.BackColor = Color.FromArgb(253, 246, 230);
+                    args.CellStyle.ForeColor = Theme.StatusWarn;
+                }
+            };
         }
 
         private void BuildFingerprintColumns()

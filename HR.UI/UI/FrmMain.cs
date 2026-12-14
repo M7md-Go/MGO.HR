@@ -661,7 +661,7 @@ namespace HR.UI.UI
             Form form;
             switch (id)
             {
-                case "dashboard": form = new FrmDashboard(); break;
+                case "dashboard": form = new FrmDashboard(this); break;
                 case "alerts": form = new FrmAlerts(); break;
                 case "home-employees": form = new FrmModuleHome(this, _miEmployees); break;
                 case "home-schedule": form = new FrmModuleHome(this, _miSchedule); break;
