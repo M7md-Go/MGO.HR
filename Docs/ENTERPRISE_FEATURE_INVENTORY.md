@@ -22,7 +22,7 @@
 | الشاشة | العنوان | الحالة | معرف القائمة | الأصناف BLL المستخدمة | مفاتيح الصلاحية الظاهرة |
 |---|---|---|---|---|---|
 | FrmAlerts | مركز التنبيهات — المتطلبات بانتظار الإجراء | [م] | `alerts` | AlertsBLL | — |
-| FrmDashboard | لوحة التحكم — مؤشرات الحضور والغياب والبصمة والأجهزة | [م] | `dashboard` | OrganizationBLL | FrmDashboard.LoadDepartments, FrmDashboard.RefreshCharts, FrmDashboard.Reload |
+| FrmDashboard | لوحة التحكم — مؤشرات الحضور والغياب والبصمة والأجهزة | [م] | `dashboard` | OrganizationBLL, AlertsBLL | FrmDashboard.LoadDepartments, FrmDashboard.ReloadAlerts, FrmDashboard.OpenAlertModule, FrmDashboard.RefreshCharts, FrmDashboard.Reload |
 
 ## شؤون العاملين
 
@@ -138,7 +138,7 @@
 | FrmDbStructure | الأعمدة: | [د] |  | DatabaseBLL | FrmDbStructure.Reload |
 | FrmDbTableData | أول  | [د] |  | DatabaseBLL | FrmDbTableData.ApplyFilter, FrmDbTableData.OnExportClick, FrmDbTableData.Reload |
 | FrmDbTables | جداول النظام — الهيكل والبيانات (قراءة فقط، التعديل من نوافذ الإدارة المخصصة) | [م] | `dbtables` | DatabaseBLL | FrmDbTables.Reload, Settings.Manage |
-| FrmDemoData | \u062a\u0648\u0644\u064a\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0644\u0644\u0645\u0634\u0631\u0648\u0639 \u0643\u0627\u0645\u0644\u0627\u064b \u2014 \u0644\u0644\u062a\u062f\u0631\u064a\u0628 \u0648\u0627\u0644\u062a\u0642\u064a\u064a\u0645 \u0641\u0642\u0637 | [م] | `demo` | DemoDataBLL | FrmDemoData.OnGenerateClick, Settings.Manage |
+| FrmDemoData | \u062a\u0648\u0644\u064a\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0644\u0644\u0645\u0634\u0631\u0648\u0639 \u0643\u0627\u0645\u0644\u0627\u064b \u2014 \u0644\u0644\u062a\u062f\u0631\u064a\u0628 \u0648\u0627\u0644\u062a\u0642\u064a\u064a\u0645 \u0641\u0642\u0637 | [م] | `demo` | DemoDataBLL | FrmDemoData.OnGenerateClick (تأكيد مزدوج), Settings.Manage |
 | FrmLicense | الترخيص والتفعيل — النظام يعمل بملف ترخيص موقَّع رقميًا من المطوّر | [م] | `license` | LicenseBLL | Settings.Manage |
 | FrmSettingEdit | المفتاح (حتى 50 حرفًا): | [د] |  | — | — |
 | FrmSettings | إعدادات النظام — جميع القواعد قابلة للتعديل من هنا | [م] | `settings` | SettingsBLL | FrmSettings.OnAddClick, FrmSettings.OnSaveClick, FrmSettings.Reload, Settings.Manage |
