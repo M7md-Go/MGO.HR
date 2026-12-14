@@ -24,6 +24,7 @@ namespace HR.UI.UI
         private ComboBox _cboDepartment;
         private ComboBox _cboSection;
         private ComboBox _cboJobTitle;
+        private ComboBox _cboStatus;
         private List<Section> _sections;
         private List<Section> _sectionChoices;
         private List<JobTitle> _jobTitles;
