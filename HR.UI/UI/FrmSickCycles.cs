@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using HR.BLL;
+using HR.BLL.LeaveEngine;
 using HR.BLL.LeaveManagement;
 using HR.Entities;
 using HR.Helpers;
