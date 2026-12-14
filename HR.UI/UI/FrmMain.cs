@@ -30,6 +30,12 @@ namespace HR.UI.UI
         private ToolStripStatusLabel _statusAlerts;
         private ToolStripStatusLabel _statusBackup;
         private Label _infoBarLabel;
+        private ToolStripMenuItem _miEmployees;
+        private ToolStripMenuItem _miSchedule;
+        private ToolStripMenuItem _miAttendance;
+        private ToolStripMenuItem _miLeaves;
+        private ToolStripMenuItem _miTransactions;
+        private ToolStripMenuItem _miAdmin;
 
         public FrmMain()
         {
@@ -170,6 +176,8 @@ namespace HR.UI.UI
             // Group 2: شؤون العاملين.
             ToolStripMenuItem miEmployees = new ToolStripMenuItem("شؤون العاملين");
             miEmployees.ShortcutKeys = Keys.Control | Keys.D2;
+            _miEmployees = miEmployees;
+            miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("home-employees", "نظرة عامة", null), null)); // P3c module landing
             miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("employees", "إدارة الموظفين",
                 new string[] { "Employees.View", "Employees.Add", "Employees.Edit", "Employees.Archive", "Employees.Delete" }), null));
             miEmployees.DropDownItems.Add(StoreAndMenu(new NavItem("emphistory", "سجل تاريخ الموظف",
@@ -183,6 +191,8 @@ namespace HR.UI.UI
             // Group 3: الجداول والدوام.
             ToolStripMenuItem miSchedule = new ToolStripMenuItem("الجداول والدوام");
             miSchedule.ShortcutKeys = Keys.Control | Keys.D3;
+            _miSchedule = miSchedule;
+            miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("home-schedule", "نظرة عامة", null), null)); // P3c module landing
             miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("monthly", "الجدول الشهري (توزيع الورديات على الموظفين)",
                 new string[] { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" }), Keys.F6));
             miSchedule.DropDownItems.Add(StoreAndMenu(new NavItem("empschedule", "تعديل جدول موظف لأيام محددة",
@@ -198,6 +208,8 @@ namespace HR.UI.UI
             // Group 4: الحضور والانصراف.
             ToolStripMenuItem miAttendance = new ToolStripMenuItem("الحضور والانصراف");
             miAttendance.ShortcutKeys = Keys.Control | Keys.D4;
+            _miAttendance = miAttendance;
+            miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("home-attendance", "نظرة عامة", null), null)); // P3c module landing
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("attengine", "محرك الحضور",
                 new string[] { "Attendance.Engine", "Attendance.Edit" }), null));
             miAttendance.DropDownItems.Add(StoreAndMenu(new NavItem("adjustments", "تصحيحات الحضور اليدوية",
@@ -217,6 +229,8 @@ namespace HR.UI.UI
             // Group 5: الإجازات.
             ToolStripMenuItem miLeaves = new ToolStripMenuItem("الإجازات");
             miLeaves.ShortcutKeys = Keys.Control | Keys.D5;
+            _miLeaves = miLeaves;
+            miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("home-leaves", "نظرة عامة", null), null)); // P3c module landing
             miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("leaves", "طلبات الإجازات",
                 new string[] { "Leaves.Approve", "Leave.Create", "Leaves.Edit" }), null));
             miLeaves.DropDownItems.Add(StoreAndMenu(new NavItem("longleaves", "الإجازات طويلة المدة",
@@ -243,6 +257,8 @@ namespace HR.UI.UI
             // Group 6: المعاملات الإدارية (missions/penalties from الإجازات, overtime from الحضور).
             ToolStripMenuItem miTransactions = new ToolStripMenuItem("المعاملات الإدارية");
             miTransactions.ShortcutKeys = Keys.Control | Keys.D6;
+            _miTransactions = miTransactions;
+            miTransactions.DropDownItems.Add(StoreAndMenu(new NavItem("home-transactions", "نظرة عامة", null), null)); // P3c module landing
             miTransactions.DropDownItems.Add(StoreAndMenu(new NavItem("missions", "المأموريات",
                 new string[] { "Missions.Approve", "Mission.Create" }), null));
             miTransactions.DropDownItems.Add(StoreAndMenu(new NavItem("penalties", "الجزاءات",
@@ -259,6 +275,8 @@ namespace HR.UI.UI
             // Group 8: إدارة النظام (users/security + settings + technical maintenance + session + info).
             ToolStripMenuItem miAdmin = new ToolStripMenuItem("إدارة النظام");
             miAdmin.ShortcutKeys = Keys.Control | Keys.D8;
+            _miAdmin = miAdmin;
+            miAdmin.DropDownItems.Add(StoreAndMenu(new NavItem("home-admin", "نظرة عامة", null), null)); // P3c module landing
             miAdmin.DropDownItems.Add(StoreGroup("المستخدمون والأمان",
                 StoreAndMenu(new NavItem("users", "المستخدمون والصلاحيات", new string[] { "Users.Manage" }), null),
                 StoreAndMenu(new NavItem("roles", "إدارة الأدوار",
@@ -329,6 +347,7 @@ namespace HR.UI.UI
         {
             ToolStripMenuItem menu = new ToolStripMenuItem(item.Label);
             menu.Image = MenuIcons.For(item.Id);
+            menu.Tag = item; // the module landing pages walk this tree (P3c) - permission state stays single-source
             if (shortcut.HasValue)
             {
                 menu.ShortcutKeys = shortcut.Value;
@@ -342,6 +361,32 @@ namespace HR.UI.UI
                 menu.Enabled = false;
             }
             return menu;
+        }
+
+        /// <summary>P3c: walks a menu subtree and returns the
+        /// permission-visible navigation entries (module id + label) for
+        /// the module landing pages — the single source of truth stays the
+        /// menu tree itself; landing links never outlive it.</summary>
+        internal void CollectNavLinks(ToolStripItemCollection items, List<KeyValuePair<string, string>> links)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                ToolStripMenuItem menu = item as ToolStripMenuItem;
+                if (menu == null)
+                {
+                    continue;
+                }
+                NavItem nav = menu.Tag as NavItem;
+                if (nav != null)
+                {
+                    if (menu.Enabled && !nav.Id.StartsWith("home-", StringComparison.Ordinal))
+                    {
+                        links.Add(new KeyValuePair<string, string>(nav.Id, nav.Label));
+                    }
+                    continue;
+                }
+                CollectNavLinks(menu.DropDownItems, links);
+            }
         }
 
         // ---------------- company / session info bar (ENT3, blueprint 3.1) ----------------
@@ -618,6 +663,12 @@ namespace HR.UI.UI
             {
                 case "dashboard": form = new FrmDashboard(); break;
                 case "alerts": form = new FrmAlerts(); break;
+                case "home-employees": form = new FrmModuleHome(this, _miEmployees); break;
+                case "home-schedule": form = new FrmModuleHome(this, _miSchedule); break;
+                case "home-attendance": form = new FrmModuleHome(this, _miAttendance); break;
+                case "home-leaves": form = new FrmModuleHome(this, _miLeaves); break;
+                case "home-transactions": form = new FrmModuleHome(this, _miTransactions); break;
+                case "home-admin": form = new FrmModuleHome(this, _miAdmin); break;
                 case "employees": form = new FrmEmployees(); break;
                 case "org": form = new FrmLookupManager(); break;
                 case "shifts": form = new FrmShifts(); break;
@@ -673,7 +724,10 @@ namespace HR.UI.UI
         {
             foreach (Form child in MdiChildren)
             {
-                if (child.GetType() == form.GetType())
+                // P3c: the six module landing pages share one Form type, so the
+                // single-instance rule matches the module id (Tag) too; every
+                // existing screen type has exactly one id, so nothing changes there.
+                if (child.GetType() == form.GetType() && Equals(child.Tag, form.Tag))
                 {
                     form.Dispose();
                     child.Activate();
