@@ -134,6 +134,25 @@ namespace HR.BLL.LeaveManagement
                 "، الشريحة3: " + record.Slab3Days);
         }
 
+        /// <summary>
+        /// Owner-approved posting-cancel reversal: removes the consumption
+        /// chunks recorded for one leave request when its POST is cancelled.
+        /// The leave ledger keeps its reverse movement untouched (rule 11) -
+        /// only this documentation table is reversed, and the removal itself
+        /// is written to the audit trail.
+        /// </summary>
+        public static int ReverseConsumption(int leaveId)
+        {
+            int deleted = SickCycleDAL.DeleteConsumptionsByLeave(leaveId);
+            if (deleted > 0)
+            {
+                AuditBLL.Log("Leave.SickConsumption.Reversed", "SickConsumptions",
+                    leaveId.ToString(), null,
+                    "عكس سجل الاستهلاك عند إلغاء الترحيل — عدد السجلات المحذوفة: " + deleted);
+            }
+            return deleted;
+        }
+
         /// <summary>Cycle state for the sick screen/report: consumed, remaining, window.</summary>
         public static string Describe(SickCycleRecord cycle)
         {

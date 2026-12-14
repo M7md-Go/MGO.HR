@@ -105,6 +105,17 @@ namespace HR.DAL
                 }, Db.P(cycleId));
         }
 
+        /// <summary>Deletes every consumption chunk recorded for one leave
+        /// request; returns the number of removed rows (0 when the leave was
+        /// never registered). Used only by the owner-approved posting-cancel
+        /// reversal.</summary>
+        public static int DeleteConsumptionsByLeave(int leaveId)
+        {
+            return Db.ExecuteNonQuery(
+                "DELETE FROM SickConsumptions WHERE LeaveId = ?",
+                Db.P(leaveId));
+        }
+
         public static void InsertConsumption(SickConsumptionRecord record)
         {
             Db.ExecuteNonQuery(

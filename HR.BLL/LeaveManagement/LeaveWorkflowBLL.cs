@@ -248,6 +248,39 @@ namespace HR.BLL.LeaveManagement
             AuditBLL.Log("Leave.CancelPosted", "LeaveRequests", leaveId.ToString(),
                 StatusPosted, StatusCancelled + " — أيام مُعادة: " + days +
                 (string.IsNullOrEmpty(reason) ? "" : " — السبب: " + reason));
+            ReverseSickConsumption(stored, leaveId);
+        }
+
+        /// <summary>
+        /// Owner-approved: cancelling the POST of a sick leave also reverses
+        /// the consumption chunks registered at posting time (the sick-cycle
+        /// tables are documentation of the live cycle, while the leave ledger
+        /// keeps its untouched reverse movement per rule 11). A failure here
+        /// can never undo the already-committed cancellation - it is written
+        /// as an isolated audit entry instead.
+        /// </summary>
+        private static void ReverseSickConsumption(LeaveRequestView stored, int leaveId)
+        {
+            try
+            {
+                if ((stored.LeaveTypeId ?? 0) <= 0)
+                {
+                    return;
+                }
+                LeaveType type = LeaveDAL.GetTypeById(stored.LeaveTypeId ?? 0);
+                if (type == null ||
+                    !string.Equals(type.LeaveTypeCode, "Sick", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+                SickCycleBLL.ReverseConsumption(leaveId);
+            }
+            catch (Exception ex)
+            {
+                AuditBLL.Log("Leave.SickConsumption.Reverse.Failed", "LeaveRequests",
+                    leaveId.ToString(), null,
+                    "فشل عكس سجل الاستهلاك عند إلغاء الترحيل: " + ex.Message);
+            }
         }
 
         /// <summary>
