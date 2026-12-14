@@ -109,7 +109,7 @@
 |---|---|---|---|---|---|
 | FrmPreviewHost | اختر النافذة ثم اضغط عرض: | [ب] |  | — | FrmPreviewHost.OnShowClick |
 | FrmPrintSettings | \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0637\u0628\u0627\u0639\u0629 \u2014 \u062a\u0646\u0637\u0628\u0642 \u0639\u0644\u0649 \u062c\u0645\u064a\u0639 \u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631 \u0648\u0627\u0644\u0642\u0648\u0627\u0626\u0645 \u0627\u0644\u0645\u0637\u0628\u0648\u0639\u0629 | [م] | `printsettings` | SettingsBLL | FrmPrintSettings.OnSaveClick, Settings.Manage |
-| FrmReports | التقارير — معاينة على الشاشة وتصدير إلى Excel (UTF-8 / RTL) | [م] | `reports` | DeviceBLL, LeaveBLL, OrganizationBLL | FrmReports.FilterDeviceId, FrmReports.LoadDepartments, FrmReports.OnExportClick, FrmReports.Reload, FrmReports.UpdateFilterItems, Settings.Manage … |
+| FrmReports | التقارير — معاينة على الشاشة وتصدير إلى Excel وCSV (UTF-8 / RTL)، مُقسَّمة إلى 7 وحدات | [م] | `reports` | DeviceBLL, LeaveBLL, OrganizationBLL, CsvWriter | FrmReports.FilterDeviceId, FrmReports.OnExportCsvClick, FrmReports.RepopulateReports, FrmReports.LoadDepartments, FrmReports.OnExportClick, FrmReports.Reload, FrmReports.UpdateFilterItems, Settings.Manage … |
 
 ## المستخدمون والأمان
 
