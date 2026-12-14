@@ -80,7 +80,10 @@ namespace HR.BLL.LeaveManagement
         /// Posts an APPROVED request: recomputes the engine days, records the
         /// LeaveDeduction ledger movement, stores the policy snapshot and
         /// marks the request Posted. Idempotent: a second post of the same
-        /// request throws instead of deducting twice.
+        /// request throws instead of deducting twice. A posted SICK request
+        /// additionally records its automatic slab split in the sick-cycle
+        /// tables (documentation only - never balance arithmetic; a failure
+        /// there is audited and does not undo the committed posting).
         /// </summary>
         public static void PostLeave(int leaveId)
         {
@@ -152,6 +155,54 @@ namespace HR.BLL.LeaveManagement
             LeaveBLL.GetOrInitBalance(stored.EmployeeId ?? 0, year, type.LeaveTypeId);
             AuditBLL.Log("Leave.Post", "LeaveRequests", leaveId.ToString(),
                 StatusApproved, StatusPosted + " — أيام: " + days + " — حركة رقم " + ledgerId);
+            RegisterSickConsumption(type, stored, leaveId, days);
+        }
+
+        /// <summary>
+        /// Records the sick-cycle slab split of a POSTED sick-leave request
+        /// (identified by the LeaveTypeCode "Sick" convention, the same one
+        /// the demo data and the leave screens rely on). The registration is
+        /// pure documentation in SickCycles/SickConsumptions - no balance
+        /// arithmetic - so a failure is written to the audit trail and the
+        /// committed posting stays intact. Cancelling the posting does not
+        /// delete the consumption record (rule 11: the original movement is
+        /// never edited or deleted); the audit trail keeps both sides.
+        /// </summary>
+        private static void RegisterSickConsumption(LeaveType type, LeaveRequestView stored,
+            int leaveId, decimal days)
+        {
+            if (type == null || (stored.EmployeeId ?? 0) <= 0 ||
+                !string.Equals(type.LeaveTypeCode, "Sick", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            try
+            {
+                DateTime fromDate = stored.StartDate ?? DateTime.Now;
+                DateTime toDate = stored.EndDate ?? fromDate;
+                decimal ageYears = 0m;
+                Employee employee = EmployeeDAL.GetById(stored.EmployeeId ?? 0);
+                if (employee != null && employee.BirthDate != null)
+                {
+                    int age = fromDate.Year - employee.BirthDate.Value.Year;
+                    if (fromDate.Date < employee.BirthDate.Value.Date.AddYears(age))
+                    {
+                        age--;
+                    }
+                    if (age < 0)
+                    {
+                        age = 0;
+                    }
+                    ageYears = Convert.ToDecimal(age);
+                }
+                SickCycleBLL.RegisterConsumption(stored.EmployeeId ?? 0, leaveId,
+                    fromDate, toDate, days, ageYears);
+            }
+            catch (Exception ex)
+            {
+                AuditBLL.Log("Leave.SickConsumption.Failed", "LeaveRequests", leaveId.ToString(),
+                    null, "فشل تسجيل شرائح الدورة المرضية بعد الترحيل: " + ex.Message);
+            }
         }
 
         /// <summary>
