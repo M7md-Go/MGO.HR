@@ -13,7 +13,8 @@ namespace HR.UI.UI
 {
     /// <summary>
     /// Reports browser (rule 19): selects one of the nine reports, applies the
-    /// shared filters, previews the ReportData grid and exports to Excel.
+    /// shared filters, previews the ReportData grid and exports to Excel
+    /// or CSV (UTF-8).
     /// This form is read-only; it only calls HR.Services.ReportEngine which
     /// composes read-only DAL queries (no writes, no permission required to
     /// view, per design decision D5/Phase 9). Export is SpreadsheetML 2003
@@ -149,6 +150,7 @@ namespace HR.UI.UI
         private Button _btnRefresh;
         private Button _btnPrint;
         private Button _btnExport;
+        private Button _btnExportCsv;
         private DataGridView _grid;
         private ReportData _report;
         /// <summary>Displayed-index -> full-array index (admin reports are
@@ -305,6 +307,12 @@ namespace HR.UI.UI
             _btnExport.Enabled = false;
             _btnExport.Click += delegate { OnExportClick(); };
 
+            _btnExportCsv = new Button();
+            _btnExportCsv.Text = "تصدير CSV";
+            _btnExportCsv.Height = 30;
+            _btnExportCsv.Enabled = false;
+            _btnExportCsv.Click += delegate { OnExportCsvClick(); };
+
             toolbar.Controls.Add(lblCategory);
             toolbar.Controls.Add(_cboCategory);
             toolbar.Controls.Add(lblReport);
@@ -323,6 +331,7 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_btnPrint);
             toolbar.Controls.Add(_btnExport);
+            toolbar.Controls.Add(_btnExportCsv);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -755,6 +764,7 @@ namespace HR.UI.UI
                 }
             }
             _btnExport.Enabled = true;
+            _btnExportCsv.Enabled = true;
         }
 
         /// <summary>
@@ -800,6 +810,41 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmReports.OnExportClick");
                 Theme.ShowError("حدث خطأ أثناء تصدير التقرير إلى Excel.");
+            }
+        }
+
+        /// <summary>
+        /// Exports the last previewed report to CSV with UTF-8 BOM through
+        /// HR.Services.CsvWriter — the M1 tool moved here from
+        /// FrmMonthlySchedule (phase 3, owner-approved).
+        /// </summary>
+        private void OnExportCsvClick()
+        {
+            if (_report == null)
+            {
+                Theme.ShowInfo("اعرض التقرير أولاً قبل التصدير.");
+                return;
+            }
+            SaveFileDialog dialog = new SaveFileDialog();
+            dialog.Filter = "CSV (*.csv)|*.csv";
+            dialog.FileName = "تقرير.csv";
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+            try
+            {
+                string path = CsvWriter.Export(_report, dialog.FileName);
+                Theme.ShowInfo("تم تصدير التقرير بنجاح:\n" + path);
+            }
+            catch (BusinessException expected)
+            {
+                Theme.ShowError(expected.Message);
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmReports.OnExportCsvClick");
+                Theme.ShowError("حدث خطأ أثناء تصدير التقرير إلى CSV.");
             }
         }
 

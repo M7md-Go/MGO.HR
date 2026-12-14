@@ -10,10 +10,10 @@ using HR.Helpers;
 namespace HR.UI.UI
 {
     /// <summary>RosterCore actions of FrmMonthlySchedule (partial): rotation,
-    /// coverage check, CSV export, approval workflow, printing.</summary>
+    /// coverage check, approval workflow, printing.</summary>
     partial class FrmMonthlySchedule
     {
-        // ---------------- RosterCore additions: rotation / coverage / CSV / approval ----------------
+        // ---------------- RosterCore additions: rotation / coverage / approval ----------------
 
         private void OnRotateClick()
         {
@@ -130,75 +130,6 @@ namespace HR.UI.UI
                 Logger.LogError(unexpected, "FrmMonthlySchedule.OnCoverageClick");
                 Theme.ShowError("حدث خطأ أثناء بناء خريطة التغطية.");
             }
-        }
-
-        /// <summary>CSV export with UTF-8 BOM so Excel opens Arabic correctly.</summary>
-        private void OnCsvClick()
-        {
-            try
-            {
-                RequireLoadedMonth();
-                using (SaveFileDialog dialog = new SaveFileDialog())
-                {
-                    dialog.Filter = "CSV (*.csv)|*.csv";
-                    dialog.FileName = "Schedule_" + _data.Year + "-" + _data.Month.ToString("00") + ".csv";
-                    if (dialog.ShowDialog(this) != DialogResult.OK)
-                    {
-                        return;
-                    }
-                    int daysInMonth = DateTime.DaysInMonth(_data.Year, _data.Month);
-                    StringBuilder builder = new StringBuilder();
-                    builder.Append("الكود,الاسم");
-                    for (int day = 1; day <= daysInMonth; day++)
-                    {
-                        builder.Append(",").Append(day);
-                    }
-                    builder.Append("\r\n");
-                    foreach (DataGridViewRow row in _grid.Rows)
-                    {
-                        Employee employee = row.Tag as Employee;
-                        if (employee == null)
-                        {
-                            continue;
-                        }
-                        builder.Append(CsvField(employee.EmployeeCode)).Append(",");
-                        builder.Append(CsvField(employee.FullNameAr));
-                        for (int day = 1; day <= daysInMonth; day++)
-                        {
-                            int? shiftId = CellValue(employee.EmployeeId, day);
-                            Shift shift;
-                            string code = shiftId != null && _data.Shifts.TryGetValue(shiftId.Value, out shift)
-                                ? shift.ShiftCode : "";
-                            builder.Append(",").Append(CsvField(code));
-                        }
-                        builder.Append("\r\n");
-                    }
-                    System.IO.File.WriteAllText(dialog.FileName, builder.ToString(), new System.Text.UTF8Encoding(true));
-                    Theme.ShowInfo("تم تصدير الجدول إلى:\n" + dialog.FileName);
-                }
-            }
-            catch (BusinessException expected)
-            {
-                Theme.ShowError(expected.Message);
-            }
-            catch (Exception unexpected)
-            {
-                Logger.LogError(unexpected, "FrmMonthlySchedule.OnCsvClick");
-                Theme.ShowError("حدث خطأ أثناء تصدير CSV.");
-            }
-        }
-
-        private static string CsvField(string value)
-        {
-            if (value == null)
-            {
-                return "";
-            }
-            if (value.IndexOf(',') >= 0 || value.IndexOf('"') >= 0 || value.IndexOf('\n') >= 0)
-            {
-                return "\"" + value.Replace("\"", "\"\"") + "\"";
-            }
-            return value;
         }
 
         private void OnSubmitClick()

@@ -44,7 +44,6 @@ namespace HR.UI.UI
         private ComboBox _cboTemplate;
         private Button _btnRotate;
         private Button _btnCoverage;
-        private Button _btnCsv;
         private Button _btnSubmit;
         private Button _btnApprove;
         private Button _btnReject;
@@ -207,10 +206,6 @@ namespace HR.UI.UI
             _btnCoverage.Height = 30;
             _btnCoverage.Click += delegate { OnCoverageClick(); };
 
-            _btnCsv = new Button();
-            _btnCsv.Text = "تصدير CSV";
-            _btnCsv.Height = 30;
-            _btnCsv.Click += delegate { OnCsvClick(); };
 
             _btnSubmit = new Button();
             _btnSubmit.Text = "إرسال للاعتماد";
@@ -272,7 +267,6 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_cboTemplate);
             toolbar.Controls.Add(_btnRotate);
             toolbar.Controls.Add(_btnCoverage);
-            toolbar.Controls.Add(_btnCsv);
             toolbar.Controls.Add(_btnSubmit);
             toolbar.Controls.Add(_btnApprove);
             toolbar.Controls.Add(_btnReject);
@@ -344,7 +338,6 @@ namespace HR.UI.UI
             _btnUnlock.Enabled = canUnlock;
             _btnRotate.Enabled = canEdit;
             _btnCoverage.Enabled = true;
-            _btnCsv.Enabled = true;
             _btnSubmit.Enabled = canEdit;
             _btnApprove.Enabled = canApprove;
             _btnReject.Enabled = canApprove;
