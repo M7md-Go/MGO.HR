@@ -60,7 +60,7 @@ Pending ──approve──▶ Approved ──post──▶ Posted ──cancel-
    ──▶ تسويات: Leaves.Adjust (LeaveAdjustment أو AdministrativeCorrection موثقة بالسبب)
 ```
 - دفتر الحركات `LeaveLedger` هو مصدر الحقيقة (تقرير 3 من قاعدة 21 — `Entries` ببوابة رباعية).
-- الإلغاء لا يعيد الكتابة على الخصم: حركة عكسية فقط.
+- الإلغاء لا يعيد الكتابة على الخصم: حركة عكسية فقط، والأصل محفوظ (قاعدة 11). **قرار المالك (G3b — كومِت c21eb0a على PR #1):** عند إلغاء ترحيل طلب مرضي يُعكَس أيضًا سجل استهلاك الدورة (`SickConsumptions` يُحذف بـ LeaveId مع بند تدقيق `Leave.SickConsumption.Reversed`، والفشل معزول بـ `Leave.SickConsumption.Reverse.Failed`) — الديفتر لا يُلمس.
 
 ## 5) الأمان والإدارة
 
