@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -172,6 +172,7 @@ namespace HR.UI.UI
             miHome.ShortcutKeys = Keys.Control | Keys.D1;
             miHome.DropDownItems.Add(StoreAndMenu(new NavItem("dashboard", "لوحة التحكم", null), Keys.F5));
             miHome.DropDownItems.Add(StoreAndMenu(new NavItem("alerts", "مركز التنبيهات", null), Keys.F7));
+            miHome.DropDownItems.Add(StoreAndMenu(new NavItem("approvals", "مساحة الاعتماد (البنود المعلّقة)", null), Keys.F8)); // GAPS 7.2 item 2: approval workspace (perms enforced at each source BLL)
 
             // Group 2: شؤون العاملين.
             ToolStripMenuItem miEmployees = new ToolStripMenuItem("شؤون العاملين");
@@ -663,6 +664,7 @@ namespace HR.UI.UI
             {
                 case "dashboard": form = new FrmDashboard(this); break;
                 case "alerts": form = new FrmAlerts(); break;
+                case "approvals": form = new FrmApprovals(this); break;
                 case "home-employees": form = new FrmModuleHome(this, _miEmployees); break;
                 case "home-schedule": form = new FrmModuleHome(this, _miSchedule); break;
                 case "home-attendance": form = new FrmModuleHome(this, _miAttendance); break;
