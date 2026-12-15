@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using HR.BLL.LeaveManagement;
 using HR.Entities;
+using HR.Helpers;
 
 namespace HR.BLL
 {
@@ -54,9 +55,9 @@ namespace HR.BLL
                         pending.Count > 10 ? "bad" : "warn", "leaves"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingLeaves"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -72,9 +73,9 @@ namespace HR.BLL
                         pending.Count > 10 ? "bad" : "warn", "missions"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingMissions"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -116,9 +117,9 @@ namespace HR.BLL
                         "bad", "devices"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectStaleDevices"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -134,9 +135,9 @@ namespace HR.BLL
                         pending.Count > 5 ? "bad" : "warn", "schedchanges"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingScheduleChanges"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -152,9 +153,9 @@ namespace HR.BLL
                         pending.Count > 10 ? "bad" : "warn", "overtime"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingOvertime"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -171,9 +172,9 @@ namespace HR.BLL
                         pending.Count > 10 ? "bad" : "warn", "adjustments"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingAdjustments"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -200,9 +201,9 @@ namespace HR.BLL
                         pending > 10 ? "bad" : "warn", "leavepermissions"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingLeavePermissions"); // the source is skipped: alerts must never break the shell
             }
         }
 
@@ -229,9 +230,9 @@ namespace HR.BLL
                         pending > 10 ? "bad" : "warn", "leaves"));
                 }
             }
-            catch (Exception)
+catch (Exception error)
             {
-                // alerts must never break the shell; a failing source is skipped
+                Logger.LogError(error, "AlertsBLL.CollectPendingEarlyReturns"); // the source is skipped: alerts must never break the shell
             }
         }
 

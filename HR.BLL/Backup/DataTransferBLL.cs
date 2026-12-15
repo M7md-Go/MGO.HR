@@ -460,7 +460,11 @@ namespace HR.BLL
             if (verifyError != null)
             {
                 try { File.Delete(targetPath); }
-                catch (Exception) { }
+                catch (Exception cleanupError)
+                {
+                    // the failed copy is being discarded; a leftover file is logged, not fatal
+                    Logger.LogError(cleanupError, "DataTransferBLL.CreatePreTransferBackup.Cleanup");
+                }
                 throw new BusinessException("\u0641\u0634\u0644 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0646\u0633\u062e\u0629 \u0627\u0644\u0623\u0645\u0627\u0646 \u0642\u0628\u0644 \u0627\u0644\u0646\u0642\u0644 \u2014 \u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0646\u0642\u0644: " + verifyError);
             }
             BackupLog backup = new BackupLog();

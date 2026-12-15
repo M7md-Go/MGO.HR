@@ -328,9 +328,11 @@ namespace HR.UI.UI
                         break;
                 }
             }
-            catch (Exception)
+            catch (Exception error)
             {
-                // A failing source is hidden, never breaks the workspace (rule: read-only convenience view).
+                // A failing source is hidden, never breaks the workspace (rule: read-only
+                // convenience view) - the technical cause is logged for diagnosis.
+                Logger.LogError(error, "FrmApprovals.LoadSource");
             }
             return items;
         }

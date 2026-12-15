@@ -493,7 +493,11 @@ namespace HR.BLL
                 throw;
             }
             try { File.Delete(backupPath); }
-            catch (Exception) { }
+            catch (Exception cleanupError)
+            {
+                // the swap itself succeeded; a leftover temp copy is logged, not fatal
+                Logger.LogError(cleanupError, "BackupBLL.RestoreFromBackup.Cleanup");
+            }
             Db.ResetConnectionString();
         }
     }
