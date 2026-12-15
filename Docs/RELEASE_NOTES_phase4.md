@@ -1,8 +1,8 @@
-# MGO.HR — ModernTime 2.0 / Enterprise Audit — Phase 4 Milestone
+# MGO.HR v2.3.10 — ModernTime 2.0 / Enterprise Audit — إكمال تحديثات سلسلة v2.3.9
 
-وسم الإنجاز: `audit-phase4-complete` — كل مراحل التنفيذ المعتمدة من التدقيق المؤسسي مكتملة عند هذا الكومِيت (فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` @ `8eb2d25` — CI ✅ build + 154 اختبار QA).
+وسم الإصدار: `v2.3.10` (على نفس كومِيت الإنجاز `8eb2d25` — فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` — CI ✅ build + 154 اختبار QA). امتداد مباشر لآخر إصدار منشور `v2.3.9`؛ رقم التطبيق يُختم تلقائيًا من اسم الوسم بخطوة CI «Stamp version from tag» (vX.Y.Z → X.Y.Z.0 في HR.UI/Properties/AssemblyInfo.cs). الوسم المرافق للتدقيق: `audit-phase4-complete` (نفس الكومِيت).
 
-> هذه الملاحظات جاهزة للّصق في GitHub Release يدويًا: Releases → Draft a new release → Choose a tag: `audit-phase4-complete` (existing tag).
+> هذه الملاحظات جاهزة للّصق في GitHub Release يدويًا: Releases → Draft a new release → Choose a tag: `v2.3.10` (existing tag).
 
 ## التدقيق والمخططات (فرع الوثائق `vibe/enterprise-audit-367d94`)
 - `ENTERPRISE_FEATURE_INVENTORY.md` — جرد كامل لإمكانيات النظام بأدلة من الكود.
