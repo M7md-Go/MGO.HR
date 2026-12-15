@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -32,7 +32,8 @@ namespace HR.UI.UI
             "Absences", "AttendanceExceptions", "AdjustmentsReport",
             "PublicHolidaysReport", "SchedulesReport", "DevicesReport",
             "EmployeeHistoryReport",
-            "UsersReport", "LoginHistoryReport", "AuditTrail"
+            "UsersReport", "LoginHistoryReport", "AuditTrail",
+            "ScheduleCoverage"
         };
 
         /// <summary>Admin-scoped reports hidden from users without any admin key
@@ -49,7 +50,8 @@ namespace HR.UI.UI
             false, false, false, false, false, false,
             false, false, false, false, false, false,
             false, false, false,
-            true, true, true
+            true, true, true,
+            false
         };
 
         private static readonly string[] ReportNames = new string[]
@@ -77,7 +79,8 @@ namespace HR.UI.UI
             "سجل تغييرات موظف",
             "المستخدمون والأدوار",
             "سجل محاولات الدخول",
-            "سجل العمليات (التدقيق)"
+            "سجل العمليات (التدقيق)",
+            "تغطية الورديات الشهرية (يوم بيوم)"
         };
 
         private static readonly string[] FilterModes = new string[]
@@ -89,7 +92,8 @@ namespace HR.UI.UI
             "None", "None", "Status",
             "None", "None", "None",
             "None",
-            "None", "None", "None"
+            "None", "None", "None",
+            "None"
         };
 
         private static readonly string[] StatusValues = new string[]
@@ -135,7 +139,8 @@ namespace HR.UI.UI
             "Attendance", "Attendance", "Attendance", "Attendance",
             "Schedules", "Fingerprints",
             "Workforce",
-            "System", "System", "System"
+            "System", "System", "System",
+            "Schedules"
         };
 
         private ComboBox _cboCategory;
@@ -562,6 +567,10 @@ namespace HR.UI.UI
             {
                 _lblHint.Text = "الشهر من تاريخ البداية — حالة الجدول تعرض في سطر الفترة";
             }
+            else if (code == "ScheduleCoverage")
+            {
+                _lblHint.Text = "الشهر من تاريخ البداية — يعتمد على الجدول المحفوظ لذاك الشهر";
+            }
             else if (code == "EmployeeHistoryReport")
             {
                 _lblHint.Text = "يتطلب تحديد الموظف في فلتر الموظف";
@@ -679,6 +688,10 @@ namespace HR.UI.UI
                 else if (code == "SchedulesReport")
                 {
                     _report = ReportEngine.SchedulesReport(fromDate.Year, fromDate.Month);
+                }
+                else if (code == "ScheduleCoverage")
+                {
+                    _report = ReportEngine.ScheduleCoverage(fromDate.Year, fromDate.Month);
                 }
                 else if (code == "DevicesReport")
                 {

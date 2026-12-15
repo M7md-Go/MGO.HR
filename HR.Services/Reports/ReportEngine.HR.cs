@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using HR.DAL;
 using HR.Entities;
@@ -596,6 +596,133 @@ namespace HR.Services
             totals[3] = totalAssigned.ToString();
             report.TotalsRow = totals;
             return report;
+        }
+
+        /// <summary>تقرير تغطية الورديات الشهرية (يوم بيوم): عاملون / راحة / غير مجدول /
+        /// إجمالي الساعات. إضافة إلى مركز التقارير بقرار المالك (إضافة لا نقل) —
+        /// عرض «خريطة التغطية» داخل FrmMonthlySchedule يبقى كما هو (تقرير المالك
+        /// المؤجَّل M1 الذي أبقى التغطية في الشاسة). نفس مصادر SchedulesReport
+        /// (جدول محفوظ فقط) ونفس قواعد الحساب الموثّقة للعرض داخل الشاسة:
+        /// راحة = CategoryCode "Rest" أو ShiftCode "FR"؛ الساعات = DurationHrs ?? NormalHours ?? 8.
+        /// تكرار هذاتي القاعدتين الصغيرتين موثَّّف بصدق — استخراجهما كان يلمس
+        /// أثقل شاشات النظام وقرار المالك أبقى الشاسة بلا مساس.
+        /// </summary>
+        public static ReportData ScheduleCoverage(int year, int month)
+        {
+            Guard("Reports.View");
+            MonthlySchedule schedule = ScheduleDAL.GetSchedule(year, month);
+            ReportData report = new ReportData();
+            report.Title = "تغطية الورديات الشهرية";
+            if (schedule == null)
+            {
+                report.PeriodText = "الشهر: " + year + "-" + month.ToString("00") + " — لا يوجد جدول محفوظ لهذا الشهر";
+                report.AddColumn("Day", "اليوم", 120);
+                return report;
+            }
+            List<Employee> employees = EmployeeDAL.Search(BuildWideFilter());
+            int employeeCount = employees.Count;
+            Dictionary<int, Shift> shifts = new Dictionary<int, Shift>();
+            foreach (Shift shift in ShiftDAL.GetAll(false))
+            {
+                shifts[shift.ShiftId] = shift;
+            }
+            Dictionary<int, Dictionary<int, int?>> assigned =
+                new Dictionary<int, Dictionary<int, int?>>();
+            foreach (ScheduleDetail detail in ScheduleDAL.GetDetails(schedule.ScheduleId))
+            {
+                if (detail.EmployeeId == null || detail.DayNumber == null)
+                {
+                    continue;
+                }
+                if (detail.DayNumber.Value < 1 || detail.DayNumber.Value > DateTime.DaysInMonth(year, month))
+                {
+                    continue;
+                }
+                if (!assigned.ContainsKey(detail.EmployeeId.Value))
+                {
+                    assigned[detail.EmployeeId.Value] = new Dictionary<int, int?>();
+                }
+                assigned[detail.EmployeeId.Value][detail.DayNumber.Value] = detail.ShiftId;
+            }
+
+            report.PeriodText = "الشهر: " + year + "-" + month.ToString("00") +
+                " — حالة الجدول: " + ScheduleStatusAr(schedule.Status) +
+                " — عدد الموظفين: " + employeeCount;
+            report.AddColumn("Day", "اليوم", 120);
+            report.AddColumn("Workers", "عاملون", 70);
+            report.AddColumn("Rest", "راحة", 70);
+            report.AddColumn("Unscheduled", "غير مجدول", 80);
+            report.AddColumn("Hours", "إجمالي الساعات", 100);
+
+            int target = 0;
+            Dictionary<string, string> settings = SettingsDAL.GetAll(false);
+            if (settings != null && settings.ContainsKey("Sch.TargetMonthlyHours"))
+            {
+                int parsed;
+                if (int.TryParse(settings["Sch.TargetMonthlyHours"], out parsed))
+                {
+                    target = parsed;
+                }
+            }
+            double monthHours = 0;
+            for (int day = 1; day <= DateTime.DaysInMonth(year, month); day++)
+            {
+                int workers = 0;
+                int rest = 0;
+                int unscheduled = employeeCount;
+                double dayHours = 0;
+                foreach (KeyValuePair<int, Dictionary<int, int?>> pair in assigned)
+                {
+                    int? shiftId;
+                    if (!pair.Value.TryGetValue(day, out shiftId) || shiftId == null)
+                    {
+                        continue;
+                    }
+                    Shift shift;
+                    if (!shifts.TryGetValue(shiftId.Value, out shift))
+                    {
+                        continue;
+                    }
+                    unscheduled--;
+                    if (IsRestShift(shift))
+                    {
+                        rest++;
+                    }
+                    else
+                    {
+                        workers++;
+                        dayHours += EffectiveShiftHours(shift);
+                    }
+                }
+                monthHours += dayHours;
+                DateTime date = new DateTime(year, month, day);
+                report.AddRow(day + " " + ArabicDates.DayName(date.DayOfWeek),
+                    workers.ToString(), rest.ToString(), unscheduled.ToString(),
+                    dayHours.ToString("0.#"));
+            }
+            List<string> totals = EmptyTotals(report);
+            totals[0] = "إجمالي الشهر: " + monthHours.ToString("0.#") + " ساعة" +
+                (target > 0 ? " — الهدف: " + target : "");
+            totals[4] = monthHours.ToString("0.#");
+            report.TotalsRow = totals;
+            return report;
+        }
+
+        /// <summary>Same rest rule as the schedule screen view (CategoryCode
+        /// "Rest" or the "FR" code).</summary>
+        private static bool IsRestShift(Shift shift)
+        {
+            return string.Equals(shift.CategoryCode, "Rest", StringComparison.Ordinal) ||
+                   string.Equals(shift.ShiftCode, "FR", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Same effective-hours rule as ShiftBLL.EffectiveHours
+        /// (HR.BLL is not referenceable from HR.Services — the two-line rule
+        /// is mirrored here and documented in the commit).</summary>
+        private static double EffectiveShiftHours(Shift shift)
+        {
+            float hours = shift.DurationHrs ?? shift.NormalHours ?? 8f;
+            return hours <= 0f ? 0.0 : (double)hours;
         }
     }
 }
