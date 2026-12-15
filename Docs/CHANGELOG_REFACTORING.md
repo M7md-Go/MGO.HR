@@ -535,3 +535,16 @@
 **الاسترداد لقاعدة MOHAMED الجزئية:** ملف `ModernTime.mdb` الذي فشل إنشاؤه تُرك **جزئيًا** (كل الجداول قبل `RotationTemplateItems` أُنشئت وما بعدها لا) ولم يُدخل فيه أي بيانات قط — الحل الآمن: **حذف الملف وإعادة إنشائه بالبناء المُصلَح**؛ ومسار الترقيات يظل يغطي قواعد قديمة كاملةً سليمة.
 
 **التحقق:** فحص بايثوني — توازن الأقواس نظيف على الملفات الأربعة المعدلة، مسح C#5 نظيف، صفر مواضع `Position` العارية في الملفات الستة، و`SlotPosition` بـ 1/1/2/2/6/3 مواضع كما هو مخطط. البناء الحقيقي بوابة CI. التراجع = revert واحد (ستة ملفات).
+
+## U2 — فلترة القسم/المسمى الوظيفي على شاشتي الإجازات واستثناءات الحضور (بند U2 من FEATURE_UTILIZATION_AND_GAPS §1)
+
+البند المُؤجَّل سابقًا بانتظار موافقة المالك، نُفِّذ الآن بأمر المالك «أكمل ما لم يتم من البرومبت». النمط المُعمَّم هو نمط ENT4a (FrmEmployees): قائمتا «القسم/القطاع» و«المسمى» تُغذّيان من `OrganizationBLL.Sections(null,false)`/`JobTitles(false)` والقيم تمر إلى فلتر قراءة-فقط على أعمدة Employees الموجودة أصلًا في الاستعلامين.
+
+- **`HR.DAL/LeaveDAL.cs`:** overload جديد `SearchRequests(..., int? sectionId, int? jobTitleId)` يضيف `AND e.SectionId = ?` / `AND e.JobTitleId = ?` (الاستعلام يضمّ JOIN Employees أصلًا)؛ التواقيع الخماسية القديمة تفوّض للجديد بـ null — كل المستدعين الحاليين (ReportEngine، LeaveConflictBLL، DashboardEngine) بلا تغيير.
+- **`HR.BLL/Leaves/LeaveBLL.cs`:** overload سداسي لـ `Search` يفوّض للدلالية القديمة — AlertsBLL وFrmEmployeeFile بلا تغيير.
+- **`HR.DAL/AttendanceExceptionDAL.cs` + `HR.BLL/Attendance/AttendanceExceptionBLL.cs`:** النمط نفسه على `Browse` (JOIN Employees موجود أصلًا).
+- **`HR.UI/UI/FrmLeaves.cs` + `HR.UI/UI/FrmAttendanceExceptions.cs`:** قائمتا تصفية جديدتان في شريط الأدوات مع إعادة تحميل فورية عند التغيير — عرض فقط، لا منطق أعمال في النافذة، لا SQL.
+- **حدود صارمة:** لا مفتاح صلاحية جديد (القراءة عبر نفس الشاشات المحروسة بقوائمها)، لا Entities/Schema، لا تغيير قواعد عمل (فلتر عرض قراءة-فقط)، C#5 حرفيًا، لا تعديل csproj.
+- **تحقق Python:** توازن الأقواس نظيف في الملفات الستة، فحص C#5 نظيف، تسع تأكيدات wiring ناجحة (تعريف وحيد لكل combo، def+call لكل helper، استدعاء Search واحد في FrmLeaves).
+- **ما لم يُختبر (بصدق):** البناء عبر CI فقط؛ التصفية الفعلية ببيانات حقيقية على المحركين (Access/PostgreSQL) اختبار يدوي تشغيلي (G5 بيئي) — عبارة `AND e.SectionId = ?` على LEFT/INNER JOIN Employees قياسية في المحركين.
+- **التراجع:** revert فردي للكومِيت (ستة ملفات كود + هذا الملف).

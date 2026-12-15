@@ -62,6 +62,15 @@ namespace HR.DAL
         public static List<LeaveRequestView> SearchRequests(string status, int? employeeId,
             DateTime? fromDate, DateTime? toDate, int maxRows)
         {
+            return SearchRequests(status, employeeId, fromDate, toDate, maxRows, null, null);
+        }
+
+        /// <summary>U2: optional Section/JobTitle scope on the Employees alias
+        /// (additive read-only filter; the five-argument overload keeps every
+        /// existing caller unchanged).</summary>
+        public static List<LeaveRequestView> SearchRequests(string status, int? employeeId,
+            DateTime? fromDate, DateTime? toDate, int maxRows, int? sectionId, int? jobTitleId)
+        {
             string sql =
                 "SELECT TOP " + maxRows + " v.LeaveId, v.EmployeeId, e.EmployeeCode, e.FullNameAr, v.LeaveTypeId, t.TypeName, " +
                 "v.StartDate, v.EndDate, v.DaysCount, v.Reason, v.RejectReason, v.Status, v.ApprovedBy, v.CreatedAt " +
@@ -87,6 +96,16 @@ namespace HR.DAL
             {
                 sql += " AND v.StartDate <= ?";
                 parameters.Add(Db.PDate(toDate.Value));
+            }
+            if (sectionId != null)
+            {
+                sql += " AND e.SectionId = ?";
+                parameters.Add(Db.PNullableId(sectionId));
+            }
+            if (jobTitleId != null)
+            {
+                sql += " AND e.JobTitleId = ?";
+                parameters.Add(Db.PNullableId(jobTitleId));
             }
             sql += " ORDER BY v.StartDate DESC, v.LeaveId DESC";
             return Db.ReadList(sql, MapRequestView, parameters.ToArray());

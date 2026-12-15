@@ -20,7 +20,16 @@ namespace HR.BLL
         public static List<AttendanceExceptionView> Browse(int? employeeId, DateTime? fromDate,
             DateTime? toDate, string excType)
         {
-            return AttendanceExceptionDAL.Browse(employeeId, fromDate, toDate, excType, 1000);
+            return Browse(employeeId, fromDate, toDate, excType, null, null);
+        }
+
+        /// <summary>U2: optional Section/JobTitle scope (additive; the
+        /// four-argument overload keeps every existing caller unchanged).</summary>
+        public static List<AttendanceExceptionView> Browse(int? employeeId, DateTime? fromDate,
+            DateTime? toDate, string excType, int? sectionId, int? jobTitleId)
+        {
+            return AttendanceExceptionDAL.Browse(employeeId, fromDate, toDate, excType, 1000,
+                sectionId, jobTitleId);
         }
 
         /// <summary>Removes a manual exception row; engine rows cannot be deleted here.</summary>

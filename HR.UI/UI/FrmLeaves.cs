@@ -27,6 +27,10 @@ namespace HR.UI.UI
         private TextBox _txtEmployee;
         private DateTimePicker _dtpFrom;
         private DateTimePicker _dtpTo;
+        private ComboBox _cboSection;
+        private ComboBox _cboJobTitle;
+        private List<Section> _sections;
+        private List<JobTitle> _jobTitles;
         private Button _btnRefresh;
         private Button _btnAdd;
         private Button _btnEdit;
@@ -108,6 +112,44 @@ namespace HR.UI.UI
             _dtpTo.Margin = new Padding(3, 8, 3, 0);
             _dtpTo.Value = DateTime.Now.AddMonths(1);
 
+            // U2: Section/JobTitle filters over the same EmployeeDAL-backed
+            // columns (LeavesView joins Employees) - ENT4a pattern generalized
+            Label lblSection = new Label();
+            lblSection.Text = "القسم/القطاع:";
+            lblSection.AutoSize = true;
+            lblSection.Margin = new Padding(3, 10, 3, 0);
+
+            _cboSection = new ComboBox();
+            _cboSection.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboSection.Width = 130;
+            _cboSection.Margin = new Padding(3, 8, 3, 0);
+            _cboSection.Items.Add("كل الأقسام");
+            _sections = OrganizationBLL.Sections(null, false);
+            foreach (Section section in _sections)
+            {
+                _cboSection.Items.Add(section.SectionName);
+            }
+            _cboSection.SelectedIndex = 0;
+
+            Label lblJobTitle = new Label();
+            lblJobTitle.Text = "المسمى:";
+            lblJobTitle.AutoSize = true;
+            lblJobTitle.Margin = new Padding(3, 10, 3, 0);
+
+            _cboJobTitle = new ComboBox();
+            _cboJobTitle.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboJobTitle.Width = 130;
+            _cboJobTitle.Margin = new Padding(3, 8, 3, 0);
+            _cboJobTitle.Items.Add("كل المسميات");
+            _jobTitles = OrganizationBLL.JobTitles(false);
+            foreach (JobTitle jobTitle in _jobTitles)
+            {
+                _cboJobTitle.Items.Add(jobTitle.TitleName);
+            }
+            _cboJobTitle.SelectedIndex = 0;
+            _cboSection.SelectedIndexChanged += delegate { Reload(); };
+            _cboJobTitle.SelectedIndexChanged += delegate { Reload(); };
+
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
@@ -166,6 +208,10 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_txtEmployee);
             toolbar.Controls.Add(_dtpFrom);
             toolbar.Controls.Add(_dtpTo);
+            toolbar.Controls.Add(lblSection);
+            toolbar.Controls.Add(_cboSection);
+            toolbar.Controls.Add(lblJobTitle);
+            toolbar.Controls.Add(_cboJobTitle);
             toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
@@ -274,6 +320,26 @@ namespace HR.UI.UI
             return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
+        private int? SelectedSectionId()
+        {
+            if (_cboSection == null || _cboSection.SelectedIndex <= 0 ||
+                _sections == null || _cboSection.SelectedIndex > _sections.Count)
+            {
+                return null;
+            }
+            return _sections[_cboSection.SelectedIndex - 1].SectionId;
+        }
+
+        private int? SelectedJobTitleId()
+        {
+            if (_cboJobTitle == null || _cboJobTitle.SelectedIndex <= 0 ||
+                _jobTitles == null || _cboJobTitle.SelectedIndex > _jobTitles.Count)
+            {
+                return null;
+            }
+            return _jobTitles[_cboJobTitle.SelectedIndex - 1].JobTitleId;
+        }
+
         private void Reload()
         {
             try
@@ -282,7 +348,8 @@ namespace HR.UI.UI
                 int? employeeId = ResolveEmployee();
                 DateTime? fromDate = _dtpFrom.Checked ? (DateTime?)_dtpFrom.Value.Date : null;
                 DateTime? toDate = _dtpTo.Checked ? (DateTime?)_dtpTo.Value.Date : null;
-                _rows = LeaveBLL.Search(status, employeeId, fromDate, toDate);
+                _rows = LeaveBLL.Search(status, employeeId, fromDate, toDate,
+                    SelectedSectionId(), SelectedJobTitleId());
                 _grid.Columns.Clear();
                 _grid.Rows.Clear();
 

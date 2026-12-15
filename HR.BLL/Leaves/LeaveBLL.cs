@@ -31,7 +31,16 @@ namespace HR.BLL
         public static List<LeaveRequestView> Search(string status, int? employeeId,
             DateTime? fromDate, DateTime? toDate)
         {
-            return LeaveDAL.SearchRequests(RequireSearchStatus(status), employeeId, fromDate, toDate, 1000);
+            return Search(status, employeeId, fromDate, toDate, null, null);
+        }
+
+        /// <summary>U2: optional Section/JobTitle scope (additive; the
+        /// four-argument overload keeps every existing caller unchanged).</summary>
+        public static List<LeaveRequestView> Search(string status, int? employeeId,
+            DateTime? fromDate, DateTime? toDate, int? sectionId, int? jobTitleId)
+        {
+            return LeaveDAL.SearchRequests(RequireSearchStatus(status), employeeId, fromDate, toDate, 1000,
+                sectionId, jobTitleId);
         }
 
         private static string RequireSearchStatus(string status)

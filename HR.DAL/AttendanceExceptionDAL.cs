@@ -15,6 +15,15 @@ namespace HR.DAL
         public static List<AttendanceExceptionView> Browse(int? employeeId, DateTime? fromDate,
             DateTime? toDate, string excType, int maxRows)
         {
+            return Browse(employeeId, fromDate, toDate, excType, maxRows, null, null);
+        }
+
+        /// <summary>U2: optional Section/JobTitle scope on the Employees alias
+        /// (additive read-only filter; the five-argument overload keeps every
+        /// existing caller unchanged).</summary>
+        public static List<AttendanceExceptionView> Browse(int? employeeId, DateTime? fromDate,
+            DateTime? toDate, string excType, int maxRows, int? sectionId, int? jobTitleId)
+        {
             string sql =
                 "SELECT TOP " + maxRows + " x.ExceptionId, x.EmployeeId, e.EmployeeCode, e.FullNameAr, x.AttDate, " +
                 "x.ExcType, x.ExcValue, x.CreatedBy, x.CreatedAt " +
@@ -39,6 +48,16 @@ namespace HR.DAL
             {
                 sql += " AND x.ExcType = ?";
                 parameters.Add(Db.P(excType));
+            }
+            if (sectionId != null)
+            {
+                sql += " AND e.SectionId = ?";
+                parameters.Add(Db.PNullableId(sectionId));
+            }
+            if (jobTitleId != null)
+            {
+                sql += " AND e.JobTitleId = ?";
+                parameters.Add(Db.PNullableId(jobTitleId));
             }
             sql += " ORDER BY x.AttDate DESC, x.ExceptionId DESC";
             return Db.ReadList(sql, MapView, parameters.ToArray());
