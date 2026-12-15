@@ -1,4 +1,4 @@
-# CHANGELOG_REFACTORING.md — سجل تغييرات إعادة الهيكلة التدريجية
+﻿# CHANGELOG_REFACTORING.md — سجل تغييرات إعادة الهيكلة التدريجية
 
 > سجل مخصص لتغييرات خطة `REFACTORING_ROADMAP.md` (منفصل عن `CHANGELOG.md` الوظيفي).
 > القاعدة: كل بند يذكر ما تغيّر فعليًا، وما لم يُختبر صراحةً، وطريقة التراجع.
@@ -570,3 +570,19 @@
 - **تحقق Python:** توازن الأقواس نظيف على الملفين، مسح C#5 نظيف، 13 تأكيدات wiring: `new FrmApprovals(this)` مرة واحدة، case واحد، NavItem واحد، F8 مرة واحدة، سبعة مصادر مسجلة وكل استدعاء BLL مرة واحدة، StyleGrid/Shown/OpenModule مرة واحدة كلاً.
 - **ما لم يُختبر (بصدق):** البناء عبر CI فقط؛ التجربة الفعلية ببيانات حقيقية وبأدوار محدودة الصلاحيات (ظهور المصادر المصرّحة فقط + التنقل بالنقر المزدوج) اختبار يدوي تشغيلي (G5 بيئي).
 - **التراجع:** revert فردي للكومِيت (ملف جديد + سطرا FrmMain + هذا الملف).
+
+## فصل مسارات البرنامج عن البيانات (المرحلة الأولى — بند 5.1 من البرومبت المؤسسي الجديد 2.3.11 → Enterprise، بموافقة المالك)
+
+فصل بيانات المستخدم عن مجلد التثبيت المحمي مع الحفاظ على التوافق الرجعي بلا ترحيل صامت:
+
+- **`HR.Helpers/AppContext.cs` (القرار المركزي):** خاصية `ProgramFolder` جديدة (مجلد exe للقراءة فقط)، و`DataFolder` يعاد ترتيب حلّها: (1) appSetting `DataFolder` (مطلق أو نسبي لـProgramFolder)، (2) اكتشاف التخطيط القديم `HasLegacyDataInProgramFolder()` — وجود Database\ أو Logs\ أو DatabaseSetup.xml أو license.key بجوار الـexe ⇒ التثبيتات القائمة تكمل في مكانها (لا فقد بيانات، لا ترحيل صامت)، (3) الافتراضي الجديد `%ProgramData%\MGO.HR`. `SchemaPath` يفحص DataFolder\Database أولًا ثم ProgramFolder\Database (المخطط المُسلَّم مع الـInstaller يبقى أصلًا للقراءة فقط في {app}).
+- **`HR.DAL/Providers/PostgreSqlDatabaseProvider.cs`:** `ResolveSchemaPath` يضيف fallback إلى ProgramFolder\Database بنفس المنطق.
+- **`HR.DAL/Providers/DatabaseConfigurationStore.cs`:** `DefaultFilePath` يفضّل الملف القائم في الموقع القديم (توافق)، وإلا `DataFolder\Configuration\DatabaseSetup.xml` (يُنشأ مجلد Configuration تلقائيًا عند الحفظ).
+- **`HR.BLL/Employees/EmployeeFileBLL.cs`:** `ResolvePath` يحل المسار النسبي من DataFolder ثم ProgramFolder؛ `AttachmentsFolder()` يبقي Attachments القديم إن وُجد وإلا DataFolder\Attachments.
+- **`HR.UI/UI/FrmEmployeeEdit.cs` + `FrmEmployeeFile.cs`:** مجلد الصور بنفس نمط المرفقات، ودالة `ResolveStoredPhoto`/`ResolveStoredPath` تحل من DataFolder أولًا ثم الموقع القديم (صور ما قبل الترقية تبقى تُحمَّل).
+- **`HR.BLL/Licensing/LicenseBLL.cs`:** قراءة license.key من DataFolder أولًا ثم بجوار الـexe (الملف القديم يعمل؛ الجديد لا يُكتب في Program Files).
+- **`Installer/ModernTimeSetup.iss`:** قسم [Dirs] ينشئ `{commonappdata}\MGO.HR` بأبنائه (Database/Configuration/Logs/Backups/Temporary) **بدون** `uninsalwaysuninstall` — Inno يحذف المجلد عند إزالة التثبيت فقط إن كان فارغًا فلا يُمسّ بيانات المستخدم. تعليق الترويسة حُدّث ليعكس قرار النشر الجديد.
+- **حدود صارمة:** لا تغيير قواعد عمل، لا تغيير عقد عام (DataFolder أصلًا BaseDirectory يحفظ سلوكه عبر اكتشاف القديم)، لا Entities/Schema، لا csproj، C#5 حرفيًا (لا ternary-جانبية جديدة في FrmEmployeeEdit عدا ternary C#2 المشروع).
+- **تحقق Python:** توازن أقواس نظيف على الملفات السبعة، مسح C#5 نظيف، تأكيدات wiring (ProgramFolder/DataFolder مرة واحدة، fallbacks في المخزنين والترخيص والمرفقات والصور، [Dirs] بلا علم حذف قسري). **ملاحظة أمانة**: تأكيدان أوليان فشلا في الفحص الأول وكانا خطأ الفحص نفسه (`AppSettings` بحرف كبير، وكلمة uninsalwaysuninstall وردت في نص التعليق الحاسم لا في العلم) — أُعيد التحقق يدويًا بالـgrep.
+- **ما لم يُختبر (بصدق):** البناء عبر CI فقط؛ سلوك التثبيت الفعلي (كتابة ProgramData تحت صلاحيات مستخدم عادي، ترقية تثبيت قائم به بيانات في {app}، إلغاء تثبيت لا يمس البيانات) اختبار يدوي تشغيلي على جهاز Windows (G5 بيئي).
+- **التراجع:** revert فردي لهذا الكومِيت (7 ملفات كود + الـInstaller + هذا الملف) — التثبيتات القائمة لم تتأثر أصلًا، والجديد يعود لحل المسار القديم بالكامل.

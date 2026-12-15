@@ -59,16 +59,70 @@ namespace HR.Helpers
         }
 
         /// <summary>
+        /// Absolute path of the read-only program folder (where the executable lives).
+        /// Holds only program assets: executable, libraries, shipped schema SQL.
+        /// </summary>
+        public static string ProgramFolder
+        {
+            get
+            {
+                return AppDomain.CurrentDomain.BaseDirectory;
+            }
+        }
+
+        /// <summary>
         /// Absolute path of the application data folder.
+        /// Resolution order:
+        /// 1. appSetting "DataFolder" (rooted, or relative to ProgramFolder),
+        /// 2. legacy layout: runtime data already lives next to the executable
+        ///    (pre-2.3.12 installations keep working in place - no silent migration),
+        /// 3. default %ProgramData%\MGO.HR (separates user data from a protected
+        ///    Program Files installation; never assumes the program folder is writable).
         /// Override in production deployment when data lives on a network share.
         /// </summary>
         public static string DataFolder
         {
             get
             {
-                string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                return baseDirectory;
+                string configured = System.Configuration.ConfigurationManager.AppSettings["DataFolder"];
+                if (!string.IsNullOrWhiteSpace(configured))
+                {
+                    if (System.IO.Path.IsPathRooted(configured))
+                    {
+                        return configured;
+                    }
+                    return System.IO.Path.Combine(ProgramFolder, configured);
+                }
+                if (HasLegacyDataInProgramFolder())
+                {
+                    return ProgramFolder;
+                }
+                return System.IO.Path.Combine(
+                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData),
+                    "MGO.HR");
             }
+        }
+
+        /// <summary>
+        /// True when runtime data from the legacy layout (everything next to the
+        /// executable) is present, so an upgraded installation must keep using it.
+        /// </summary>
+        private static bool HasLegacyDataInProgramFolder()
+        {
+            string baseDirectory = ProgramFolder;
+            if (System.IO.Directory.Exists(System.IO.Path.Combine(baseDirectory, "Database")))
+            {
+                return true;
+            }
+            if (System.IO.Directory.Exists(System.IO.Path.Combine(baseDirectory, "Logs")))
+            {
+                return true;
+            }
+            if (System.IO.File.Exists(System.IO.Path.Combine(baseDirectory, "DatabaseSetup.xml")))
+            {
+                return true;
+            }
+            return System.IO.File.Exists(System.IO.Path.Combine(baseDirectory, "license.key"));
         }
 
         /// <summary>Full path of the main database file.</summary>
@@ -103,7 +157,17 @@ namespace HR.Helpers
                     }
                     return System.IO.Path.Combine(DataFolder, configured);
                 }
-                return System.IO.Path.Combine(DataFolder, "Database", "ModernTime_Schema.sql");
+                string dataCandidate = System.IO.Path.Combine(DataFolder, "Database", "ModernTime_Schema.sql");
+                if (System.IO.File.Exists(dataCandidate))
+                {
+                    return dataCandidate;
+                }
+                string programCandidate = System.IO.Path.Combine(ProgramFolder, "Database", "ModernTime_Schema.sql");
+                if (System.IO.File.Exists(programCandidate))
+                {
+                    return programCandidate;
+                }
+                return dataCandidate;
             }
         }
 

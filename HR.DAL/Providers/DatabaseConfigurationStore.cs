@@ -18,7 +18,12 @@ namespace HR.DAL
         {
             get
             {
-                return Path.Combine(HR.Helpers.AppContext.DataFolder, FileName);
+                string legacyPath = Path.Combine(HR.Helpers.AppContext.DataFolder, FileName);
+                if (File.Exists(legacyPath))
+                {
+                    return legacyPath;
+                }
+                return Path.Combine(HR.Helpers.AppContext.DataFolder, "Configuration", FileName);
             }
         }
 

@@ -1075,7 +1075,7 @@ namespace HR.UI.UI
             try
             {
                 string resolved = Path.IsPathRooted(storedPath) ? storedPath :
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
+                    ResolveStoredPath(storedPath);
                 if (File.Exists(resolved))
                 {
                     // GDI+ keeps using the stream for the image lifetime: read the
@@ -1089,6 +1089,18 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmEmployeeFile.LoadPhoto");
             }
+        }
+
+        /// <summary>Resolves a stored relative path against the data folder first,
+        /// then the legacy program folder, so pre-2.3.12 files keep loading.</summary>
+        private static string ResolveStoredPath(string storedPath)
+        {
+            string dataRelative = Path.Combine(HR.Helpers.AppContext.DataFolder, storedPath);
+            if (File.Exists(dataRelative))
+            {
+                return dataRelative;
+            }
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
         }
 
         private static Label BuildSectionLabel(string caption)

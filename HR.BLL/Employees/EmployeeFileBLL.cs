@@ -98,14 +98,26 @@ namespace HR.BLL
             {
                 return File.Exists(candidate) ? candidate : null;
             }
-            string combined = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, candidate);
-            return File.Exists(combined) ? combined : null;
+            string dataRelative = Path.Combine(HR.Helpers.AppContext.DataFolder, candidate);
+            if (File.Exists(dataRelative))
+            {
+                return dataRelative;
+            }
+            string programRelative = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, candidate);
+            return File.Exists(programRelative) ? programRelative : null;
         }
 
-        /// <summary>Target folder under the application directory (relative "Attachments").</summary>
+        /// <summary>Target folder for employee attachments (relative "Attachments").
+        /// Keeps the legacy location when it already exists; new installations
+        /// write under the data folder.</summary>
         public static string AttachmentsFolder()
         {
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Attachments");
+            string legacyFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Attachments");
+            if (Directory.Exists(legacyFolder))
+            {
+                return legacyFolder;
+            }
+            return Path.Combine(HR.Helpers.AppContext.DataFolder, "Attachments");
         }
     }
 }

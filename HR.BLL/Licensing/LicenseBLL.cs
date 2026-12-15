@@ -510,10 +510,15 @@ namespace HR.BLL
         {
             try
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license.key");
-                if (File.Exists(path))
+                string dataPath = Path.Combine(AppContext.DataFolder, "license.key");
+                if (File.Exists(dataPath))
                 {
-                    return File.ReadAllText(path, Encoding.UTF8);
+                    return File.ReadAllText(dataPath, Encoding.UTF8);
+                }
+                string programPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license.key");
+                if (File.Exists(programPath))
+                {
+                    return File.ReadAllText(programPath, Encoding.UTF8);
                 }
             }
             catch (Exception)

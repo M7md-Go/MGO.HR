@@ -779,7 +779,10 @@ namespace HR.UI.UI
                     {
                         return;
                     }
-                    string folder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Photos");
+                    string legacyPhotos = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Photos");
+                    string folder = System.IO.Directory.Exists(legacyPhotos)
+                        ? legacyPhotos
+                        : System.IO.Path.Combine(HR.Helpers.AppContext.DataFolder, "Photos");
                     if (!System.IO.Directory.Exists(folder))
                     {
                         System.IO.Directory.CreateDirectory(folder);
@@ -813,7 +816,7 @@ namespace HR.UI.UI
             try
             {
                 string resolved = System.IO.Path.IsPathRooted(storedPath) ? storedPath :
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
+                    ResolveStoredPhoto(storedPath);
                 if (System.IO.File.Exists(resolved))
                 {
                     // GDI+ keeps using the stream for the image lifetime: read the bytes
@@ -827,6 +830,18 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmEmployeeEdit.SetPhoto");
             }
+        }
+
+        /// <summary>Resolves a stored relative photo path against the data folder first,
+        /// then the legacy program folder, so pre-2.3.12 photos keep loading.</summary>
+        private static string ResolveStoredPhoto(string storedPath)
+        {
+            string dataRelative = System.IO.Path.Combine(HR.Helpers.AppContext.DataFolder, storedPath);
+            if (System.IO.File.Exists(dataRelative))
+            {
+                return dataRelative;
+            }
+            return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
         }
 
         /// <summary>Maps the selected Arabic label of employment type to its stored token.</summary>

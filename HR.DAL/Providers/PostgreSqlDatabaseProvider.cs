@@ -233,7 +233,17 @@ namespace HR.DAL
             string configured = ConfigurationManager.AppSettings["PostgreSqlSchemaPath"];
             if (string.IsNullOrWhiteSpace(configured))
             {
-                return Path.Combine(HR.Helpers.AppContext.DataFolder, "Database", "PostgreSQL_Schema.sql");
+                string dataCandidate = Path.Combine(HR.Helpers.AppContext.DataFolder, "Database", "PostgreSQL_Schema.sql");
+                if (File.Exists(dataCandidate))
+                {
+                    return dataCandidate;
+                }
+                string programCandidate = Path.Combine(HR.Helpers.AppContext.ProgramFolder, "Database", "PostgreSQL_Schema.sql");
+                if (File.Exists(programCandidate))
+                {
+                    return programCandidate;
+                }
+                return dataCandidate;
             }
             if (Path.IsPathRooted(configured))
             {

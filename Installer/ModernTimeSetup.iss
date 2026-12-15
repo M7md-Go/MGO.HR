@@ -11,9 +11,12 @@
 ;    official download page after explicit user consent.
 ;  - .NET Framework 4.8 is verified (registry Release >= 528040); the setup
 ;    opens the official download page instead of silently installing it.
-;  - Runtime data (the Access MDB, logs, backups) is created inside {app}
-;    because the application resolves its data folder from its own directory,
-;    so the uninstaller keeps those files: Inno removes only what it installed.
+;  - Runtime data (the Access MDB, configuration, logs, backups) is created in
+;    {commonappdata}\MGO.HR (typically C:\ProgramData\MGO.HR): the application
+;    separates program files from user data, never assumes the program folder is
+;    writable, and keeps a legacy in-{app} layout working when it already exists
+;    (upgraded installations are NOT silently migrated). The {app} folder holds
+;    only the executable, libraries and the shipped schema SQL.
 
 #define MyAppName "MGO.HR - ModernTime"
 #define MyAppVersion "2.0.0"
@@ -49,6 +52,16 @@ Name: "openpgdownload"; Description: "فتح صفحة تنزيل PostgreSQL ال
 
 [Files]
 Source: "..\output\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+
+[Dirs]
+; User-data tree under CommonAppData. No uninsalwaysuninstall flag: at uninstall
+; Inno removes a directory only when it is empty, so user data survives removal.
+Name: "{commonappdata}\MGO.HR"
+Name: "{commonappdata}\MGO.HR\Database"
+Name: "{commonappdata}\MGO.HR\Configuration"
+Name: "{commonappdata}\MGO.HR\Logs"
+Name: "{commonappdata}\MGO.HR\Backups"
+Name: "{commonappdata}\MGO.HR\Temporary"
 
 [Icons]
 Name: "{group}\MGO.HR - ModernTime"; Filename: "{app}\{#MyAppExeName}"
