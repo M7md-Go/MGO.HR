@@ -15,7 +15,7 @@ namespace HR.Entities
         public string TemplateName { get; set; }
         /// <summary>Notes (optional free text).</summary>
         public string Notes { get; set; }
-        /// <summary>Ordered detail rows (RotationTemplateItems by Position).</summary>
+        /// <summary>Ordered detail rows (RotationTemplateItems by SlotPosition).</summary>
         public List<RotationTemplateItem> Items { get; set; }
     }
 
@@ -27,8 +27,8 @@ namespace HR.Entities
         public int ItemId { get; set; }
         /// <summary>FK to RotationTemplates.RotationTemplateId.</summary>
         public int TemplateId { get; set; }
-        /// <summary>Position — 1-based order of this slot inside the template cycle.</summary>
-        public int Position { get; set; }
+        /// <summary>SlotPosition — 1-based order of this slot inside the template cycle (named to avoid the Jet/PostgreSQL reserved word POSITION).</summary>
+        public int SlotPosition { get; set; }
         /// <summary>ShiftCode — Shifts.ShiftCode, or DEF (default fill) / REST (rest).</summary>
         public string ShiftCode { get; set; }
         /// <summary>DayCount — how many consecutive days this slot lasts (>= 1).</summary>

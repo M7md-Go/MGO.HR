@@ -525,3 +525,13 @@
 - **حدود صارمة:** لا مفتاح صلاحية جديد، لا Entities/Schema، لا تغيير قواعد عمل (الحارس والمسار كما هما)، C#5 حرفيًا.
 - **تحقق Python:** فحص C#5 نظيف، `Theme.Confirm` بالضبط مرتان في الملف، المُنشئ بلا معاملات كما هو لـ FrmPreviewHost.
 - **ما لم يُختبر (بصدق):** البناء عبر CI فقط؛ تجربة الحوارين فعليًا = اختبار يدوي تشغيلي (G5 بيئي).
+
+## HOTFIX — حقل محجوز «Position» في جدولي RotationTemplates/RotationTemplateItems (وحدة ENT2 — تقرير MOHAMED)
+
+**الخطأ الواقعي:** عند إنشاء قاعدة Access جديدة فشل التأسيس مرتين بنفس الاستثناء `OleDbException: Syntax error in field definition` — مرة في `DbInitializer.ExecuteSchemaScript` (سكربت المخطط الكامل) ومرة في `DbInitializer.ApplySchemaUpgrades` (مسار الترقيات عند الإقلاع). **الجاني بالأدلة:** الحقل `Position` في `CREATE TABLE RotationTemplateItems` — **POSITION كلمة محجوزة في Jet/Access** (وقائمة PostgreSQL المحجوزة أيضًا، فالخلل كامن في كلا المحركين)، وهو الحقل الجديد الوحيد المضاف للمخطط منذ `v2.3.9` (فرق `Database/` و`HR.DAL/Schema/` بين `v2.3.9` والرأس: جدولا ENT2 فقط + بذرة صلاحية). الاستثناءين المتسلسلان في السجل يطابقان الموضعين الحرفيين: `ModernTime_Schema.sql:883` ثم `DbInitializer.Upgrades.cs:82-87` (جدول `RotationTemplateItems` غير الموجود في القاعدة الجزئية).
+
+**الإصلاح (إعادة تسمية لا حذف وظيفة):** العمود أصبح `SlotPosition` في كل أسطاره الستة: `Database/ModernTime_Schema.sql`، `Database/PostgreSQL_Schema.sql`، `DbInitializer.Upgrades.cs` (CREATE TABLE + CREATE INDEX)، `PostgreSqlSchemaUpgrades.cs` (CREATE TABLE + CREATE INDEX)، `RotationTemplateDAL.cs` (SELECTان + INSERT)، وخاصية الكيان `RotationTemplateItem.SlotPosition` مع توثيقها — المُوافِق يقرأ بالأordinals فلا تأثير آخر، و`MapItem`/`ToEntityItems` سليمان. **لا تغيير في قواعد العمل ولا في بنية الجداول منطقيًا** (نفس الأعمدة والفهرس `IX_RotationTemplateItems_Template` باسم عمود مُعاد تسميته)، ولا Entities أخرى ولا csproj، وC#5 حرفي.
+
+**الاسترداد لقاعدة MOHAMED الجزئية:** ملف `ModernTime.mdb` الذي فشل إنشاؤه تُرك **جزئيًا** (كل الجداول قبل `RotationTemplateItems` أُنشئت وما بعدها لا) ولم يُدخل فيه أي بيانات قط — الحل الآمن: **حذف الملف وإعادة إنشائه بالبناء المُصلَح**؛ ومسار الترقيات يظل يغطي قواعد قديمة كاملةً سليمة.
+
+**التحقق:** فحص بايثوني — توازن الأقواس نظيف على الملفات الأربعة المعدلة، مسح C#5 نظيف، صفر مواضع `Position` العارية في الملفات الستة، و`SlotPosition` بـ 1/1/2/2/6/3 مواضع كما هو مخطط. البناء الحقيقي بوابة CI. التراجع = revert واحد (ستة ملفات).

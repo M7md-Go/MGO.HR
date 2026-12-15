@@ -81,10 +81,10 @@ namespace HR.DAL
                     ExecuteUpgrade(connection,
                         "CREATE TABLE RotationTemplateItems (" +
                         "ItemId AUTOINCREMENT PRIMARY KEY, " +
-                        "TemplateId LONG NOT NULL, Position LONG NOT NULL, " +
+                        "TemplateId LONG NOT NULL, SlotPosition LONG NOT NULL, " +
                         "ShiftCode VARCHAR(20) NOT NULL, DayCount LONG NOT NULL)");
                     ExecuteUpgrade(connection,
-                        "CREATE INDEX IX_RotationTemplateItems_Template ON RotationTemplateItems (TemplateId, Position)");
+                        "CREATE INDEX IX_RotationTemplateItems_Template ON RotationTemplateItems (TemplateId, SlotPosition)");
                 }
                 using (OleDbCommand settingCount = new OleDbCommand(
                     "SELECT COUNT(*) FROM AppSettings WHERE SettingKey = 'Fp.AutoDownloadMinutes'", connection))

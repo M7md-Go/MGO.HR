@@ -78,9 +78,9 @@ namespace HR.DAL
             "CREATE TABLE IF NOT EXISTS rotationtemplates ("
                 + "rotationtemplateid SERIAL PRIMARY KEY, templatename VARCHAR(60) NOT NULL UNIQUE, notes TEXT)",
             "CREATE TABLE IF NOT EXISTS rotationtemplateitems ("
-                + "itemid SERIAL PRIMARY KEY, templateid INTEGER NOT NULL, position INTEGER NOT NULL, "
+                + "itemid SERIAL PRIMARY KEY, templateid INTEGER NOT NULL, slotposition INTEGER NOT NULL, "
                 + "shiftcode VARCHAR(20) NOT NULL, daycount INTEGER NOT NULL)",
-            "CREATE INDEX IF NOT EXISTS ix_rotitems_template ON rotationtemplateitems (templateid, position)"
+            "CREATE INDEX IF NOT EXISTS ix_rotitems_template ON rotationtemplateitems (templateid, slotposition)"
         };
 
         private static readonly string[][] SettingSeeds = new string[][]

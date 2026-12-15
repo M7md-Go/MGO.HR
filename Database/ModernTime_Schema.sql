@@ -880,7 +880,7 @@ Notes              LONGCHAR
 CREATE TABLE RotationTemplateItems (
 ItemId      AUTOINCREMENT PRIMARY KEY,
 TemplateId  LONG NOT NULL,
-Position    LONG NOT NULL,
+SlotPosition LONG NOT NULL,
 ShiftCode   VARCHAR(20) NOT NULL,
 DayCount    LONG NOT NULL
 );

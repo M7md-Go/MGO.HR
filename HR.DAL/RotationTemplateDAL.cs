@@ -32,8 +32,8 @@ namespace HR.DAL
                 byId[template.RotationTemplateId] = template;
             }
             List<RotationTemplateItem> items = Db.ReadList(
-                "SELECT ItemId, TemplateId, Position, ShiftCode, DayCount " +
-                "FROM RotationTemplateItems ORDER BY TemplateId, Position",
+                "SELECT ItemId, TemplateId, SlotPosition, ShiftCode, DayCount " +
+                "FROM RotationTemplateItems ORDER BY TemplateId, SlotPosition",
                 MapItem);
             foreach (RotationTemplateItem item in items)
             {
@@ -58,8 +58,8 @@ namespace HR.DAL
             }
             RotationTemplate template = rows[0];
             template.Items = Db.ReadList(
-                "SELECT ItemId, TemplateId, Position, ShiftCode, DayCount " +
-                "FROM RotationTemplateItems WHERE TemplateId = ? ORDER BY Position",
+                "SELECT ItemId, TemplateId, SlotPosition, ShiftCode, DayCount " +
+                "FROM RotationTemplateItems WHERE TemplateId = ? ORDER BY SlotPosition",
                 MapItem, Db.P(template.RotationTemplateId));
             return template;
         }
@@ -151,7 +151,7 @@ namespace HR.DAL
             {
                 position++;
                 using (DbCommand command = Db.CreateCommand(
-                    "INSERT INTO RotationTemplateItems (TemplateId, Position, ShiftCode, DayCount) " +
+                    "INSERT INTO RotationTemplateItems (TemplateId, SlotPosition, ShiftCode, DayCount) " +
                     "VALUES (?, ?, ?, ?)",
                     connection, transaction))
                 {
@@ -179,7 +179,7 @@ namespace HR.DAL
             RotationTemplateItem row = new RotationTemplateItem();
             row.ItemId = r.GetInt32(0);
             row.TemplateId = r.GetInt32(1);
-            row.Position = r.GetInt32(2);
+            row.SlotPosition = r.GetInt32(2);
             row.ShiftCode = r.IsDBNull(3) ? null : r.GetString(3);
             row.DayCount = r.GetInt32(4);
             return row;
