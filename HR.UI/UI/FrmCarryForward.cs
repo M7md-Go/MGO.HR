@@ -33,6 +33,8 @@ namespace HR.UI.UI
         private Button _btnRun;
         private Button _btnSaveCaps;
         private bool _suppressCarryOverEvent;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmCarryForward()
         {
@@ -90,6 +92,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_numYear);
             toolbar.Controls.Add(_btnPreview);
             toolbar.Controls.Add(_btnRun);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -107,7 +111,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد أرصدة قابلة للترحيل لهذا العام المالي.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(settings);
             Controls.Add(header);
@@ -295,6 +301,8 @@ namespace HR.UI.UI
                         row.DefaultCellStyle.BackColor = Theme.StatusOk;
                     }
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

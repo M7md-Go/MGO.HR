@@ -30,6 +30,7 @@ namespace HR.UI.UI
         private Button _btnSave;
         private Label _lblLockState;
         private DataGridView _grid;
+        private Label _lblCount;
         private Employee _employee;
         private MonthData _month;
 
@@ -122,6 +123,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_cboMonth);
             toolbar.Controls.Add(_btnLoad);
             toolbar.Controls.Add(_btnSave);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _lblLockState = new Label();
             _lblLockState.Text = string.Empty;
@@ -284,6 +287,7 @@ namespace HR.UI.UI
                     row.Cells["Shift"].Value = employeeCells.TryGetValue(day, out shiftId) ?
                         (object)shiftId : (object)null;
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
