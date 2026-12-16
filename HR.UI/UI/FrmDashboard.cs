@@ -35,16 +35,23 @@ namespace HR.UI.UI
         private Label _lblLeaves;
         private Label _lblMissions;
         private Label _lblWorked;
+        private Label _lblActive;
+        private Label _lblOnDuty;
+        private Label _lblOnLeave;
         private DataGridView _gridDepartments;
         private DataGridView _gridFingerprints;
         private DataGridView _gridDevices;
         private BarChartPanel _chartPresent;
         private BarChartPanel _chartAbsent;
+        private BarChartPanel _chartStatus;
+        private BarChartPanel _chartDaily;
         private DataGridView _gridAlerts;
         private List<AlertItem> _alertRows;
         private Label _lblAlertsEmpty;
         private readonly FrmMain _main;
         private Timer _refreshTimer;
+        private Button _btnRefresh;
+        private bool _loading;
 
         /// <summary>
         /// Preview/standalone constructor (FrmPreviewHost): the alert strip is
@@ -154,10 +161,10 @@ namespace HR.UI.UI
             _cboDepartment.Width = 150;
             _cboDepartment.Margin = new Padding(3, 8, 3, 0);
 
-            Button btnRefresh = new Button();
-            btnRefresh.Text = "تحديث";
-            btnRefresh.Height = 30;
-            btnRefresh.Click += delegate { Reload(); };
+            _btnRefresh = new Button();
+            _btnRefresh.Text = "تحديث";
+            _btnRefresh.Height = 30;
+            _btnRefresh.Click += delegate { Reload(); };
 
             _lblPeriod = new Label();
             _lblPeriod.Text = "";
@@ -174,21 +181,22 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_dtpTo);
             toolbar.Controls.Add(lblDepartment);
             toolbar.Controls.Add(_cboDepartment);
-            toolbar.Controls.Add(btnRefresh);
+            toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_lblPeriod);
 
             TableLayoutPanel kpis = new TableLayoutPanel();
             kpis.Dock = DockStyle.Top;
-            kpis.Height = 96;
+            kpis.Height = 142;
             kpis.ColumnCount = 5;
-            kpis.RowCount = 2;
+            kpis.RowCount = 3;
             kpis.Dock = DockStyle.Top;
             for (int i = 0; i < 5; i++)
             {
                 kpis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20f));
             }
-            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
-            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 33f));
+            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 33f));
+            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 33f));
 
             kpis.Controls.Add(BuildKpiPanel("إجمالي الموظفين", ref _lblTotal, Theme.HeaderColor), 4, 0);
             kpis.Controls.Add(BuildKpiPanel("أيام الحضور", ref _lblPresent, Theme.StatusOk), 3, 0);
@@ -200,6 +208,9 @@ namespace HR.UI.UI
             kpis.Controls.Add(BuildKpiPanel("إجازات معتمدة", ref _lblLeaves, Theme.HeaderColor), 2, 1);
             kpis.Controls.Add(BuildKpiPanel("مأموريات معتمدة", ref _lblMissions, Theme.HeaderColor), 1, 1);
             kpis.Controls.Add(BuildKpiPanel("أيام عمل محسوبة", ref _lblWorked, Theme.StatusOk), 0, 1);
+            kpis.Controls.Add(BuildKpiPanel("الموظفون النشطون", ref _lblActive, Theme.StatusOk), 4, 2);
+            kpis.Controls.Add(BuildKpiPanel("على رأس العمل اليوم", ref _lblOnDuty, Theme.HeaderColor), 3, 2);
+            kpis.Controls.Add(BuildKpiPanel("في إجازة اليوم", ref _lblOnLeave, Theme.StatusWarn), 2, 2);
 
             // U1-style "needs action" strip (FORM_REDESIGN_MATRIX row FrmDashboard):
             // the same guarded aggregation the shell status bar and the alerts
@@ -241,14 +252,29 @@ namespace HR.UI.UI
             _chartAbsent.BarColor = Color.FromArgb(178, 60, 60);
             _chartAbsent.BorderStyle = BorderStyle.FixedSingle;
 
+            _chartStatus = new BarChartPanel();
+            _chartStatus.ChartTitle = "توزيع الموظفين حسب الحالة";
+            _chartStatus.BarColor = Theme.StatusInfo;
+            _chartStatus.BorderStyle = BorderStyle.FixedSingle;
+
+            _chartDaily = new BarChartPanel();
+            _chartDaily.ChartTitle = "أيام الحضور حسب اليوم";
+            _chartDaily.BarColor = Color.FromArgb(90, 120, 170);
+            _chartDaily.BorderStyle = BorderStyle.FixedSingle;
+
             TableLayoutPanel chartRow = new TableLayoutPanel();
             chartRow.Dock = DockStyle.Top;
-            chartRow.Height = 190;
+            chartRow.Height = 350;
             chartRow.ColumnCount = 2;
+            chartRow.RowCount = 2;
             chartRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
             chartRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            chartRow.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+            chartRow.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
             chartRow.Controls.Add(_chartPresent, 0, 0);
             chartRow.Controls.Add(_chartAbsent, 1, 0);
+            chartRow.Controls.Add(_chartStatus, 0, 1);
+            chartRow.Controls.Add(_chartDaily, 1, 1);
 
             SplitContainer bottom = new SplitContainer();
             bottom.Dock = DockStyle.Fill;
@@ -315,7 +341,6 @@ namespace HR.UI.UI
             Controls.Add(header);
 
             LoadDepartments();
-            Reload();
         }
 
         /// <summary>
@@ -326,6 +351,7 @@ namespace HR.UI.UI
         protected override void OnShown(EventArgs args)
         {
             base.OnShown(args);
+            Reload();
             if (_refreshTimer == null)
             {
                 _refreshTimer = new Timer();
@@ -414,8 +440,7 @@ namespace HR.UI.UI
             Panel panel = new Panel();
             panel.Dock = DockStyle.Fill;
             panel.Margin = new Padding(4);
-            panel.BackColor = Color.White;
-            panel.BorderStyle = BorderStyle.FixedSingle;
+            Theme.StyleCard(panel);
 
             Label lblValue = new Label();
             lblValue.Text = "0";
@@ -457,102 +482,161 @@ namespace HR.UI.UI
             }
         }
 
-        /// <summary>Rebuilds the dashboard payload and repaints every control.</summary>
+        /// <summary>
+        /// Starts the dashboard load without freezing the form (6.4). The
+        /// guarded alerts strip repaints synchronously (fast, self-guarded);
+        /// DashboardEngine.Build runs on a worker thread and the payload is
+        /// applied back through BeginInvoke. Re-entrant reloads (user clicks
+        /// and the 120s timer) are blocked with _loading until the apply.
+        /// </summary>
         private void Reload()
         {
-            if (IsDisposed || _gridDepartments == null || _gridFingerprints == null || _gridDevices == null)
+            if (IsDisposed || _loading || _gridDepartments == null || _gridFingerprints == null || _gridDevices == null)
             {
                 return;
             }
             ReloadAlerts();
-            RefreshCharts(null);
-            try
+            int? departmentId = _cboDepartment.SelectedValue is int ? (int)_cboDepartment.SelectedValue : 0;
+            departmentId = departmentId == 0 ? (int?)null : departmentId;
+            DateTime from = _dtpFrom.Value.Date;
+            DateTime to = _dtpTo.Value.Date;
+            _loading = true;
+            _btnRefresh.Enabled = false;
+            _lblPeriod.Text = "جارٍ تحميل البيانات...";
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                int? departmentId = _cboDepartment.SelectedValue is int ? (int)_cboDepartment.SelectedValue : 0;
-                departmentId = departmentId == 0 ? (int?)null : departmentId;
-                DashboardData data = DashboardEngine.Build(_dtpFrom.Value.Date, _dtpTo.Value.Date, departmentId);
-                _lblPeriod.Text = data.PeriodText;
-                _lblTotal.Text = data.TotalEmployees.ToString();
-                _lblPresent.Text = data.Present + " / " + FormatHm(data.WorkedMinutes);
-                _lblAbsent.Text = data.Absent.ToString();
-                _lblLate.Text = data.Late + " / " + data.LateMinutes.ToString();
-                _lblEarly.Text = data.Early + " / " + data.EarlyMinutes.ToString();
-                _lblMissing.Text = data.MissingPunch.ToString();
-                _lblOvertime.Text = ReportEngine.FormatMinutes((int)Math.Min(data.OvertimeMinutes, int.MaxValue));
-                _lblLeaves.Text = data.ApprovedLeaves + " طلب / " + data.LeaveDays + " يوم";
-                _lblMissions.Text = data.ApprovedMissions.ToString();
-                _lblWorked.Text = FormatHm(data.WorkedMinutes);
+                DashboardData data = null;
+                Exception error = null;
+                try
+                {
+                    data = DashboardEngine.Build(from, to, departmentId);
+                }
+                catch (Exception caught)
+                {
+                    error = caught;
+                }
+                if (IsDisposed || !IsHandleCreated)
+                {
+                    return;
+                }
+                try
+                {
+                    BeginInvoke(new MethodInvoker(delegate { ApplyDashboardData(data, error); }));
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            });
+        }
 
-                if (_gridDepartments.Columns.Count == 0)
-                {
-                    BuildDepartmentColumns();
-                }
-                _gridDepartments.Rows.Clear();
-                foreach (DepartmentStat stat in data.DepartmentStats)
-                {
-                    int rowIndex = _gridDepartments.Rows.Add();
-                    DataGridViewRow row = _gridDepartments.Rows[rowIndex];
-                    row.Cells["Department"].Value = stat.DepartmentName;
-                    row.Cells["Employees"].Value = stat.Employees;
-                    row.Cells["Present"].Value = stat.Present;
-                    row.Cells["Absent"].Value = stat.Absent;
-                }
-                RefreshCharts(data.DepartmentStats);
-
-                if (_gridFingerprints.Columns.Count == 0)
-                {
-                    BuildFingerprintColumns();
-                }
-                _gridFingerprints.Rows.Clear();
-                foreach (FingerprintLogView print in data.Fingerprints)
-                {
-                    int rowIndex = _gridFingerprints.Rows.Add();
-                    DataGridViewRow row = _gridFingerprints.Rows[rowIndex];
-                    row.Cells["LogTime"].Value = print.LogTime == null ? "" :
-                        print.LogTime.Value.ToString("yyyy-MM-dd HH:mm:ss");
-                    row.Cells["EmployeeName"].Value = print.EmployeeName;
-                    row.Cells["DeviceName"].Value = print.DeviceName;
-                    row.Cells["Direction"].Value = print.InOutFlag == 1 ? "خروج" :
-                        (print.InOutFlag == 0 ? "دخول" : "");
-                }
-
-                if (_gridDevices.Columns.Count == 0)
-                {
-                    BuildDeviceColumns();
-                }
-                _gridDevices.Rows.Clear();
-                foreach (Device device in data.Devices)
-                {
-                    int rowIndex = _gridDevices.Rows.Add();
-                    DataGridViewRow row = _gridDevices.Rows[rowIndex];
-                    row.Cells["DeviceName"].Value = device.DeviceName;
-                    row.Cells["IpAddress"].Value = device.IpAddress;
-                    row.Cells["LastSync"].Value = device.LastSync == null ? "-" :
-                        device.LastSync.Value.ToString("yyyy-MM-dd HH:mm");
-                    row.Cells["LastStatus"].Value = device.LastStatus;
-                    bool ok = device.LastStatus == "Connected" || device.LastStatus == "Downloaded";
-                    row.Cells["LastStatus"].Style.ForeColor = ok ? Theme.StatusOk : Theme.StatusWarn;
-                }
+        /// <summary>
+        /// Applies the built payload (or the load error) on the UI thread.
+        /// Same exception policy as before: the BusinessException message is
+        /// shown as-is, anything else is logged then reported generically.
+        /// </summary>
+        private void ApplyDashboardData(DashboardData data, Exception error)
+        {
+            _loading = false;
+            if (_btnRefresh != null && !_btnRefresh.IsDisposed)
+            {
+                _btnRefresh.Enabled = true;
             }
-            catch (BusinessException expected)
+            if (error != null)
             {
-                Theme.ShowError(expected.Message);
+                BusinessException business = error as BusinessException;
+                if (business != null)
+                {
+                    Theme.ShowError(business.Message);
+                }
+                else
+                {
+                    Logger.LogError(error, "FrmDashboard.Reload");
+                    Theme.ShowError("حدث خطأ أثناء بناء لوحة التحكم.");
+                }
+                return;
             }
-            catch (Exception unexpected)
+            if (data == null)
             {
-                Logger.LogError(unexpected, "FrmDashboard.Reload");
-                Theme.ShowError("حدث خطأ أثناء بناء لوحة التحكم.");
+                return;
+            }
+            _lblPeriod.Text = data.PeriodText;
+            _lblTotal.Text = data.TotalEmployees.ToString();
+            _lblPresent.Text = data.Present + " / " + FormatHm(data.WorkedMinutes);
+            _lblAbsent.Text = data.Absent.ToString();
+            _lblLate.Text = data.Late + " / " + data.LateMinutes.ToString();
+            _lblEarly.Text = data.Early + " / " + data.EarlyMinutes.ToString();
+            _lblMissing.Text = data.MissingPunch.ToString();
+            _lblOvertime.Text = ReportEngine.FormatMinutes((int)Math.Min(data.OvertimeMinutes, int.MaxValue));
+            _lblLeaves.Text = data.ApprovedLeaves + " طلب / " + data.LeaveDays + " يوم";
+            _lblMissions.Text = data.ApprovedMissions.ToString();
+            _lblWorked.Text = FormatHm(data.WorkedMinutes);
+            _lblActive.Text = data.ActiveEmployees.ToString();
+            _lblOnDuty.Text = data.OnDutyToday.ToString();
+            _lblOnLeave.Text = data.OnLeaveToday.ToString();
+
+            if (_gridDepartments.Columns.Count == 0)
+            {
+                BuildDepartmentColumns();
+            }
+            _gridDepartments.Rows.Clear();
+            foreach (DepartmentStat stat in data.DepartmentStats)
+            {
+                int rowIndex = _gridDepartments.Rows.Add();
+                DataGridViewRow row = _gridDepartments.Rows[rowIndex];
+                row.Cells["Department"].Value = stat.DepartmentName;
+                row.Cells["Employees"].Value = stat.Employees;
+                row.Cells["Present"].Value = stat.Present;
+                row.Cells["Absent"].Value = stat.Absent;
+            }
+            RefreshCharts(data.DepartmentStats, data.StatusCounts, data.DailyStats);
+
+            if (_gridFingerprints.Columns.Count == 0)
+            {
+                BuildFingerprintColumns();
+            }
+            _gridFingerprints.Rows.Clear();
+            foreach (FingerprintLogView print in data.Fingerprints)
+            {
+                int rowIndex = _gridFingerprints.Rows.Add();
+                DataGridViewRow row = _gridFingerprints.Rows[rowIndex];
+                row.Cells["LogTime"].Value = print.LogTime == null ? "" :
+                    print.LogTime.Value.ToString("yyyy-MM-dd HH:mm:ss");
+                row.Cells["EmployeeName"].Value = print.EmployeeName;
+                row.Cells["DeviceName"].Value = print.DeviceName;
+                row.Cells["Direction"].Value = print.InOutFlag == 1 ? "خروج" :
+                    (print.InOutFlag == 0 ? "دخول" : "");
+            }
+
+            if (_gridDevices.Columns.Count == 0)
+            {
+                BuildDeviceColumns();
+            }
+            _gridDevices.Rows.Clear();
+            foreach (Device device in data.Devices)
+            {
+                int rowIndex = _gridDevices.Rows.Add();
+                DataGridViewRow row = _gridDevices.Rows[rowIndex];
+                row.Cells["DeviceName"].Value = device.DeviceName;
+                row.Cells["IpAddress"].Value = device.IpAddress;
+                row.Cells["LastSync"].Value = device.LastSync == null ? "-" :
+                    device.LastSync.Value.ToString("yyyy-MM-dd HH:mm");
+                row.Cells["LastStatus"].Value = device.LastStatus;
+                bool ok = device.LastStatus == "Connected" || device.LastStatus == "Downloaded";
+                row.Cells["LastStatus"].Style.ForeColor = ok ? Theme.StatusOk : Theme.StatusWarn;
             }
         }
 
         /// <summary>
-        /// Feeds the department bar charts. Called with null in the early guard
-        /// path so the empty charts still paint their empty-state text; any
-        /// painting failure must never break the dashboard reload.
+        /// Feeds the four bar charts (department presence/absence, employee
+        /// status distribution, per-day presence). Called with nulls so the
+        /// empty charts still paint their empty-state text; any painting
+        /// failure must never break the dashboard reload.
         /// </summary>
-        private void RefreshCharts(List<DepartmentStat> stats)
+        private void RefreshCharts(List<DepartmentStat> stats, List<StatusCount> statusCounts,
+            List<DailyStat> dailyStats)
         {
-            if (IsDisposed || _chartPresent == null || _chartAbsent == null)
+            if (IsDisposed || _chartPresent == null || _chartAbsent == null ||
+                _chartStatus == null || _chartDaily == null)
             {
                 return;
             }
@@ -575,11 +659,41 @@ namespace HR.UI.UI
                 }
                 _chartPresent.SetSeries(present);
                 _chartAbsent.SetSeries(absent);
+
+                List<KeyValuePair<string, float>> statusSeries = new List<KeyValuePair<string, float>>();
+                if (statusCounts != null)
+                {
+                    foreach (StatusCount count in statusCounts)
+                    {
+                        string statusName = string.IsNullOrEmpty(count.Status) ? "(غير محدد)" : StatusText(count.Status);
+                        statusSeries.Add(new KeyValuePair<string, float>(statusName, count.EmployeeCount));
+                    }
+                }
+                _chartStatus.SetSeries(statusSeries);
+
+                List<KeyValuePair<string, float>> dailyPresent = new List<KeyValuePair<string, float>>();
+                if (dailyStats != null)
+                {
+                    foreach (DailyStat dayStat in dailyStats)
+                    {
+                        dailyPresent.Add(new KeyValuePair<string, float>(dayStat.Day.ToString("MM-dd"), dayStat.Present));
+                    }
+                }
+                _chartDaily.SetSeries(dailyPresent);
             }
             catch (Exception unexpected)
             {
                 Logger.LogError(unexpected, "FrmDashboard.RefreshCharts");
             }
+        }
+
+        /// <summary>Arabic display text for the employee lifecycle statuses.</summary>
+        private static string StatusText(string status)
+        {
+            if (status == "Active") { return "نشط"; }
+            if (status == "Suspended") { return "موقوف"; }
+            if (status == "Archived") { return "مؤرشف"; }
+            return status;
         }
 
         /// <summary>Formats minutes as H:mm totals for worked hours.</summary>

@@ -12,6 +12,26 @@ namespace HR.Entities
         public int EmployeeCount { get; set; }
     }
 
+    /// <summary>Employee count per lifecycle status (dashboard).</summary>
+    public class StatusCount
+    {
+        /// <summary>Lifecycle status (Active/Suspended/Archived).</summary>
+        public string Status { get; set; }
+        /// <summary>Number of non-deleted employees with this status.</summary>
+        public int EmployeeCount { get; set; }
+    }
+
+    /// <summary>Presence/absence man-day aggregates for one attendance day.</summary>
+    public class DailyStat
+    {
+        /// <summary>The attendance day.</summary>
+        public DateTime Day;
+        /// <summary>Present man-days (Present / Late / EarlyLeave).</summary>
+        public int Present;
+        /// <summary>Absent man-days.</summary>
+        public int Absent;
+    }
+
     /// <summary>
     /// Fully materialized dashboard payload (rule 18). The counts over the
     /// selected period are man-day counts (one row per attendance day).
@@ -57,6 +77,16 @@ namespace HR.Entities
         public List<FingerprintLogView> Fingerprints { get; set; }
         /// <summary>Fingerprint devices and their last sync status.</summary>
         public List<Device> Devices { get; set; }
+        /// <summary>Employees per lifecycle status.</summary>
+        public List<StatusCount> StatusCounts { get; set; }
+        /// <summary>Per-day presence aggregates (empty when the period exceeds DashboardEngine.MaxDailyPoints).</summary>
+        public List<DailyStat> DailyStats { get; set; }
+        /// <summary>Employees on duty today (Present / Late / EarlyLeave man-days of today).</summary>
+        public int OnDutyToday;
+        /// <summary>Approved leave requests overlapping today.</summary>
+        public int OnLeaveToday;
+        /// <summary>Employees with lifecycle status Active (from CountByStatus).</summary>
+        public int ActiveEmployees;
 
         public DashboardData()
         {
@@ -64,6 +94,8 @@ namespace HR.Entities
             DepartmentStats = new List<DepartmentStat>();
             Fingerprints = new List<FingerprintLogView>();
             Devices = new List<Device>();
+            StatusCounts = new List<StatusCount>();
+            DailyStats = new List<DailyStat>();
         }
     }
 

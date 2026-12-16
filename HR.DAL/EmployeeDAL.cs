@@ -349,5 +349,19 @@ namespace HR.DAL
                 return count;
             });
         }
+
+        /// <summary>Non-deleted employees grouped by lifecycle Status
+        /// (Active/Suspended/Archived); feeds the dashboard status chart.</summary>
+        public static List<StatusCount> CountByStatus()
+        {
+            string sql = "SELECT Status, COUNT(*) FROM Employees WHERE IsDeleted = 0 GROUP BY Status";
+            return Db.ReadList(sql, delegate(DbDataReader reader)
+            {
+                StatusCount count = new StatusCount();
+                count.Status = reader.IsDBNull(0) ? null : reader.GetString(0);
+                count.EmployeeCount = reader.GetInt32(1);
+                return count;
+            });
+        }
     }
 }

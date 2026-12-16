@@ -21,6 +21,9 @@ namespace HR.Services
         /// <summary>Newest punches shown on the dashboard.</summary>
         public const int RecentFingerprints = 12;
 
+        /// <summary>Maximum days drawn in the per-day chart; longer periods leave it empty.</summary>
+        public const int MaxDailyPoints = 31;
+
         /// <summary>
         /// Builds the dashboard for the period [fromDate, toDate]. The
         /// department filter scopes the KPIs (attendance/overtime) while the
@@ -44,9 +47,21 @@ namespace HR.Services
 
             data.TotalEmployees = (int)EmployeeDAL.CountAll();
 
+            List<StatusCount> statusCounts = EmployeeDAL.CountByStatus();
+            data.StatusCounts = statusCounts;
+            foreach (StatusCount statusCount in statusCounts)
+            {
+                if (statusCount.Status == "Active")
+                {
+                    data.ActiveEmployees += statusCount.EmployeeCount;
+                }
+            }
+
             List<AttendanceView> rows = AttendanceDAL.Browse(fromDate, toDate, null,
                 departmentId, MaxAttendanceRows);
             Dictionary<string, int[]> byDepartment = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
+            bool dailyInRange = (toDate - fromDate).Days + 1 <= MaxDailyPoints;
+            Dictionary<DateTime, int[]> byDay = new Dictionary<DateTime, int[]>();
             foreach (AttendanceView row in rows)
             {
                 string status = row.Status;
@@ -74,6 +89,25 @@ namespace HR.Services
                 }
                 data.WorkedMinutes += row.MinutesWorked ?? 0;
 
+                if (dailyInRange && row.AttDate != null)
+                {
+                    DateTime day = row.AttDate.Value.Date;
+                    int[] dayCounters;
+                    if (!byDay.TryGetValue(day, out dayCounters))
+                    {
+                        dayCounters = new int[2];
+                        byDay[day] = dayCounters;
+                    }
+                    if (status == "Present" || status == "Late" || status == "EarlyLeave")
+                    {
+                        dayCounters[0]++;
+                    }
+                    else if (status == "Absent")
+                    {
+                        dayCounters[1]++;
+                    }
+                }
+
                 string department = string.IsNullOrEmpty(row.DepartmentName) ?
                     "\u063a\u064a\u0631 \u0645\u062d\u062f\u062f" : row.DepartmentName;
                 int[] counters;
@@ -91,6 +125,28 @@ namespace HR.Services
                     counters[1]++;
                 }
             }
+
+            foreach (KeyValuePair<DateTime, int[]> dayEntry in byDay)
+            {
+                DailyStat dayStat = new DailyStat();
+                dayStat.Day = dayEntry.Key;
+                dayStat.Present = dayEntry.Value[0];
+                dayStat.Absent = dayEntry.Value[1];
+                data.DailyStats.Add(dayStat);
+            }
+
+            DateTime today = DateTime.Now.Date;
+            List<AttendanceView> todayRows = AttendanceDAL.Browse(today, today, null,
+                departmentId, MaxAttendanceRows);
+            foreach (AttendanceView todayRow in todayRows)
+            {
+                string todayStatus = todayRow.Status;
+                if (todayStatus == "Present" || todayStatus == "Late" || todayStatus == "EarlyLeave")
+                {
+                    data.OnDutyToday++;
+                }
+            }
+            data.OnLeaveToday = LeaveDAL.SearchRequests("Approved", null, today, today, 5000).Count;
 
             List<DepartmentCount> counts = EmployeeDAL.CountByDepartment();
             foreach (DepartmentCount count in counts)
