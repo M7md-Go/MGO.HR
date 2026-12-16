@@ -18,6 +18,8 @@ namespace HR.UI.UI
         private ComboBox _cboUser;
         private DataGridView _grid;
         private Dictionary<int, string> _userNames;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLoginHistory()
         {
@@ -65,6 +67,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(lblUser);
             toolbar.Controls.Add(_cboUser);
             toolbar.Controls.Add(btnView);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -74,7 +78,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا يوجد سجل دخول للفلترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -140,6 +146,8 @@ namespace HR.UI.UI
                         row.DefaultCellStyle.ForeColor = Theme.StatusBad;
                     }
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
