@@ -161,6 +161,8 @@ namespace HR.UI.UI
         /// <summary>Displayed-index -> full-array index (admin reports are
         /// hidden from the combo when the user lacks the admin keys).</summary>
         private List<int> _reportIndexes;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmReports()
         {
@@ -337,6 +339,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnPrint);
             toolbar.Controls.Add(_btnExport);
             toolbar.Controls.Add(_btnExportCsv);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -346,7 +350,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد بيانات لهذا التقرير ضمن الفلاتر المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -749,6 +755,8 @@ namespace HR.UI.UI
             _grid.Rows.Clear();
             if (_report == null)
             {
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
                 return;
             }
             foreach (ReportColumn column in _report.Columns)
@@ -776,6 +784,8 @@ namespace HR.UI.UI
                     row.Cells[i].Value = _report.TotalsRow[i];
                 }
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             _btnExport.Enabled = true;
             _btnExportCsv.Enabled = true;
         }
