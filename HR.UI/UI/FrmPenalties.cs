@@ -38,6 +38,8 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<PenaltyView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmPenalties()
         {
@@ -129,6 +131,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -138,7 +142,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد جزاءات في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -202,6 +208,8 @@ namespace HR.UI.UI
                     row.Cells["Reason"].Value = penalty.Reason;
                     row.Cells["IssuedBy"].Value = UserNames.For(penalty.IssuedBy);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
