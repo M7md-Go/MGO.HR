@@ -18,6 +18,8 @@ namespace HR.UI.UI
         private DataGridView _gridColumns;
         private DataGridView _gridIndexes;
         private Label _lblRelations;
+        private Label _lblColumnsCount;
+        private Label _lblIndexesCount;
 
         public FrmDbStructure(string tableName)
         {
@@ -33,6 +35,8 @@ namespace HR.UI.UI
             lblColumns.Text = "الأعمدة:";
             lblColumns.Location = new Point(20, 16);
             lblColumns.AutoSize = true;
+            _lblColumnsCount = ListScreens.CreateCountLabel();
+            _lblColumnsCount.Location = new Point(120, 16);
 
             _gridColumns = new DataGridView();
             Theme.StyleGrid(_gridColumns);
@@ -48,6 +52,8 @@ namespace HR.UI.UI
             lblIndexes.Text = "الفهارس والمفاتيح:";
             lblIndexes.Location = new Point(20, 274);
             lblIndexes.AutoSize = true;
+            _lblIndexesCount = ListScreens.CreateCountLabel();
+            _lblIndexesCount.Location = new Point(160, 274);
 
             _gridIndexes = new DataGridView();
             Theme.StyleGrid(_gridIndexes);
@@ -73,8 +79,10 @@ namespace HR.UI.UI
             btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
 
             Controls.Add(lblColumns);
+            Controls.Add(_lblColumnsCount);
             Controls.Add(_gridColumns);
             Controls.Add(lblIndexes);
+            Controls.Add(_lblIndexesCount);
             Controls.Add(_gridIndexes);
             Controls.Add(_lblRelations);
             Controls.Add(btnClose);
@@ -104,6 +112,7 @@ namespace HR.UI.UI
                     row.Cells["Null"].Value = column.Nullable ? "نعم" : "لا";
                     row.Cells["Pk"].Value = column.PrimaryKey ? "✔" : "";
                 }
+                ListScreens.UpdateCount(_lblColumnsCount, _gridColumns.Rows.Count);
 
                 _gridIndexes.Columns.Clear();
                 _gridIndexes.Rows.Clear();
@@ -120,6 +129,7 @@ namespace HR.UI.UI
                     row.Cells["Unique"].Value = index.Unique ? "✔" : "";
                     row.Cells["Primary"].Value = index.Primary ? "✔" : "";
                 }
+                ListScreens.UpdateCount(_lblIndexesCount, _gridIndexes.Rows.Count);
 
                 List<string> relations = DatabaseBLL.Relationships();
                 if (relations == null)
