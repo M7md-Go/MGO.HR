@@ -29,6 +29,8 @@ namespace HR.UI.UI
         private Button _btnExecute;
         private Button _btnItems;
         private DataGridView _grid;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmScheduleChanges()
         {
@@ -110,6 +112,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnDecideReject);
             toolbar.Controls.Add(_btnExecute);
             toolbar.Controls.Add(_btnItems);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -131,7 +135,9 @@ namespace HR.UI.UI
             AddColumn("DecideReason", "سبب القرار", 160);
             AddColumn("CreatedAt", "أُنشئ في", 120);
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد طلبات تغيير للجدول الشهري في هذة الحالة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -182,6 +188,8 @@ namespace HR.UI.UI
                     row.Cells["DecideReason"].Value = request.DecideReason;
                     row.Cells["CreatedAt"].Value = request.CreatedAt == null ? "" : request.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
