@@ -107,7 +107,14 @@ namespace HR.UI.UI
             Theme.RunBusy(_btnInit, delegate
             {
                 DatabaseSetupBLL.SetupResult result = DatabaseSetupBLL.Initialize(_setupPanel.ReadModel());
-                SetStatus(result.Message, result.Success ? Theme.StatusOk : Theme.StatusBad);
+                if (!result.Success)
+                {
+                    SetStatus(result.Message, Theme.StatusBad);
+                    return;
+                }
+                DatabaseSetupBLL.SetupResult verify = DatabaseSetupBLL.VerifyInstallation(_setupPanel.ReadModel());
+                SetStatus(result.Message + " " + (verify.Success ? verify.Message : "\u0641\u062d\u0635 \u0627\u0644\u0633\u0644\u0627\u0645\u0629: " + verify.Message),
+                    verify.Success ? Theme.StatusOk : Theme.StatusWarn);
             });
         }
 

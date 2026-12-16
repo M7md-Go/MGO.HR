@@ -104,6 +104,45 @@ namespace HR.BLL
             });
         }
 
+        /// <summary>
+        /// Installation-integrity check for the first-run wizard (item 5.2):
+        /// the database must exist, the core schema must be complete
+        /// (IsInitialized verifies the provider's CoreTables), and the schema
+        /// version ledger must be readable. Read-only except for the
+        /// idempotent EnsureSchemaVersionTable inside GetAppliedVersions.
+        /// </summary>
+        public static SetupResult VerifyInstallation(DatabaseSetupModel model)
+        {
+            return RunOperation(model, delegate(IDatabaseProvider provider)
+            {
+                if (!provider.DatabaseExists())
+                {
+                    throw new InvalidOperationException(
+                        "\u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629 \u2014 \u0627\u0633\u062a\u062e\u062f\u0645 \u0632\u0631 \u0625\u0646\u0634\u0627\u0621 \u0642\u0627\u0639\u062f\u0629 \u0628\u064a\u0627\u0646\u0627\u062a \u0623\u0648 \u0635\u062d\u0651\u062d \u0627\u0644\u0645\u0633\u0627\u0631 \u0648\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644.");
+                }
+                if (!provider.IsInitialized())
+                {
+                    throw new InvalidOperationException(
+                        "\u0627\u0644\u0645\u062e\u0637\u0637 \u0627\u0644\u0623\u0633\u0627\u0633\u064a \u063a\u064a\u0631 \u0645\u0643\u062a\u0645\u0644 \u2014 \u0627\u0633\u062a\u062e\u062f\u0645 \u0632\u0631 \u062a\u0647\u064a\u0626\u0629 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0623\u0648\u0644\u064b\u0627.");
+                }
+                int appliedVersions;
+                try
+                {
+                    SchemaMigrationRunner runner = new SchemaMigrationRunner(provider);
+                    appliedVersions = runner.GetAppliedVersions().Count;
+                }
+                catch (Exception versionError)
+                {
+                    throw new InvalidOperationException(
+                        "\u062a\u0639\u0630\u0651\u0631\u062a \u0642\u0631\u0627\u0621\u0629 \u0633\u062c\u0644 \u0625\u0635\u062f\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u062e\u0637\u0637 (SchemaVersion): "
+                        + versionError.Message);
+                }
+                return "\u0627\u0644\u062a\u062b\u0628\u064a\u062a \u0633\u0644\u064a\u0645 \u2014 \u0627\u0644\u062c\u062f\u0627\u0648\u0644 \u0627\u0644\u062c\u0648\u0647\u0631\u064a\u0629 \u0645\u0648\u062c\u0648\u062f\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0625\u0635\u062f\u0627\u0631\u0627\u062a \u064a\u062d\u062a\u0648\u064a "
+                    + appliedVersions.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " \u0625\u0635\u062f\u0627\u0631\u064b\u0627 \u0645\u0633\u062c\u0651\u0644\u064b\u0627.";
+            });
+        }
+
         /// <summary>Saves the setup during the first-run gate (no session yet, no permission check).</summary>
         public static SetupResult SaveConfiguration(DatabaseSetupModel model)
         {

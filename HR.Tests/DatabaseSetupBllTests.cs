@@ -23,6 +23,7 @@ namespace HR.Tests
             TestRunner.Run("DB23: blank password reuses the stored DPAPI cipher (unchanged semantics)", TestPasswordUnchangedReuse);
             TestRunner.Run("DB24: settings flow is permission gated; first-run flow is not", TestPermissionGating);
             TestRunner.Run("DB25: invalid setup models fail operations with Arabic guidance", TestInvalidModelFailures);
+            TestRunner.Run("DB26: VerifyInstallation reports missing databases and invalid models in Arabic", TestVerifyInstallation);
         }
 
         private static void TestValidationMapping()
@@ -176,6 +177,22 @@ namespace HR.Tests
 
             List<string> nullValidation = DatabaseSetupBLL.Validate(null);
             Check.True(nullValidation.Count == 1, "null model yields exactly one problem");
+        }
+
+        private static void TestVerifyInstallation()
+        {
+            DatabaseSetupModel unknownEngine = new DatabaseSetupModel();
+            unknownEngine.EngineCode = 9;
+            DatabaseSetupBLL.SetupResult invalid = DatabaseSetupBLL.VerifyInstallation(unknownEngine);
+            Check.True(!invalid.Success && invalid.Message.Contains("\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641"),
+                "verification on an unknown engine fails with the unknown-type message");
+
+            DatabaseSetupModel missingFile = new DatabaseSetupModel();
+            missingFile.EngineCode = 0;
+            missingFile.MdbPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mdb");
+            DatabaseSetupBLL.SetupResult missing = DatabaseSetupBLL.VerifyInstallation(missingFile);
+            Check.True(!missing.Success && missing.Message.Contains("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f\u0629"),
+                "verification on a nonexistent Access file reports the missing-database message");
         }
     }
 }
