@@ -52,6 +52,8 @@ namespace HR.UI.UI
         private Button _btnView;
         private Button _btnReload;
         private DataGridView _grid;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLeavePolicies()
         {
@@ -100,6 +102,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnVersion);
             toolbar.Controls.Add(_btnView);
             toolbar.Controls.Add(_btnReload);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             Panel editor = BuildEditorPanel();
 
@@ -119,7 +123,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد نسخ سياسات مسجلة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(editor);
             Controls.Add(toolbar);
             Controls.Add(header);
@@ -337,6 +343,8 @@ namespace HR.UI.UI
                         record.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                     row.Cells["Notes"].Value = record.Notes;
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

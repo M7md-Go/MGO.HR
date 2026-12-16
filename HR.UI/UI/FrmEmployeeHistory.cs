@@ -21,6 +21,7 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<EmployeeHistory> _rows;
         private int _employeeId;
+        private Label _lblCount;
 
         public FrmEmployeeHistory()
         {
@@ -74,6 +75,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_txtEmployee);
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(_lblEmployeeName);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -143,6 +146,7 @@ namespace HR.UI.UI
                     gridRow.Cells["NewValue"].Value = row.NewValue ?? "";
                     gridRow.Cells["ChangedBy"].Value = UserNames.For(row.ChangedBy);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
                 if (_rows.Count == 0)
                 {
                     Theme.ShowInfo("لا توجد تغييرات مسجَّلة لهذا الموظف بعد.");

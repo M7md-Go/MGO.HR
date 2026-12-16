@@ -32,6 +32,7 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<LeaveType> _types;
         private List<Employee> _rows;
+        private Label _lblCount;
 
         public FrmBalanceEntry()
         {
@@ -131,6 +132,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnCheckAll);
             toolbar.Controls.Add(_btnClearAll);
             toolbar.Controls.Add(_btnSave);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -241,6 +244,7 @@ namespace HR.UI.UI
                     _grid.Rows.Add(false, employee.EmployeeCode,
                         employee.FullNameAr, dept, employee.Status);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
                 if (_rows.Count == 0)
                 {
                     Theme.ShowInfo("لا يوجد موظفون مطابقون لبحثك.");

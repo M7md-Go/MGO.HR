@@ -53,6 +53,8 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<LookupRow> _rows;
         private Dictionary<int, string> _parentNames;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLookupManager()
         {
@@ -135,6 +137,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnToggle);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -147,7 +151,9 @@ namespace HR.UI.UI
                 }
             };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد سجلات في هذا الجدول.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -263,6 +269,8 @@ namespace HR.UI.UI
             _grid.Rows.Clear();
             if (_rows == null)
             {
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
                 return;
             }
             foreach (LookupRow row in _rows)
@@ -284,6 +292,8 @@ namespace HR.UI.UI
                     _grid.Rows[index].Cells[3].Style.ForeColor = Theme.StatusWarn;
                 }
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
         }
 
         private void OnAddClick(object sender, EventArgs args)
