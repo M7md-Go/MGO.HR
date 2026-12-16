@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -23,6 +23,123 @@ namespace HR.UI.UI
         public static Color StatusOk { get { return Color.FromArgb(46, 128, 89); } }
         public static Color StatusWarn { get { return Color.FromArgb(196, 133, 29); } }
         public static Color StatusBad { get { return Color.FromArgb(178, 55, 55); } }
+
+        // ---- Design-system primitives (item 6.2): the single source every
+        // ---- screen must style from. Additive layer over the legacy API;
+        // ---- existing call sites keep their exact behavior.
+
+        /// <summary>Typography scale. The Cairo/Segoe fallback lives only in
+        /// Font(float); screens pick a named size from this scale.</summary>
+        public const float SizePageTitle = 12f;
+        public const float SizeSectionTitle = 11f;
+        public const float SizeBody = 9.75f;
+        public const float SizeGrid = 9.5f;
+        public const float SizeSmall = 9f;
+
+        /// <summary>Spacing scale (pixels) and the fixed chrome heights.</summary>
+        public const int SpaceSmall = 8;
+        public const int SpaceMedium = 12;
+        public const int SpaceLarge = 16;
+        public const int HeaderHeight = 44;
+        public const int DialogButtonHeight = 34;
+        public const int DialogButtonWidth = 150;
+
+        /// <summary>Surfaces and lines: white cards on the light page background,
+        /// a calm border, and the muted grey used for hints and empty states.</summary>
+        public static Color SurfaceColor { get { return Color.White; } }
+        public static Color PageBackColor { get { return Color.FromArgb(246, 248, 251); } }
+        public static Color BorderColor { get { return Color.FromArgb(222, 228, 236); } }
+        public static Color MutedTextColor { get { return Color.FromArgb(140, 150, 165); } }
+        /// <summary>Informational accent (the brand blue) for info pills and links.</summary>
+        public static Color StatusInfo { get { return HeaderColor; } }
+
+        public static Font TitleFont() { return Font(SizePageTitle); }
+        public static Font SectionFont() { return Font(SizeSectionTitle); }
+        public static Font BodyFont() { return Font(SizeBody); }
+        public static Font GridFont() { return Font(SizeGrid); }
+        public static Font SmallFont() { return Font(SizeSmall); }
+
+        /// <summary>Primary action (exactly one per form): brand blue, white
+        /// text, dialog height.</summary>
+        public static void StylePrimaryButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = HeaderColor;
+            button.ForeColor = HeaderTextColor;
+            button.FlatAppearance.BorderColor = HeaderColor;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>Secondary action: light surface, calm border, dark text.</summary>
+        public static void StyleSecondaryButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = SurfaceColor;
+            button.ForeColor = BodyTextColor;
+            button.FlatAppearance.BorderColor = BorderColor;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>Dangerous action (delete/restore/overwrite): red, kept
+        /// visually separate from the daily actions.</summary>
+        public static void StyleDangerButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = StatusBad;
+            button.ForeColor = HeaderTextColor;
+            button.FlatAppearance.BorderColor = StatusBad;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>White card surface with a one-pixel calm border — the
+        /// container for dashboard summary cards and grouped sections.</summary>
+        public static void StyleCard(Panel card)
+        {
+            card.BackColor = SurfaceColor;
+            card.BorderStyle = BorderStyle.None;
+            card.Paint += delegate(object sender, PaintEventArgs args)
+            {
+                Panel panel = sender as Panel;
+                if (panel == null || panel.Width < 1 || panel.Height < 1)
+                {
+                    return;
+                }
+                using (Pen border = new Pen(BorderColor))
+                {
+                    Rectangle edge = panel.ClientRectangle;
+                    edge.Width -= 1;
+                    edge.Height -= 1;
+                    args.Graphics.DrawRectangle(border, edge);
+                }
+            };
+        }
+
+        /// <summary>Workspace tab control: Arabic RTL with the grid text size.</summary>
+        public static void StyleTabs(TabControl tabs)
+        {
+            tabs.RightToLeft = RightToLeft.Yes;
+            tabs.Font = GridFont();
+            tabs.SizeMode = TabSizeMode.Normal;
+            tabs.DrawMode = TabDrawMode.Normal;
+        }
+
+        /// <summary>Right-aligned Arabic field label above its input.</summary>
+        public static void StyleFieldLabel(Label label)
+        {
+            label.Font = SmallFont();
+            label.ForeColor = BodyTextColor;
+            label.TextAlign = ContentAlignment.TopRight;
+        }
+
+        /// <summary>Single-line input styling shared by TextBox/ComboBox fields.</summary>
+        public static void StyleInput(Control input)
+        {
+            input.Font = BodyFont();
+            input.ForeColor = BodyTextColor;
+        }
 
         private static Icon _appIcon;
 
@@ -86,14 +203,14 @@ namespace HR.UI.UI
         {
             form.RightToLeft = RightToLeft.Yes;
             form.RightToLeftLayout = mirrored;
-            form.Font = Font(9.75f);
+            form.Font = BodyFont();
             form.Icon = null;
         }
 
         public static void StyleHeader(Panel header)
         {
             header.BackColor = HeaderColor;
-            header.Height = 44;
+            header.Height = HeaderHeight;
         }
 
         public static void StyleGrid(DataGridView grid)
@@ -112,9 +229,9 @@ namespace HR.UI.UI
             grid.EnableHeadersVisualStyles = false;
             grid.ColumnHeadersDefaultCellStyle.BackColor = HeaderColor;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = HeaderTextColor;
-            grid.ColumnHeadersDefaultCellStyle.Font = Font(9.5f);
+            grid.ColumnHeadersDefaultCellStyle.Font = GridFont();
             grid.ColumnHeadersHeight = 32;
-            grid.DefaultCellStyle.Font = Font(9.5f);
+            grid.DefaultCellStyle.Font = GridFont();
             grid.RowTemplate.Height = 26;
             grid.AlternatingRowsDefaultCellStyle.BackColor = RowAlternateColor;
             grid.Paint += GridEmptyStatePaint; // unified Arabic empty state for every themed grid
@@ -140,9 +257,9 @@ namespace HR.UI.UI
             format.Alignment = StringAlignment.Center;
             format.LineAlignment = StringAlignment.Center;
             format.FormatFlags = StringFormatFlags.DirectionRightToLeft;
-            using (SolidBrush brush = new SolidBrush(Color.FromArgb(140, 150, 165)))
+            using (SolidBrush brush = new SolidBrush(MutedTextColor))
             {
-                args.Graphics.DrawString("لا توجد بيانات لعرضها", Font(11f), brush, area, format);
+                args.Graphics.DrawString("لا توجد بيانات لعرضها", SectionFont(), brush, area, format);
             }
         }
 
@@ -206,6 +323,14 @@ namespace HR.UI.UI
         public static void ShowInfo(string message)
         {
             MessageBox.Show(null, message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information,
+                MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
+        /// <summary>Warning dialog in the same RTL shape as ShowError/ShowInfo —
+        /// for non-fatal cautions that still need the user's attention.</summary>
+        public static void ShowWarn(string message)
+        {
+            MessageBox.Show(null, message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
         }
 
