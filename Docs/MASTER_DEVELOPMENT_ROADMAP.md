@@ -13,7 +13,7 @@
 |---|---|---|---|
 | صفر | الفحص الفني وخط الأساس | **مكتملة (بواسطة سابق + جسر)** | `TECHNICAL_AUDIT.md`، `BASELINE_REPORT.md`، `ENTERPRISE_FEATURE_INVENTORY.md`، `DEPENDENCY_MAP.md`، `DATABASE_COMPATIBILITY.md` + الجسر: `MASTER_TECHNICAL_AUDIT.md`، `MASTER_FEATURE_MATRIX.md`، `BASELINE_BUILD_REPORT.md` |
 | 1 | الأساس التقني وقابلية التشغيل | **اكتملت جميع الوحدات (5.1–5.5)** — بانتظار قبول المالك والاختبارات البيئية (G5) | فرع الكود PR #1؛ التوثيق في DATABASE_COMPATIBILITY.md §8 وCHANGELOG_REFACTORING |
-| 2 | Modern Enterprise UI | جزئي من أعمال سابقة (Theme موحّد، مركز تنبيهات، مساحة اعتماد) | `UI_IMPLEMENTATION_ROADMAP.md` مراحل 1–5، `UI_DESIGN_SPEC.md`، `NAVIGATION_MAP.md`، `WORKSPACE_BEHAVIOR.md` |
+| 2 | Modern Enterprise UI | **قيد التنفيذ بموافقة المالك**: 6.2 نظام التصميم + 6.3 FrmMain مكتملتان (كومِيتا `82c3515` و`6e3ca73`+`279957f` على PR #1) — تالٍ: 6.4 Dashboard | `UI_IMPLEMENTATION_ROADMAP.md` مراحل 1–5، `UI_DESIGN_SPEC.md`، `NAVIGATION_MAP.md`، `WORKSPACE_BEHAVIOR.md` |
 | 3 | شؤون العاملين | جزئي (P3a/P3b/P3c منفّذة) | `CHANGELOG_REFACTORING.md` + صفوف الجرد |
 | 4 | الجداول والورديات | جزئي (P4a/P4b) | كومِيتات المرحلة 4 + تقرير التغطية `a398404` |
 | 5–12 | الحضور، الإجازات، الوحدات، الأمان، التقارير، الاختبارات، النسخ/التثبيت، التسليم | قائمة — لم تبدأ | محركات قائمة يجب اختبارها قبل أي تعديل (المبدأ السادس) |
@@ -27,6 +27,13 @@
 | 5.4 توحيد الأخطاء | **مكتملة (2026-12-15، كومِيت `e59ab86` على PR #1):** مسح آلي لكل catch في النظام + قراءة فردية — إبقاء المقصود (Logger/QueryMonitor، rollback-rethrow، سباقات الإدراج المكرر بالتصميم، best-effort anti-tamper)، وإضافة `Logger.LogError` للـ11 موقعًا التي تخفي الفشل بلا أثر تشخيصي (AlertsBLL ×8، Cleanup ×2، FrmApprovals.LoadSource). بدون تغيير سلوك نجاح/فشل | CI أخضر + توثيق في CHANGELOG_REFACTORING |
 | 5.5 اختلافات SQL بين المحركين | **مكتملة (مسح موثق — 2026-12-15):** مسح آلي كامل لنصوص SQL في HR.DAL — **صفر دوال Jet-only مستخدمة** (لا IIf/Nz/Date*/Format/Left/Mid/BETWEEN/CASE/UNION/`&`)؛ كل الأنماط المستخدمة (أقواس، ?→@pN، @@IDENTITY كأمر مستقل→LASTVAL، Now()، True/False، TOP ديناميكي→LIMIT، LIKE %، JOIN مقوّس) مغطاة بالمترجم ومحمية بالفشل الصوتي + اختبارات DB29–DB36. **3 فروق دلالية صامتة** (حساسية حالة الأحرف في `=` وLIKE، وترتيب Collation العربي) موثقة كقرار مالك بلا تغيير سلوك — التفاصيل في `DATABASE_COMPATIBILITY.md` §8 | التوثيق في DATABASE_COMPATIBILITY.md §8 |
 | 5.2 معالج أول تشغيل | **مكتملة (2026-12-16، كومِيت `b22a6bf` على PR #1):** فحص القائمة أثبت أغلبها موجود سلفًا (اختيار المحركين، اختبار الاتصال قبل الحفظ، الإنشاء، التهيئة، الترقيات، الحفظ DPAPI). الفجوة الوحيدة «التحقق من سلامة التثبيت» نُفّذت: `DatabaseSetupBLL.VerifyInstallation` (وجود القاعدة → اكتمال CoreTables → قراءة سجل SchemaVersion برسائل عربية مفصلة) + تشغيل تلقائي بعد التهيئة الناجحة في المعالج + اختبار DB26. «التحقق من الصلاحيات» موثق أمينًا: الاتصال يتحقق من بيانات الاعتماد والإنشاء/التهيئة من صلاحيات DDL؛ الفحص الاستباقي المنفصل خيار مستقبلي دون تغيير العقد | CI أخضر 155/155 (run 49735033670) + CHANGELOG_REFACTORING |
+
+## 1-ب. المرحلة الثانية — Modern Enterprise UI (بدأت بموافقة المالك)
+
+| البند | الحالة والدليل | بوابة القبول |
+|---|---|---|
+| 6.2 نظام التصميم الموحد (Theme.cs) | **مكتملة (2026-12-16، كومِيت `82c3515` على PR #1):** طبقة إضافية بحتة — سلّم طباعة ومسافات، أسطح وحدود، أنماط أزرار/بطاقات/تبويبات/حقول، ShowWarn؛ الربط الداخلي مطابق بايت-ببايت (StyleHeader→HeaderHeight، Apply→BodyFont، StyleGrid→GridFont، حالة الفراغ→MutedTextColor+SectionFont) — صفر تغيير سلوك لـ88 نافذة Apply | CI أخضر (run 49736174719) + CHANGELOG_REFACTORING |
+| 6.3 إعادة تصميم FrmMain | **مكتملة (2026-12-16، كومِيتا `6e3ca73`+`279957f` على PR #1):** إخفاء العناصر غير المصرّح بها كليًا (متطلب 6.3 الصريح — الفرض يبقى في BLL) مع إخفاء المجموعات الفارغة وتصفير اختصاراتها، شعار النظام في الشريط العلوي + وصول سريع للتنبيهات، شريط حالة مكتملاً (المحرك عبر DatabaseBLL.ActiveEngineName، حالة الاتصال مشتقة من دورة التحديث 60 ثانية، الساعة)، الدور الوظيفي عبر UserBLL.CurrentRoleDisplayName (قراءة ذاتية). العقود محفوظة: معرفات NavItem/الصلاحيات/الاختصارات/OpenModule/التبويبات/المؤقّت | CI أخضر 155/155 (run 49737664435) + CHANGELOG_REFACTORING؛ مراجعة RTL بصرية يدوية (G5) معلقة عند المالك |
 
 ## 2. آلية التنفيذ الثابتة (من البرومبت §17)
 
