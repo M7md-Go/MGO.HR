@@ -31,6 +31,7 @@ namespace HR.UI.UI
         private DataGridView _gridSlabs;
         private Label _lblCycleStatus;
         private List<SickCycleRecord> _cycleRows;
+        private Label _lblCount;
 
         public FrmSickCycles()
         {
@@ -80,6 +81,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_txtEmployee);
             toolbar.Controls.Add(_lblEmployeeName);
             toolbar.Controls.Add(_btnLoad);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _lblCycleStatus = new Label();
             _lblCycleStatus.Dock = DockStyle.Top;
@@ -194,6 +197,7 @@ namespace HR.UI.UI
                 _lblCycleStatus.Text = "الدورة الحالية: —";
                 if (_employeeId <= 0)
                 {
+                    ListScreens.UpdateCount(_lblCount, 0);
                     return;
                 }
                 _cycleRows = SickCycleBLL.CyclesFor(_employeeId);
@@ -218,6 +222,7 @@ namespace HR.UI.UI
                 {
                     _gridCycles.CurrentCell = _gridCycles.Rows[_gridCycles.Rows.Count - 1].Cells[0];
                 }
+                ListScreens.UpdateCount(_lblCount, _gridCycles.Rows.Count);
             }
             catch (BusinessException expected)
             {

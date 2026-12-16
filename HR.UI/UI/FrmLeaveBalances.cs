@@ -36,6 +36,7 @@ namespace HR.UI.UI
         private DataGridView _gridSpecial;
         private List<LeaveBalanceView> _balanceRows;
         private List<LeaveTypeUsageView> _specialRows;
+        private Label _lblCount;
         private Label _lblQuota;
         private NumericUpDown _numQuota;
         private Button _btnSaveQuota;
@@ -94,6 +95,9 @@ namespace HR.UI.UI
             lblBalanceTitle.Size = new Size(660, 22);
             lblBalanceTitle.ForeColor = Theme.BodyTextColor;
 
+            _lblCount = ListScreens.CreateCountLabel();
+            _lblCount.Location = new Point(390, 492);
+
             _gridBalance = new DataGridView();
             StyleGrid(_gridBalance);
             _gridBalance.Location = new Point(20, 120);
@@ -141,7 +145,7 @@ namespace HR.UI.UI
             Controls.AddRange(new Control[]
             {
                 lblEmployee, _txtEmployee, _lblEmployeeName, lblYear, _numYear, _btnLoad, _lblFiscalRange,
-                lblBalanceTitle, _gridBalance, lblSpecialTitle, _gridSpecial,
+                lblBalanceTitle, _lblCount, _gridBalance, lblSpecialTitle, _gridSpecial,
                 _lblQuota, _numQuota, _btnSaveQuota, btnClose
             });
 
@@ -242,6 +246,7 @@ namespace HR.UI.UI
                 _specialRows = null;
                 if (_employeeId <= 0)
                 {
+                    ListScreens.UpdateCount(_lblCount, 0);
                     return;
                 }
                 int year = (int)_numYear.Value;
@@ -264,6 +269,7 @@ namespace HR.UI.UI
                         view.RequiresDoc ? "نعم" : "لا");
                     _gridSpecial.Rows[rowIndex].Tag = view;
                 }
+                ListScreens.UpdateCount(_lblCount, _gridBalance.Rows.Count);
             }
             catch (BusinessException expected)
             {
