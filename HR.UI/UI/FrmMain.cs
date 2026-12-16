@@ -331,7 +331,6 @@ namespace HR.UI.UI
             ToolStripLabel alertsLabel = new ToolStripLabel("تنبيهات: 0");
             alertsLabel.ForeColor = Theme.StatusWarn;
             alertsLabel.Font = Theme.BodyFont();
-            alertsLabel.Cursor = Cursors.Hand;
             alertsLabel.ToolTipText = "فتح مركز التنبيهات";
             alertsLabel.Click += delegate { OpenModule("alerts"); };
             _menuAlerts = alertsLabel;
