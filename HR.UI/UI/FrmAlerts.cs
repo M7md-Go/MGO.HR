@@ -17,6 +17,8 @@ namespace HR.UI.UI
     {
         private DataGridView _grid;
         private List<AlertItem> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmAlerts()
         {
@@ -52,6 +54,8 @@ namespace HR.UI.UI
             btnRefresh.Width = 90;
             btnRefresh.Click += delegate { Reload(); };
             toolbar.Controls.Add(btnRefresh);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -97,7 +101,9 @@ namespace HR.UI.UI
             };
             _grid.CellDoubleClick += delegate { OpenAlertModule(); };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد تنبيهات حاليًا — كل المطلوبات متابَّعة أو متكاملة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -117,6 +123,8 @@ namespace HR.UI.UI
                 _grid.Rows.Add(item.Category, item.Message,
                     string.Equals(item.Severity, "bad", StringComparison.Ordinal) ? "عاجل" : "بحاجة لمتابعة");
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
         }
 
         private void OpenAlertModule()

@@ -24,6 +24,8 @@ namespace HR.UI.UI
         private Button _btnPreview;
         private Button _btnArchive;
         private DataGridView _grid;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmArchive()
         {
@@ -90,6 +92,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_lblPreview);
             toolbar.Controls.Add(_btnArchive);
             toolbar.Controls.Add(_lblCutoff);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -99,7 +103,9 @@ namespace HR.UI.UI
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _grid.Dock = DockStyle.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد عمليات أرشفة سابقة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -207,6 +213,8 @@ namespace HR.UI.UI
                     row.Cells["CreatedAt"].Value = archive.CreatedAt == null ? "-" :
                         archive.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

@@ -41,6 +41,7 @@ namespace HR.UI.UI
         private ComboBox _cboSource;
         private DataGridView _grid;
         private Label _lblEmpty;
+        private Label _lblCount;
         /// <summary>Loaded rows for the current view; each entry carries its
         /// owning source index (boxed int in the row Tag as well).</summary>
         private List<object[]> _rows;
@@ -121,6 +122,8 @@ namespace HR.UI.UI
             btnRefresh.Width = 90;
             btnRefresh.Click += delegate { Reload(); };
             toolbar.Controls.Add(btnRefresh);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -233,6 +236,7 @@ namespace HR.UI.UI
                 int index = _grid.Rows.Add(row);
                 _grid.Rows[index].Tag = _rowSources[_grid.Rows.Count - 1];
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
             _lblEmpty.Visible = _rows.Count == 0;
             _grid.Visible = _rows.Count > 0;
         }
