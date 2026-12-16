@@ -35,6 +35,8 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<AttendanceExceptionView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmAttendanceExceptions()
         {
@@ -169,6 +171,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_cboJobTitle);
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -190,7 +194,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد استثناءات حضور في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -269,6 +275,8 @@ namespace HR.UI.UI
                     gridRow.Cells["CreatedAt"].Value = row.CreatedAt == null ? "" :
                         row.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

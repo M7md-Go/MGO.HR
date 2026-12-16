@@ -32,6 +32,8 @@ namespace HR.UI.UI
         private Button _btnRefresh;
         private Button _btnPrint;
         private DataGridView _grid;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLeaveLedger(int? employeeId, string employeeName)
         {
@@ -131,6 +133,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_numYear);
             toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_btnPrint);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -140,7 +144,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد حركات رصيد للفلترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -210,6 +216,8 @@ namespace HR.UI.UI
                         row.Cells["Amount"].Style.ForeColor = Theme.StatusOk;
                     }
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

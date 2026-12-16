@@ -29,6 +29,8 @@ namespace HR.UI.UI
         private Button _btnPreview;
         private DataGridView _grid;
         private List<PartTimePeriod> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
         private int? _employeeId;
         private string _employeeName;
 
@@ -93,6 +95,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnPreview);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -102,7 +106,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد فترات دوام جزئي للموظف المحدد.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -182,6 +188,8 @@ namespace HR.UI.UI
                 row.Cells["CreatedAt"].Value = period.CreatedAt == null ? null :
                     period.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
         }
 
         private static string FormatRatio(decimal? ratio)

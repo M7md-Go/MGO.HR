@@ -31,6 +31,8 @@ namespace HR.UI.UI
         private Button _btnReject;
         private DataGridView _grid;
         private List<LeavePermission> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLeavePermissions()
         {
@@ -109,6 +111,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnApprove);
             toolbar.Controls.Add(_btnReject);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -135,7 +139,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد تصاريح إجازة في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -219,6 +225,8 @@ namespace HR.UI.UI
                     row.Cells["CreatedAt"].Value = permission.CreatedAt == null ? null :
                         permission.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
