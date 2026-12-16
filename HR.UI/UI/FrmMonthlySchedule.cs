@@ -49,6 +49,8 @@ namespace HR.UI.UI
         private Button _btnReject;
         private Button _btnPrint;
         private Label _lblApproval;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         private MonthData _data;
         private List<DayOfWeek> _restDays;
@@ -274,6 +276,9 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_lblApproval);
             toolbar.Controls.Add(_lblState);
 
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
+
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
             _grid.Dock = DockStyle.Fill;
@@ -300,7 +305,9 @@ namespace HR.UI.UI
                 e.ThrowException = false;
             };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا يوجد موظفون نشطون مطابقون للفلاتر المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -454,6 +461,8 @@ namespace HR.UI.UI
             _weekClipboard = null;
             LoadDefaultShifts();
             BindGrid();
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             bool canEdit = !_data.IsLocked || AppContext.IsCurrentUserAdmin;
             _grid.ReadOnly = !canEdit;
             if (_data.IsLocked)
