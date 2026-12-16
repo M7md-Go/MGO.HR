@@ -17,6 +17,9 @@ namespace HR.UI.UI
     /// with per-tab close, MDI children always open maximized filling the parent,
     /// status bar, and background timers (auto backup / auto fingerprint download).
     /// Opens the Dashboard automatically at startup.
+    /// 6.3 shell: brand + alerts quick access on the menu strip, unauthorized
+    /// navigation entries hidden entirely (BLL enforcement unchanged), and a
+    /// status bar showing engine / connection state / date and time.
     /// </summary>
     public class FrmMain : Form
     {
@@ -29,6 +32,9 @@ namespace HR.UI.UI
         private FrmAlertToast _alertToast;
         private ToolStripStatusLabel _statusAlerts;
         private ToolStripStatusLabel _statusBackup;
+        private ToolStripStatusLabel _statusConnection;
+        private ToolStripStatusLabel _statusClock;
+        private ToolStripLabel _menuAlerts;
         private Label _infoBarLabel;
         private ToolStripMenuItem _miEmployees;
         private ToolStripMenuItem _miSchedule;
@@ -63,6 +69,7 @@ namespace HR.UI.UI
                 FingerprintBLL.RunAutoDownloadIfDue();
                 RefreshAlertsCounter();
                 RefreshInfoBar();
+                RefreshClock();
                 string blockReason = LicenseBLL.GetBlockReason();
                 if (blockReason != null)
                 {
@@ -317,6 +324,32 @@ namespace HR.UI.UI
             menu.Items.Add(miTransactions);
             menu.Items.Add(miReports);
             menu.Items.Add(miAdmin);
+
+            // 6.3 top bar: alerts quick access and the brand block (name + logo) at
+            // the opposite end of the RTL strip; the alerts label mirrors the
+            // status-bar counter and opens the alerts centre on click.
+            ToolStripLabel alertsLabel = new ToolStripLabel("تنبيهات: 0");
+            alertsLabel.ForeColor = Theme.StatusWarn;
+            alertsLabel.Font = Theme.BodyFont();
+            alertsLabel.Cursor = Cursors.Hand;
+            alertsLabel.ToolTipText = "فتح مركز التنبيهات";
+            alertsLabel.Click += delegate { OpenModule("alerts"); };
+            _menuAlerts = alertsLabel;
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(alertsLabel);
+
+            menu.Items.Add(new ToolStripSeparator());
+            ToolStripLabel brand = new ToolStripLabel(Theme.AppTitle);
+            if (Theme.AppIcon != null)
+            {
+                brand.Image = Theme.AppIcon.ToBitmap();
+                brand.ImageScaling = ToolStripItemImageScaling.SizeToFit;
+            }
+            brand.ForeColor = Theme.StatusInfo;
+            brand.Font = Theme.TitleFont();
+            menu.Items.Add(brand);
+
+            HideUnauthorizedAndEmpty(menu.Items);
             MainMenuStrip = menu;
             Controls.Add(menu);
         }
@@ -360,8 +393,78 @@ namespace HR.UI.UI
             else
             {
                 menu.Enabled = false;
+                menu.Available = false; // 6.3: an unauthorized entry is not displayed at all
             }
             return menu;
+        }
+
+        /// <summary>6.3: StoreAndMenu builds unauthorized entries disabled; this pass
+        /// additionally hides every group/subgroup left without one visible entry and
+        /// clears its shortcut so a hidden group can never open an empty menu, then
+        /// hides separators left dangling by the hiding (first/last/adjacent-to-nothing).
+        /// Leaf entries (NavItem or direct dialog handlers) are never touched here.
+        /// Permission enforcement stays in the BLL - presentation only.</summary>
+        private static void HideUnauthorizedAndEmpty(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem item in items)
+            {
+                ToolStripMenuItem menu = item as ToolStripMenuItem;
+                if (menu != null)
+                {
+                    HideUnauthorizedAndEmpty(menu.DropDownItems);
+                }
+            }
+            foreach (ToolStripItem item in items)
+            {
+                ToolStripMenuItem menu = item as ToolStripMenuItem;
+                if (menu == null || menu.DropDownItems.Count == 0)
+                {
+                    continue;
+                }
+                bool hasVisibleChild = false;
+                foreach (ToolStripItem child in menu.DropDownItems)
+                {
+                    if (child.Available)
+                    {
+                        hasVisibleChild = true;
+                        break;
+                    }
+                }
+                if (!hasVisibleChild)
+                {
+                    menu.Available = false;
+                    menu.ShortcutKeys = Keys.None;
+                }
+            }
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (!(items[i] is ToolStripSeparator))
+                {
+                    continue;
+                }
+                bool before = false;
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    if (!(items[j] is ToolStripSeparator) && items[j].Available)
+                    {
+                        before = true;
+                        break;
+                    }
+                }
+                bool after = false;
+                for (int j = i + 1; j < items.Count; j++)
+                {
+                    if (!(items[j] is ToolStripSeparator) && items[j].Available)
+                    {
+                        after = true;
+                        break;
+                    }
+                }
+                if (!before || !after)
+                {
+                    items[i].Available = false;
+                }
+            }
         }
 
         /// <summary>P3c: walks a menu subtree and returns the
@@ -459,14 +562,31 @@ namespace HR.UI.UI
                 {
                     user = user + " (مسؤول النظام)";
                 }
+                else
+                {
+                    try
+                    {
+                        string roleName = UserBLL.CurrentRoleDisplayName();
+                        if (!string.IsNullOrEmpty(roleName))
+                        {
+                            user = user + " (" + roleName + ")";
+                        }
+                    }
+                    catch (Exception roleError)
+                    {
+                        Logger.LogError(roleError, "FrmMain.RefreshInfoBar.Role");
+                    }
+                }
                 _infoBarLabel.Text = "الشركة: " + company
                     + "    |    الفرع: " + branchText
                     + "    |    السنة المالية: " + fiscal
                     + "    |    المستخدم: " + user;
+                UpdateConnectionStatus(true);
             }
             catch (Exception unexpected)
             {
                 Logger.LogError(unexpected, "FrmMain.RefreshInfoBar");
+                UpdateConnectionStatus(false);
             }
             RefreshBackupStatus();
         }
@@ -498,6 +618,30 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmMain.RefreshBackupStatus");
             }
+        }
+
+        /// <summary>Date/time shown in the status bar; refreshed on the 60-second
+        /// timer tick (minute display precision matches the tick, no extra timer).</summary>
+        private void RefreshClock()
+        {
+            if (_statusClock == null || IsDisposed)
+            {
+                return;
+            }
+            _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        }
+
+        /// <summary>Connection state derived from the periodic info-bar refresh:
+        /// the cycle queries the database through the BLL, so its outcome IS the
+        /// last known connection result. Never throws.</summary>
+        private void UpdateConnectionStatus(bool connected)
+        {
+            if (_statusConnection == null || IsDisposed)
+            {
+                return;
+            }
+            _statusConnection.Text = connected ? "الاتصال: متصل" : "الاتصال: منقطع";
+            _statusConnection.ForeColor = connected ? SystemColors.ControlText : Theme.StatusBad;
         }
 
         /// <summary>Ctrl+W closes the active MDI child exactly like its tab close box;
@@ -820,6 +964,22 @@ namespace HR.UI.UI
             status.Items.Add(_statusBackup);
             status.Items.Add(new ToolStripStatusLabel("            "));
             status.Items.Add(_statusAlerts);
+
+            // 6.3 status bar: the active engine (read-only, fixed per session), the
+            // connection state driven by the 60-second refresh cycle, and the clock.
+            ToolStripStatusLabel statusEngine = new ToolStripStatusLabel();
+            statusEngine.Text = "قاعدة البيانات: " + DatabaseBLL.ActiveEngineName();
+            _statusConnection = new ToolStripStatusLabel();
+            _statusConnection.Text = "الاتصال: -";
+            _statusClock = new ToolStripStatusLabel();
+            RefreshClock();
+            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(statusEngine);
+            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(_statusConnection);
+            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(_statusClock);
+
             Controls.Add(status);
             RefreshAlertsCounter();
         }
@@ -839,6 +999,10 @@ namespace HR.UI.UI
                 if (_lastAlertsCount.HasValue && count > _lastAlertsCount.Value)
                 {
                     ShowAlertToast(count);
+                }
+                if (_menuAlerts != null)
+                {
+                    _menuAlerts.Text = "تنبيهات: " + count;
                 }
                 _lastAlertsCount = count;
             }

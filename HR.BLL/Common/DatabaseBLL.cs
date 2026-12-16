@@ -79,6 +79,15 @@ namespace HR.BLL
             AppContext.RequireAnyPermission(new string[] { "Settings.Manage", "Database.Cleanup" });
         }
 
+        /// <summary>Display name of the active database engine for the main shell
+        /// status bar (6.3). Read-only and non-sensitive - the same fact the setup
+        /// screen already shows - so no permission gate applies; the engine cannot
+        /// change within a running session.</summary>
+        public static string ActiveEngineName()
+        {
+            return Db.IsPostgreSqlActive ? "PostgreSQL" : "Access (Jet)";
+        }
+
         /// <summary>Snapshot of database facts for the monitoring screen (never throws for a closed DB).</summary>
         public static DatabaseInfo GetInfo()
         {

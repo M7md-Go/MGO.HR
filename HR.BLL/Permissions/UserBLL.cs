@@ -325,6 +325,20 @@ namespace HR.BLL
             return UserDAL.GetAllRoles();
         }
 
+        /// <summary>Display name of the signed-in user's own role for the main shell
+        /// info bar (6.3): a self-read of the session user's role only - no other
+        /// role data is exposed, so no permission gate applies (users always see
+        /// their own role). Returns null when there is no session or role.</summary>
+        public static string CurrentRoleDisplayName()
+        {
+            if (AppContext.CurrentUser == null || AppContext.CurrentUser.RoleId == null)
+            {
+                return null;
+            }
+            Role role = UserDAL.GetRole(AppContext.CurrentUser.RoleId.Value);
+            return role != null ? role.RoleName : null;
+        }
+
         /// <summary>Creates a non-admin role (unique Arabic-validated name, audit "Roles.Create").</summary>
         public static int CreateRole(string roleName)
         {
