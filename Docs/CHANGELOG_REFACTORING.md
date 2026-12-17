@@ -883,3 +883,25 @@
 - **التحقق:** count==1 لكل مرساة؛ AcceptButton/CancelButton = 1 بالضبط لكل ملف بعد الكتابة؛ توازن الأقواس؛ مسح C#5 نظيف؛ الملفات بلا BOM (محفوظ)؛ شجرة العمل تلمس الملفات الخمسة فقط.
 - **ما لم يُختبر (بصدق):** سلوك لوحة المفاتيح التفاعلي (مسارات تركيز Enter/Esc) — سلوك تشغيلي حقيقي تغطيه مراجعة G5 اليدوية. البوابة = CI أخضر: Passed: 155, Failed: 0 (تشغيل 49999723049، كومِيت `935b9e6`).
 - **التراجع:** revert فردي لهذا الكومِيت.
+
+## 6.7-أ — البحث والفلاتر: توحيد «Enter للتطبيق» على حقول الفلترة النصية (المرحلة الثانية — الوحدة العشرون)
+
+**النطاق:** 14 شاشة قوائم تملك حقول فلترة نصية كانت تُقرأ فقط عند النقر على زر التحديث/التحميل، بلا أي حدث لوحة مفاتيح — بعكس النمط المرجعي FrmEmployees (`_txtSearch` KeyDown→Enter→بحث). الفحص المصنَّف أثبت أن ثلاث شاشات فقط كانت موصلة سلفًا: FrmEmployees وFrmSickCycles وFrmDbTableData.
+
+**التنفيذ (+136/−0، 14 ملفًا، 15 توصيلة):**
+- كل حقل من الحقول المدرجة يحصل على `KeyDown += delegate(object sender, KeyEventArgs e)` يفحص `Keys.Enter` ثم يستدعي **نفس الدالة** التي يستدعيها الزر الشقيق، مع `e.Handled = true; e.SuppressKeyPress = true;` — مطابقًا حرفيًا لنمط FrmEmployees.
+- `Reload()`: FrmLeaves وFrmMissions وFrmOvertime وFrmPenalties وFrmLongLeaves وFrmLeavePermissions وFrmAdjustments وFrmAttendanceExceptions وFrmEmployeeHistory وFrmEmployeeSchedule.
+- FrmAuditLog: الحقلان معًا (`_txtAction` و`_txtTable`) → `Reload()`.
+- `LoadPeriods()`: FrmPartTime. `LoadEmployees()`: FrmBalanceEntry (`_txtFilter`). `LoadBalances()`: FrmLeaveBalances.
+
+**الاستثناءات المقصودة:**
+- FrmAttendanceCalc: `_txtEmployee` مُدخل لعملية تشغيل ثقيلة عبر `Theme.RunBusy` — Enter يجب ألا يطلق احتسابًا.
+- FrmEmployeeFiles: `_txtCategory`/`_txtNotes` مُدخلات إضافة مرفق، وليست فلاتر.
+
+**ملاحظات سلوك:** فلاتر نص الموظف تُحلّ عبر `EmployeeResolve.ToId/FromText`؛ النص الغامض أو غير المطابق يرمي `BusinessException` تعالجها كتل catch القائمة في كل Reload عبر `Theme.ShowError` — أي أن Enter يطابق زر التحديث سلوكيًا بالكامل. القوائم المنسدلة في FrmLeaves وFrmAttendanceExceptions كانت تعيد التحميل عند `SelectedIndexChanged` سلفًا؛ هذه الوحدة تسد فجوة الحقول النصية فقط. صفر تغيير في BLL/DAL أو قواعد العمل؛ csproj لم يُمَسّ (تجميع glob).
+
+**التحقق:** count==1 لكل مرساة قبل الكتابة؛ 15 توصيلة KeyDown بالعدد الصحيح وبالأجسام المتوقعة؛ توازن الأقواس؛ مسح C#5 نظيف على الأسطر المضافة؛ ترميز UTF-8 حقيقي بلا BOM (محفوظ)؛ الشجرة تلمس 14 ملفًا فقط.
+
+**ما لم يُختبر (بصدق):** السلوك التشغيلي الحقيقي للوحة المفاتيح ومراجعة RTL — تغطيه مراجعة G5 اليدوية. البوابة = CI أخضر: Passed: 155, Failed: 0 (تشغيل 50030779505، كومِيت `c20699b`).
+
+**التراجع:** revert فردي لهذا الكومِيت.
