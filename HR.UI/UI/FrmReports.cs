@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -7,11 +7,14 @@ using HR.Entities;
 using HR.Helpers;
 using HR.Services;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
     /// Reports browser (rule 19): selects one of the nine reports, applies the
-    /// shared filters, previews the ReportData grid and exports to Excel.
+    /// shared filters, previews the ReportData grid and exports to Excel
+    /// or CSV (UTF-8).
     /// This form is read-only; it only calls HR.Services.ReportEngine which
     /// composes read-only DAL queries (no writes, no permission required to
     /// view, per design decision D5/Phase 9). Export is SpreadsheetML 2003
@@ -29,7 +32,8 @@ namespace HR.UI.UI
             "Absences", "AttendanceExceptions", "AdjustmentsReport",
             "PublicHolidaysReport", "SchedulesReport", "DevicesReport",
             "EmployeeHistoryReport",
-            "UsersReport", "LoginHistoryReport", "AuditTrail"
+            "UsersReport", "LoginHistoryReport", "AuditTrail",
+            "ScheduleCoverage"
         };
 
         /// <summary>Admin-scoped reports hidden from users without any admin key
@@ -46,7 +50,8 @@ namespace HR.UI.UI
             false, false, false, false, false, false,
             false, false, false, false, false, false,
             false, false, false,
-            true, true, true
+            true, true, true,
+            false
         };
 
         private static readonly string[] ReportNames = new string[]
@@ -74,7 +79,8 @@ namespace HR.UI.UI
             "سجل تغييرات موظف",
             "المستخدمون والأدوار",
             "سجل محاولات الدخول",
-            "سجل العمليات (التدقيق)"
+            "سجل العمليات (التدقيق)",
+            "تغطية الورديات الشهرية (يوم بيوم)"
         };
 
         private static readonly string[] FilterModes = new string[]
@@ -86,7 +92,8 @@ namespace HR.UI.UI
             "None", "None", "Status",
             "None", "None", "None",
             "None",
-            "None", "None", "None"
+            "None", "None", "None",
+            "None"
         };
 
         private static readonly string[] StatusValues = new string[]
@@ -109,6 +116,34 @@ namespace HR.UI.UI
             "كل الأنواع", "إنذار", "خصم", "جزاء", "غياب", "مخالفة"
         };
 
+        /// <summary>IA-3 (phase 3): the reports browser is classified by owning
+        /// unit — a category combo filters the report combo; display-only
+        /// redistribution, no report logic changes. ReportCategories aligns
+        /// index-by-index with ReportCodes/ReportNames/FilterModes.</summary>
+        private static readonly string[] CategoryCodes = new string[]
+        {
+            "Attendance", "Fingerprints", "Leaves", "Schedules", "Workforce", "Requests", "System"
+        };
+
+        private static readonly string[] CategoryNames = new string[]
+        {
+            "الحضور والغياب", "البصمات والأجهزة", "الإجازات", "الجدولة والورديات", "الموظفون", "المهمّات والعقوبات والإضافي", "النظام والإدارة"
+        };
+
+        private static readonly string[] ReportCategories = new string[]
+        {
+            "Attendance", "Attendance", "Attendance", "Attendance", "Attendance",
+            "Leaves", "Requests", "Requests", "Requests",
+            "Fingerprints", "Workforce",
+            "Leaves", "Leaves", "Requests",
+            "Attendance", "Attendance", "Attendance", "Attendance",
+            "Schedules", "Fingerprints",
+            "Workforce",
+            "System", "System", "System",
+            "Schedules"
+        };
+
+        private ComboBox _cboCategory;
         private ComboBox _cboReport;
         private ComboBox _cboDepartment;
         private TextBox _txtEmployee;
@@ -120,11 +155,14 @@ namespace HR.UI.UI
         private Button _btnRefresh;
         private Button _btnPrint;
         private Button _btnExport;
+        private Button _btnExportCsv;
         private DataGridView _grid;
         private ReportData _report;
         /// <summary>Displayed-index -> full-array index (admin reports are
         /// hidden from the combo when the user lacks the admin keys).</summary>
         private List<int> _reportIndexes;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmReports()
         {
@@ -154,6 +192,38 @@ namespace HR.UI.UI
             toolbar.WrapContents = true;
             toolbar.Padding = new Padding(6, 8, 6, 4);
 
+            Label lblCategory = new Label();
+            lblCategory.Text = "الوحدة:";
+            lblCategory.AutoSize = true;
+            lblCategory.Margin = new Padding(3, 10, 3, 0);
+
+            _cboCategory = new ComboBox();
+            _cboCategory.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboCategory.Width = 150;
+            for (int c = 0; c < CategoryCodes.Length; c++)
+            {
+                bool hasVisibleReport = false;
+                for (int i = 0; i < ReportNames.Length; i++)
+                {
+                    if (string.Equals(ReportCategories[i], CategoryCodes[c], StringComparison.Ordinal) &&
+                        (!ReportAdminOnly[i] || AppContext.HasAnyPermission(AdminReportKeys)))
+                    {
+                        hasVisibleReport = true;
+                        break;
+                    }
+                }
+                if (hasVisibleReport)
+                {
+                    _cboCategory.Items.Add(CategoryNames[c]);
+                }
+            }
+            if (_cboCategory.Items.Count > 0)
+            {
+                _cboCategory.SelectedIndex = 0;
+            }
+            _cboCategory.SelectedIndexChanged += delegate { RepopulateReports(); UpdateFilterItems(); UpdateHint(); };
+            _cboCategory.Margin = new Padding(3, 8, 3, 0);
+
             Label lblReport = new Label();
             lblReport.Text = "التقرير:";
             lblReport.AutoSize = true;
@@ -163,16 +233,7 @@ namespace HR.UI.UI
             _cboReport.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboReport.Width = 140;
             _reportIndexes = new List<int>();
-            for (int i = 0; i < ReportNames.Length; i++)
-            {
-                if (ReportAdminOnly[i] && !AppContext.HasAnyPermission(AdminReportKeys))
-                {
-                    continue; // admin-scoped reports stay invisible to normal users
-                }
-                _reportIndexes.Add(i);
-                _cboReport.Items.Add(ReportNames[i]);
-            }
-            _cboReport.SelectedIndex = 0;
+            RepopulateReports();
             _cboReport.SelectedIndexChanged += delegate { UpdateFilterItems(); UpdateHint(); };
             _cboReport.Margin = new Padding(3, 8, 3, 0);
 
@@ -253,6 +314,14 @@ namespace HR.UI.UI
             _btnExport.Enabled = false;
             _btnExport.Click += delegate { OnExportClick(); };
 
+            _btnExportCsv = new Button();
+            _btnExportCsv.Text = "تصدير CSV";
+            _btnExportCsv.Height = 30;
+            _btnExportCsv.Enabled = false;
+            _btnExportCsv.Click += delegate { OnExportCsvClick(); };
+
+            toolbar.Controls.Add(lblCategory);
+            toolbar.Controls.Add(_cboCategory);
             toolbar.Controls.Add(lblReport);
             toolbar.Controls.Add(_cboReport);
             toolbar.Controls.Add(lblDepartment);
@@ -269,6 +338,9 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_btnPrint);
             toolbar.Controls.Add(_btnExport);
+            toolbar.Controls.Add(_btnExportCsv);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -278,7 +350,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد بيانات لهذا التقرير ضمن الفلاتر المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -292,6 +366,41 @@ namespace HR.UI.UI
         {
             int displayIndex = _cboReport.SelectedIndex >= 0 ? _cboReport.SelectedIndex : 0;
             return displayIndex < _reportIndexes.Count ? _reportIndexes[displayIndex] : 0;
+        }
+
+        /// <summary>Code of the currently selected owning unit (category).</summary>
+        private string CurrentCategoryCode()
+        {
+            int index = _cboCategory.SelectedIndex >= 0 ? _cboCategory.SelectedIndex : 0;
+            return index < CategoryCodes.Length ? CategoryCodes[index] : CategoryCodes[0];
+        }
+
+        /// <summary>Refills the report combo with the visible reports of the
+        /// selected unit; the admin-scoped hiding rule is re-applied here.
+        /// Filters/hints are refreshed by the callers because keeping the
+        /// same display index may still change the underlying report.</summary>
+        private void RepopulateReports()
+        {
+            _cboReport.Items.Clear();
+            _reportIndexes.Clear();
+            string category = CurrentCategoryCode();
+            for (int i = 0; i < ReportNames.Length; i++)
+            {
+                if (!string.Equals(ReportCategories[i], category, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (ReportAdminOnly[i] && !AppContext.HasAnyPermission(AdminReportKeys))
+                {
+                    continue; // admin-scoped reports stay invisible to normal users
+                }
+                _reportIndexes.Add(i);
+                _cboReport.Items.Add(ReportNames[i]);
+            }
+            if (_cboReport.Items.Count > 0)
+            {
+                _cboReport.SelectedIndex = 0;
+            }
         }
 
         private void LoadDepartments()
@@ -464,6 +573,10 @@ namespace HR.UI.UI
             {
                 _lblHint.Text = "الشهر من تاريخ البداية — حالة الجدول تعرض في سطر الفترة";
             }
+            else if (code == "ScheduleCoverage")
+            {
+                _lblHint.Text = "الشهر من تاريخ البداية — يعتمد على الجدول المحفوظ لذاك الشهر";
+            }
             else if (code == "EmployeeHistoryReport")
             {
                 _lblHint.Text = "يتطلب تحديد الموظف في فلتر الموظف";
@@ -480,17 +593,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         /// <summary>Builds the selected report from the shared filters.</summary>
@@ -566,9 +669,7 @@ namespace HR.UI.UI
                 }
                 else if (code == "LeaveSummaryByType")
                 {
-                    DateTime fiscalFrom = LeaveBLL.FiscalStart(fromDate.Year);
-                    DateTime fiscalTo = fiscalFrom.AddYears(1).AddDays(-1);
-                    _report = ReportEngine.LeaveSummaryByType(fiscalFrom, fiscalTo);
+                    _report = ReportEngine.LeaveSummaryByType(LeaveBLL.FiscalStart(fromDate.Year), LeaveBLL.FiscalEnd(fromDate.Year));
                 }
                 else if (code == "OvertimeSummary")
                 {
@@ -593,6 +694,10 @@ namespace HR.UI.UI
                 else if (code == "SchedulesReport")
                 {
                     _report = ReportEngine.SchedulesReport(fromDate.Year, fromDate.Month);
+                }
+                else if (code == "ScheduleCoverage")
+                {
+                    _report = ReportEngine.ScheduleCoverage(fromDate.Year, fromDate.Month);
                 }
                 else if (code == "DevicesReport")
                 {
@@ -650,6 +755,8 @@ namespace HR.UI.UI
             _grid.Rows.Clear();
             if (_report == null)
             {
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
                 return;
             }
             foreach (ReportColumn column in _report.Columns)
@@ -677,7 +784,10 @@ namespace HR.UI.UI
                     row.Cells[i].Value = _report.TotalsRow[i];
                 }
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             _btnExport.Enabled = true;
+            _btnExportCsv.Enabled = true;
         }
 
         /// <summary>
@@ -723,6 +833,41 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmReports.OnExportClick");
                 Theme.ShowError("حدث خطأ أثناء تصدير التقرير إلى Excel.");
+            }
+        }
+
+        /// <summary>
+        /// Exports the last previewed report to CSV with UTF-8 BOM through
+        /// HR.Services.CsvWriter — the M1 tool moved here from
+        /// FrmMonthlySchedule (phase 3, owner-approved).
+        /// </summary>
+        private void OnExportCsvClick()
+        {
+            if (_report == null)
+            {
+                Theme.ShowInfo("اعرض التقرير أولاً قبل التصدير.");
+                return;
+            }
+            SaveFileDialog dialog = new SaveFileDialog();
+            dialog.Filter = "CSV (*.csv)|*.csv";
+            dialog.FileName = "تقرير.csv";
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+            try
+            {
+                string path = CsvWriter.Export(_report, dialog.FileName);
+                Theme.ShowInfo("تم تصدير التقرير بنجاح:\n" + path);
+            }
+            catch (BusinessException expected)
+            {
+                Theme.ShowError(expected.Message);
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmReports.OnExportCsvClick");
+                Theme.ShowError("حدث خطأ أثناء تصدير التقرير إلى CSV.");
             }
         }
 

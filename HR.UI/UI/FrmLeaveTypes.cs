@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -21,6 +23,8 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<LeaveType> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLeaveTypes()
         {
@@ -74,6 +78,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -103,7 +109,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد أنواع إجازات معرّفة — أضف نوعًا جديدًا للبدء.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -149,6 +157,8 @@ namespace HR.UI.UI
                     row.Cells["IsPaid"].Value = type.IsPaid == true ? "نعم" : "لا";
                     row.Cells["RequiresDoc"].Value = type.RequiresDoc == true ? "نعم" : "لا";
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

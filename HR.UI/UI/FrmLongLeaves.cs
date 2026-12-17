@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -31,6 +33,8 @@ namespace HR.UI.UI
         private Button _btnEnd;
         private DataGridView _grid;
         private List<LongLeaveView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLongLeaves()
         {
@@ -91,6 +95,15 @@ namespace HR.UI.UI
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnAdd = new Button();
             _btnAdd.Text = "طلب إجازة";
@@ -127,6 +140,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnApprove);
             toolbar.Controls.Add(_btnReject);
             toolbar.Controls.Add(_btnEnd);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -138,7 +153,9 @@ namespace HR.UI.UI
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _grid.SelectionChanged += delegate { UpdateStatusIndicators(); };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد طلبات إجازات طويلة في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -204,17 +221,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         private int? SelectedTypeId()
@@ -270,6 +277,8 @@ namespace HR.UI.UI
                     row.Cells["Reason"].Value = request.Reason;
                     row.Cells["Notes"].Value = request.Notes;
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
@@ -292,7 +301,7 @@ namespace HR.UI.UI
             {
                 return string.Empty;
             }
-            int days = (request.ToDate.Value.Date - request.FromDate.Value.Date).Days + 1;
+            int days = LongLeaveBLL.CalendarDays(request.FromDate.Value.Date, request.ToDate.Value.Date);
             return days.ToString() + " يوماً";
         }
 

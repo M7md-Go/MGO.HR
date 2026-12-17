@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using System.Text;
 using HR.Entities;
 
@@ -9,7 +9,7 @@ namespace HR.DAL
     /// <summary>All Employees table access. SQL lives here only — never in Forms.</summary>
     public static class EmployeeDAL
     {
-        private static Employee MapRow(OleDbDataReader reader)
+        private static Employee MapRow(DbDataReader reader)
         {
             Employee employee = new Employee();
             employee.EmployeeId = reader.GetInt32(0);
@@ -73,7 +73,7 @@ namespace HR.DAL
         {
             StringBuilder sql = new StringBuilder(
                 "SELECT TOP " + filter.PageSize + " " + SelectColumns + " FROM Employees WHERE 1 = 1");
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
 
             if (!filter.IncludeArchived)
             {
@@ -102,6 +102,16 @@ namespace HR.DAL
                 sql.Append(" AND JobTitleId = ?");
                 parameters.Add(Db.PNullableId(filter.JobTitleId));
             }
+            if (filter.HireDateFrom != null)
+            {
+                sql.Append(" AND HireDate >= ?");
+                parameters.Add(Db.PDate(filter.HireDateFrom));
+            }
+            if (filter.HireDateTo != null)
+            {
+                sql.Append(" AND HireDate <= ?");
+                parameters.Add(Db.PDate(filter.HireDateTo));
+            }
             if (!string.IsNullOrWhiteSpace(filter.Status))
             {
                 sql.Append(" AND Status = ?");
@@ -117,6 +127,19 @@ namespace HR.DAL
             return Db.ReadList(sql.ToString(), MapRow, parameters.ToArray());
         }
 
+        /// <summary>Duplicate-national-id probe (soft-deleted rows excluded);
+        /// excludeEmployeeId exempts the row being edited. SQL lives here only.</summary>
+        public static bool NationalIdExists(string nationalId, int? excludeEmployeeId)
+        {
+            string sql = "SELECT COUNT(*) FROM Employees WHERE NationalId = ? AND IsDeleted = 0";
+            if (excludeEmployeeId != null)
+            {
+                sql = sql + " AND EmployeeId <> ?";
+                return Db.Count(sql, Db.P(nationalId), Db.PNullableId(excludeEmployeeId)) > 0;
+            }
+            return Db.Count(sql, Db.P(nationalId)) > 0;
+        }
+
         /// <summary>Sequential codes ordered after lastCode (used for grid pagination).</summary>
         public static long CountAll()
         {
@@ -129,45 +152,45 @@ namespace HR.DAL
             string sql = "INSERT INTO Employees (EmployeeCode, NationalId, FullNameAr, FullNameEn, Gender, BirthDate, HireDate, EndDate, CompanyId, BranchId, DepartmentId, SectionId, JobTitleId, ActualJobId, EmployeeStatusId, QualificationId, EmploymentType, Phone, Email, Address, PhotoPath, DeviceEnrollNumber, ShiftGroupCode, ContractHours, Salary, Status, IsDeleted, Notes, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, FirstWorkDate, NominalHireDate, JobKeepDate) " +
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             int newId = 0;
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(employee.EmployeeCode));
-                    command.Parameters.Add(Db.P(employee.NationalId));
-                    command.Parameters.Add(Db.P(employee.FullNameAr));
-                    command.Parameters.Add(Db.P(employee.FullNameEn));
-                    command.Parameters.Add(Db.P(employee.Gender));
-                    command.Parameters.Add(Db.PDate(employee.BirthDate));
-                    command.Parameters.Add(Db.PDateRequired(employee.HireDate));
-                    command.Parameters.Add(Db.PDate(employee.EndDate));
-                    command.Parameters.Add(Db.PNullableId(employee.CompanyId));
-                    command.Parameters.Add(Db.PNullableId(employee.BranchId));
-                    command.Parameters.Add(Db.PNullableId(employee.DepartmentId));
-                    command.Parameters.Add(Db.PNullableId(employee.SectionId));
-                    command.Parameters.Add(Db.PNullableId(employee.JobTitleId));
-                    command.Parameters.Add(Db.PNullableId(employee.ActualJobId));
-                    command.Parameters.Add(Db.PNullableId(employee.EmployeeStatusId));
-                    command.Parameters.Add(Db.PNullableId(employee.QualificationId));
-                    command.Parameters.Add(Db.P(employee.EmploymentType));
-                    command.Parameters.Add(Db.P(employee.Phone));
-                    command.Parameters.Add(Db.P(employee.Email));
-                    command.Parameters.Add(Db.P(employee.Address));
-                    command.Parameters.Add(Db.P(employee.PhotoPath));
-                    command.Parameters.Add(Db.P(employee.DeviceEnrollNumber));
-                    command.Parameters.Add(Db.P(employee.ShiftGroupCode));
-                    command.Parameters.Add(Db.PSingle(employee.ContractHours));
-                    command.Parameters.Add(Db.PCurrency(employee.Salary));
-                    command.Parameters.Add(Db.P(employee.Status));
-                    command.Parameters.Add(Db.PBool(employee.IsDeleted));
-                    command.Parameters.Add(Db.P(employee.Notes));
-                    command.Parameters.Add(Db.PDateRequired(DateTime.Now));
-                    command.Parameters.Add(Db.PNullableId(employee.CreatedBy));
-                    command.Parameters.Add(Db.PDateRequired(DateTime.Now));
-                    command.Parameters.Add(Db.PNullableId(employee.UpdatedBy));
-                    command.Parameters.Add(Db.PDate(employee.FirstWorkDate));
-                    command.Parameters.Add(Db.PDate(employee.NominalHireDate));
-                    command.Parameters.Add(Db.PDate(employee.JobKeepDate));
+                    Db.Add(command, Db.P(employee.EmployeeCode));
+                    Db.Add(command, Db.P(employee.NationalId));
+                    Db.Add(command, Db.P(employee.FullNameAr));
+                    Db.Add(command, Db.P(employee.FullNameEn));
+                    Db.Add(command, Db.P(employee.Gender));
+                    Db.Add(command, Db.PDate(employee.BirthDate));
+                    Db.Add(command, Db.PDateRequired(employee.HireDate));
+                    Db.Add(command, Db.PDate(employee.EndDate));
+                    Db.Add(command, Db.PNullableId(employee.CompanyId));
+                    Db.Add(command, Db.PNullableId(employee.BranchId));
+                    Db.Add(command, Db.PNullableId(employee.DepartmentId));
+                    Db.Add(command, Db.PNullableId(employee.SectionId));
+                    Db.Add(command, Db.PNullableId(employee.JobTitleId));
+                    Db.Add(command, Db.PNullableId(employee.ActualJobId));
+                    Db.Add(command, Db.PNullableId(employee.EmployeeStatusId));
+                    Db.Add(command, Db.PNullableId(employee.QualificationId));
+                    Db.Add(command, Db.P(employee.EmploymentType));
+                    Db.Add(command, Db.P(employee.Phone));
+                    Db.Add(command, Db.P(employee.Email));
+                    Db.Add(command, Db.P(employee.Address));
+                    Db.Add(command, Db.P(employee.PhotoPath));
+                    Db.Add(command, Db.P(employee.DeviceEnrollNumber));
+                    Db.Add(command, Db.P(employee.ShiftGroupCode));
+                    Db.Add(command, Db.PSingle(employee.ContractHours));
+                    Db.Add(command, Db.PCurrency(employee.Salary));
+                    Db.Add(command, Db.P(employee.Status));
+                    Db.Add(command, Db.PBool(employee.IsDeleted));
+                    Db.Add(command, Db.P(employee.Notes));
+                    Db.Add(command, Db.PDateRequired(DateTime.Now));
+                    Db.Add(command, Db.PNullableId(employee.CreatedBy));
+                    Db.Add(command, Db.PDateRequired(DateTime.Now));
+                    Db.Add(command, Db.PNullableId(employee.UpdatedBy));
+                    Db.Add(command, Db.PDate(employee.FirstWorkDate));
+                    Db.Add(command, Db.PDate(employee.NominalHireDate));
+                    Db.Add(command, Db.PDate(employee.JobKeepDate));
                     command.ExecuteNonQuery();
                 }
                 newId = GetIdentity(connection, transaction);
@@ -179,41 +202,41 @@ namespace HR.DAL
         private const string UpdateSql = "UPDATE Employees SET NationalId = ?, FullNameAr = ?, FullNameEn = ?, Gender = ?, BirthDate = ?, HireDate = ?, EndDate = ?, CompanyId = ?, BranchId = ?, DepartmentId = ?, SectionId = ?, JobTitleId = ?, ActualJobId = ?, EmployeeStatusId = ?, QualificationId = ?, EmploymentType = ?, Phone = ?, Email = ?, Address = ?, PhotoPath = ?, DeviceEnrollNumber = ?, ShiftGroupCode = ?, ContractHours = ?, Salary = ?, Status = ?, IsDeleted = ?, Notes = ?, FirstWorkDate = ?, NominalHireDate = ?, JobKeepDate = ?, UpdatedAt = ?, UpdatedBy = ? " +
                                          "WHERE EmployeeId = ?";
 
-        private static void FillUpdateParameters(OleDbCommand command, Employee employee)
+        private static void FillUpdateParameters(DbCommand command, Employee employee)
         {
-            command.Parameters.Add(Db.P(employee.NationalId));
-            command.Parameters.Add(Db.P(employee.FullNameAr));
-            command.Parameters.Add(Db.P(employee.FullNameEn));
-            command.Parameters.Add(Db.P(employee.Gender));
-            command.Parameters.Add(Db.PDate(employee.BirthDate));
-            command.Parameters.Add(Db.PDateRequired(employee.HireDate));
-            command.Parameters.Add(Db.PDate(employee.EndDate));
-            command.Parameters.Add(Db.PNullableId(employee.CompanyId));
-            command.Parameters.Add(Db.PNullableId(employee.BranchId));
-            command.Parameters.Add(Db.PNullableId(employee.DepartmentId));
-            command.Parameters.Add(Db.PNullableId(employee.SectionId));
-            command.Parameters.Add(Db.PNullableId(employee.JobTitleId));
-            command.Parameters.Add(Db.PNullableId(employee.ActualJobId));
-            command.Parameters.Add(Db.PNullableId(employee.EmployeeStatusId));
-            command.Parameters.Add(Db.PNullableId(employee.QualificationId));
-            command.Parameters.Add(Db.P(employee.EmploymentType));
-            command.Parameters.Add(Db.P(employee.Phone));
-            command.Parameters.Add(Db.P(employee.Email));
-            command.Parameters.Add(Db.P(employee.Address));
-            command.Parameters.Add(Db.P(employee.PhotoPath));
-            command.Parameters.Add(Db.P(employee.DeviceEnrollNumber));
-            command.Parameters.Add(Db.P(employee.ShiftGroupCode));
-            command.Parameters.Add(Db.PSingle(employee.ContractHours));
-            command.Parameters.Add(Db.PCurrency(employee.Salary));
-            command.Parameters.Add(Db.P(employee.Status));
-            command.Parameters.Add(Db.PBool(employee.IsDeleted));
-            command.Parameters.Add(Db.P(employee.Notes));
-            command.Parameters.Add(Db.PDate(employee.FirstWorkDate));
-            command.Parameters.Add(Db.PDate(employee.NominalHireDate));
-            command.Parameters.Add(Db.PDate(employee.JobKeepDate));
-            command.Parameters.Add(Db.PDateRequired(DateTime.Now));
-            command.Parameters.Add(Db.PNullableId(employee.UpdatedBy));
-            command.Parameters.Add(Db.P(employee.EmployeeId));
+            Db.Add(command, Db.P(employee.NationalId));
+            Db.Add(command, Db.P(employee.FullNameAr));
+            Db.Add(command, Db.P(employee.FullNameEn));
+            Db.Add(command, Db.P(employee.Gender));
+            Db.Add(command, Db.PDate(employee.BirthDate));
+            Db.Add(command, Db.PDateRequired(employee.HireDate));
+            Db.Add(command, Db.PDate(employee.EndDate));
+            Db.Add(command, Db.PNullableId(employee.CompanyId));
+            Db.Add(command, Db.PNullableId(employee.BranchId));
+            Db.Add(command, Db.PNullableId(employee.DepartmentId));
+            Db.Add(command, Db.PNullableId(employee.SectionId));
+            Db.Add(command, Db.PNullableId(employee.JobTitleId));
+            Db.Add(command, Db.PNullableId(employee.ActualJobId));
+            Db.Add(command, Db.PNullableId(employee.EmployeeStatusId));
+            Db.Add(command, Db.PNullableId(employee.QualificationId));
+            Db.Add(command, Db.P(employee.EmploymentType));
+            Db.Add(command, Db.P(employee.Phone));
+            Db.Add(command, Db.P(employee.Email));
+            Db.Add(command, Db.P(employee.Address));
+            Db.Add(command, Db.P(employee.PhotoPath));
+            Db.Add(command, Db.P(employee.DeviceEnrollNumber));
+            Db.Add(command, Db.P(employee.ShiftGroupCode));
+            Db.Add(command, Db.PSingle(employee.ContractHours));
+            Db.Add(command, Db.PCurrency(employee.Salary));
+            Db.Add(command, Db.P(employee.Status));
+            Db.Add(command, Db.PBool(employee.IsDeleted));
+            Db.Add(command, Db.P(employee.Notes));
+            Db.Add(command, Db.PDate(employee.FirstWorkDate));
+            Db.Add(command, Db.PDate(employee.NominalHireDate));
+            Db.Add(command, Db.PDate(employee.JobKeepDate));
+            Db.Add(command, Db.PDateRequired(DateTime.Now));
+            Db.Add(command, Db.PNullableId(employee.UpdatedBy));
+            Db.Add(command, Db.P(employee.EmployeeId));
         }
 
         /// <summary>
@@ -222,9 +245,9 @@ namespace HR.DAL
         /// </summary>
         public static void UpdateWithHistory(Employee employee, Employee oldEmployee, string diffText, int? userId)
         {
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(UpdateSql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(UpdateSql, connection, transaction))
                 {
                     FillUpdateParameters(command, employee);
                     command.ExecuteNonQuery();
@@ -247,9 +270,9 @@ namespace HR.DAL
 
         public static void Update(Employee employee)
         {
-            Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(UpdateSql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(UpdateSql, connection, transaction))
                 {
                     FillUpdateParameters(command, employee);
                     command.ExecuteNonQuery();
@@ -309,9 +332,9 @@ namespace HR.DAL
             Db.ExecuteNonQuery(sql, Db.P(status), Db.PDateRequired(DateTime.Now), Db.PNullableId(userId), Db.P(employeeId));
         }
 
-        private static int GetIdentity(OleDbConnection connection, OleDbTransaction transaction)
+        private static int GetIdentity(DbConnection connection, DbTransaction transaction)
         {
-            using (OleDbCommand identityCommand = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+            using (DbCommand identityCommand = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
             {
                 object result = identityCommand.ExecuteScalar();
                 return Convert.ToInt32(result);
@@ -328,10 +351,24 @@ namespace HR.DAL
                 "FROM (Employees e LEFT JOIN Departments dep ON e.DepartmentId = dep.DepartmentId) " +
                 "WHERE e.IsDeleted = 0 " +
                 "GROUP BY dep.DepartmentName";
-            return Db.ReadList(sql, delegate(OleDbDataReader reader)
+            return Db.ReadList(sql, delegate(DbDataReader reader)
             {
                 DepartmentCount count = new DepartmentCount();
                 count.DepartmentName = reader.IsDBNull(0) ? null : reader.GetString(0);
+                count.EmployeeCount = reader.GetInt32(1);
+                return count;
+            });
+        }
+
+        /// <summary>Non-deleted employees grouped by lifecycle Status
+        /// (Active/Suspended/Archived); feeds the dashboard status chart.</summary>
+        public static List<StatusCount> CountByStatus()
+        {
+            string sql = "SELECT Status, COUNT(*) FROM Employees WHERE IsDeleted = 0 GROUP BY Status";
+            return Db.ReadList(sql, delegate(DbDataReader reader)
+            {
+                StatusCount count = new StatusCount();
+                count.Status = reader.IsDBNull(0) ? null : reader.GetString(0);
                 count.EmployeeCount = reader.GetInt32(1);
                 return count;
             });

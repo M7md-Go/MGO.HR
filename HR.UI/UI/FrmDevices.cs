@@ -7,6 +7,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -31,6 +33,8 @@ namespace HR.UI.UI
         private Button _btnDiagnose;
         private DataGridView _grid;
         private List<Device> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmDevices()
         {
@@ -133,6 +137,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnDownload);
             toolbar.Controls.Add(_btnDownloadAll);
             toolbar.Controls.Add(_btnLogs);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -142,7 +148,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد أجهزة بصمة مسجلة — أضف جهازًا جديدًا للبدء.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -215,6 +223,8 @@ namespace HR.UI.UI
                     row.Cells["LastStatus"].Value = TranslateStatus(device.LastStatus);
                     row.Cells["IsActive"].Value = device.IsActive == true ? "نعم" : "لا";
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (Exception unexpected)
             {

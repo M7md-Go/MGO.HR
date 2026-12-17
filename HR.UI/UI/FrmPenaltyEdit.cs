@@ -42,20 +42,24 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 420);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblAttDate = new Label();
+            Theme.StyleFieldLabel(lblAttDate);
             lblAttDate.Text = "تاريخ المخالفة:";
             lblAttDate.Location = new Point(20, 77);
             lblAttDate.Size = new Size(130, 22);
@@ -67,6 +71,7 @@ namespace HR.UI.UI
             _dtpAtt.ShowCheckBox = true;
 
             Label lblPenaltyDate = new Label();
+            Theme.StyleFieldLabel(lblPenaltyDate);
             lblPenaltyDate.Text = "تاريخ الجزاء *:";
             lblPenaltyDate.Location = new Point(20, 112);
             lblPenaltyDate.Size = new Size(130, 22);
@@ -77,16 +82,20 @@ namespace HR.UI.UI
             _dtpPenalty.Size = new Size(280, 26);
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "النوع *:";
             lblType.Location = new Point(20, 147);
             lblType.Size = new Size(130, 22);
 
             _cboType = new ComboBox();
+
+            Theme.StyleInput(_cboType);
             _cboType.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboType.Location = new Point(155, 143);
             _cboType.Size = new Size(280, 26);
 
             Label lblAmount = new Label();
+            Theme.StyleFieldLabel(lblAmount);
             lblAmount.Text = "القيمة:";
             lblAmount.Location = new Point(20, 182);
             lblAmount.Size = new Size(130, 22);
@@ -100,11 +109,14 @@ namespace HR.UI.UI
             _numAmount.Value = 0;
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 217);
             lblReason.Size = new Size(130, 22);
 
             _txtReason = new TextBox();
+
+            Theme.StyleInput(_txtReason);
             _txtReason.Location = new Point(155, 213);
             _txtReason.Size = new Size(280, 60);
             _txtReason.Multiline = true;
@@ -114,12 +126,14 @@ namespace HR.UI.UI
             _btnSave.Location = new Point(305, 360);
             _btnSave.Size = new Size(130, 34);
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             _btnCancel = new Button();
             _btnCancel.Text = "إلغاء";
             _btnCancel.Location = new Point(20, 360);
             _btnCancel.Size = new Size(130, 34);
             _btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(_btnCancel);
 
             Controls.Add(lblEmployee);
             Controls.Add(_txtEmployee);

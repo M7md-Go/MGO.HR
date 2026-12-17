@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -28,6 +30,8 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<Shift> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmShifts()
         {
@@ -93,6 +97,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnToggle);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -105,7 +111,9 @@ namespace HR.UI.UI
                 }
             };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد ورديات معرّفة — أضف وردية جديدة للبدء.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -201,6 +209,8 @@ namespace HR.UI.UI
             _grid.Rows.Clear();
             if (_rows == null)
             {
+                ListScreens.UpdateCount(_lblCount, 0);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, 0);
                 return;
             }
             foreach (Shift shift in _rows)
@@ -223,6 +233,8 @@ namespace HR.UI.UI
                     _grid.Rows[index].Cells[10].Style.ForeColor = Theme.StatusWarn;
                 }
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
         }
 
         private static string FormatHours(float? hours)

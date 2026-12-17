@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
 using HR.BLL;
+using HR.BLL.LeaveManagement;
 using HR.Entities;
 using HR.Helpers;
 
@@ -43,30 +45,37 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 400);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "نوع الإجازة *:";
             lblType.Location = new Point(20, 77);
             lblType.Size = new Size(130, 22);
 
             _cboType = new ComboBox();
+
+            Theme.StyleInput(_cboType);
             _cboType.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboType.Location = new Point(155, 73);
             _cboType.Size = new Size(280, 26);
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "تاريخ البداية *:";
             lblStart.Location = new Point(20, 112);
             lblStart.Size = new Size(130, 22);
@@ -77,6 +86,7 @@ namespace HR.UI.UI
             _dtpStart.Size = new Size(280, 26);
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "تاريخ النهاية *:";
             lblEnd.Location = new Point(20, 147);
             lblEnd.Size = new Size(130, 22);
@@ -87,11 +97,14 @@ namespace HR.UI.UI
             _dtpEnd.Size = new Size(280, 26);
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 182);
             lblReason.Size = new Size(130, 22);
 
             _txtReason = new TextBox();
+
+            Theme.StyleInput(_txtReason);
             _txtReason.Location = new Point(155, 178);
             _txtReason.Size = new Size(280, 60);
             _txtReason.Multiline = true;
@@ -99,7 +112,7 @@ namespace HR.UI.UI
             _lblBalance = new Label();
             _lblBalance.Location = new Point(20, 250);
             _lblBalance.Size = new Size(415, 40);
-            _lblBalance.ForeColor = Theme.HeaderTextColor;
+            _lblBalance.ForeColor = Theme.BodyTextColor;
 
             _lblStatus = new Label();
             _lblStatus.Location = new Point(20, 295);
@@ -111,12 +124,14 @@ namespace HR.UI.UI
             _btnSave.Location = new Point(305, 340);
             _btnSave.Size = new Size(130, 34);
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             _btnCancel = new Button();
             _btnCancel.Text = "إلغاء";
             _btnCancel.Location = new Point(20, 340);
             _btnCancel.Size = new Size(130, 34);
             _btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(_btnCancel);
 
             _cboType.SelectedIndexChanged += delegate { RefreshBalance(); };
             _dtpStart.ValueChanged += delegate { RefreshBalance(); };
@@ -271,6 +286,35 @@ namespace HR.UI.UI
                 request.StartDate = _dtpStart.Value.Date;
                 request.EndDate = _dtpEnd.Value.Date;
                 request.Reason = (_txtReason.Text ?? string.Empty).Trim();
+
+                // Master-prompt rule 14 - show the REVIEW-severity conflicts
+                // (mission / permission / precondition) BEFORE saving so the
+                // user decides with the facts in front of them. Block-severity
+                // conflicts are enforced again inside LeaveBLL.Create/Update
+                // (the UI check is never the only line of defence).
+                List<LeaveConflict> conflicts = LeaveConflictBLL.Check(
+                    request.EmployeeId ?? 0, request.StartDate ?? DateTime.MinValue,
+                    request.EndDate ?? DateTime.MinValue, _leaveId);
+                List<string> reviews = new List<string>();
+                foreach (LeaveConflict conflict in conflicts)
+                {
+                    if (conflict != null && conflict.Severity == LeaveConflictBLL.SeverityReview)
+                    {
+                        reviews.Add(conflict.Message);
+                    }
+                }
+                if (reviews.Count > 0)
+                {
+                    StringBuilder detail = new StringBuilder();
+                    foreach (string review in reviews)
+                    {
+                        detail.Append("\u2022 ").Append(review).Append("\n");
+                    }
+                    if (!Theme.Confirm("يوجد تعارضات تحتاج مراجعة:\n" + detail.ToString() + "\nهل تريد المتابعة؟"))
+                    {
+                        return;
+                    }
+                }
 
                 if (_leaveId == null)
                 {

@@ -17,6 +17,8 @@ namespace HR.UI.UI
     {
         private DataGridView _grid;
         private List<string> _tables;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmDbTables()
         {
@@ -64,6 +66,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(btnStructure);
             toolbar.Controls.Add(btnData);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -85,7 +89,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miData);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد جداول قابلة للعرض في قاعدة البيانات.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -144,6 +150,8 @@ namespace HR.UI.UI
                         row.Cells["Rows"].Value = "—";
                     }
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

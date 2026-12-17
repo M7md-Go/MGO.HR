@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -26,6 +28,8 @@ namespace HR.UI.UI
         private Button _btnReject;
         private DataGridView _grid;
         private List<OvertimeView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmOvertime()
         {
@@ -92,6 +96,15 @@ namespace HR.UI.UI
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Click += delegate { Reload(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnApprove = new Button();
             _btnApprove.Text = "اعتماد";
@@ -111,6 +124,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(_btnApprove);
             toolbar.Controls.Add(_btnReject);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -137,7 +152,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد حركات إضافي في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -158,17 +175,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         private void Reload()
@@ -210,6 +217,8 @@ namespace HR.UI.UI
                     gridRow.Cells["Source"].Value = fromEngine ? "المحرك" : "يدوي";
                     gridRow.Cells["Status"].Value = OvertimeBLL.StatusName(row.Status);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -15,11 +15,189 @@ namespace HR.UI.UI
 
         public static Color HeaderColor { get { return Color.FromArgb(43, 87, 154); } }
         public static Color HeaderTextColor { get { return Color.White; } }
+        /// <summary>Dark body text for labels on the form default (light grey) background -
+        /// white HeaderTextColor is only for text sitting on HeaderColor surfaces.</summary>
+        public static Color BodyTextColor { get { return Color.FromArgb(45, 55, 70); } }
         public static Color RowAlternateColor { get { return Color.FromArgb(240, 245, 250); } }
         public static Color ToolbarColor { get { return Color.FromArgb(238, 242, 247); } }
         public static Color StatusOk { get { return Color.FromArgb(46, 128, 89); } }
         public static Color StatusWarn { get { return Color.FromArgb(196, 133, 29); } }
         public static Color StatusBad { get { return Color.FromArgb(178, 55, 55); } }
+
+        // ---- Design-system primitives (item 6.2): the single source every
+        // ---- screen must style from. Additive layer over the legacy API;
+        // ---- existing call sites keep their exact behavior.
+
+        /// <summary>Typography scale. The Cairo/Segoe fallback lives only in
+        /// Font(float); screens pick a named size from this scale.</summary>
+        public const float SizePageTitle = 12f;
+        public const float SizeSectionTitle = 11f;
+        public const float SizeBody = 9.75f;
+        public const float SizeGrid = 9.5f;
+        public const float SizeSmall = 9f;
+
+        /// <summary>Spacing scale (pixels) and the fixed chrome heights.</summary>
+        public const int SpaceSmall = 8;
+        public const int SpaceMedium = 12;
+        public const int SpaceLarge = 16;
+        public const int HeaderHeight = 44;
+        public const int DialogButtonHeight = 34;
+        public const int DialogButtonWidth = 150;
+
+        /// <summary>Surfaces and lines: white cards on the light page background,
+        /// a calm border, and the muted grey used for hints and empty states.</summary>
+        public static Color SurfaceColor { get { return Color.White; } }
+        public static Color PageBackColor { get { return Color.FromArgb(246, 248, 251); } }
+        public static Color BorderColor { get { return Color.FromArgb(222, 228, 236); } }
+        public static Color MutedTextColor { get { return Color.FromArgb(140, 150, 165); } }
+        /// <summary>Informational accent (the brand blue) for info pills and links.</summary>
+        public static Color StatusInfo { get { return HeaderColor; } }
+
+        public static Font TitleFont() { return Font(SizePageTitle); }
+        public static Font SectionFont() { return Font(SizeSectionTitle); }
+        public static Font BodyFont() { return Font(SizeBody); }
+        public static Font GridFont() { return Font(SizeGrid); }
+        public static Font SmallFont() { return Font(SizeSmall); }
+
+        /// <summary>Primary action (exactly one per form): brand blue, white
+        /// text, dialog height.</summary>
+        public static void StylePrimaryButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = HeaderColor;
+            button.ForeColor = HeaderTextColor;
+            button.FlatAppearance.BorderColor = HeaderColor;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>Secondary action: light surface, calm border, dark text.</summary>
+        public static void StyleSecondaryButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = SurfaceColor;
+            button.ForeColor = BodyTextColor;
+            button.FlatAppearance.BorderColor = BorderColor;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>Dangerous action (delete/restore/overwrite): red, kept
+        /// visually separate from the daily actions.</summary>
+        public static void StyleDangerButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = StatusBad;
+            button.ForeColor = HeaderTextColor;
+            button.FlatAppearance.BorderColor = StatusBad;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>White card surface with a one-pixel calm border — the
+        /// container for dashboard summary cards and grouped sections.</summary>
+        public static void StyleCard(Panel card)
+        {
+            card.BackColor = SurfaceColor;
+            card.BorderStyle = BorderStyle.None;
+            card.Paint += delegate(object sender, PaintEventArgs args)
+            {
+                Panel panel = sender as Panel;
+                if (panel == null || panel.Width < 1 || panel.Height < 1)
+                {
+                    return;
+                }
+                using (Pen border = new Pen(BorderColor))
+                {
+                    Rectangle edge = panel.ClientRectangle;
+                    edge.Width -= 1;
+                    edge.Height -= 1;
+                    args.Graphics.DrawRectangle(border, edge);
+                }
+            };
+        }
+
+        /// <summary>Summary card per UI_DESIGN_SPEC: 120x74 white surface, calm
+        /// border, top tone strip (Ok/Warn/Bad/Primary). Spec-shaped wrapper;
+        /// callers that need to update the value later use the out overload.</summary>
+        public static Panel BuildSummaryCard(string title, string value, string tone)
+        {
+            Label valueLabel;
+            return BuildSummaryCard(title, value, tone, out valueLabel);
+        }
+
+        public static Panel BuildSummaryCard(string title, string value, string tone, out Label valueLabel)
+        {
+            Color toneColor = StatusOk;
+            if (string.Equals(tone, "Warn", StringComparison.Ordinal))
+            {
+                toneColor = StatusWarn;
+            }
+            else if (string.Equals(tone, "Bad", StringComparison.Ordinal))
+            {
+                toneColor = StatusBad;
+            }
+            else if (string.Equals(tone, "Primary", StringComparison.Ordinal))
+            {
+                toneColor = HeaderColor;
+            }
+
+            Panel card = new Panel();
+            card.Size = new Size(120, 74);
+            StyleCard(card);
+
+            Label strip = new Label();
+            strip.Dock = DockStyle.Top;
+            strip.Height = 4;
+            strip.BackColor = toneColor;
+
+            Label lblTitle = new Label();
+            lblTitle.Text = title;
+            lblTitle.Dock = DockStyle.Top;
+            lblTitle.Height = 24;
+            lblTitle.TextAlign = ContentAlignment.MiddleCenter;
+            lblTitle.ForeColor = MutedTextColor;
+            lblTitle.Font = SmallFont();
+
+            valueLabel = new Label();
+            valueLabel.Text = string.IsNullOrEmpty(value) ? "—" : value;
+            valueLabel.Dock = DockStyle.Fill;
+            valueLabel.TextAlign = ContentAlignment.MiddleCenter;
+            valueLabel.ForeColor = BodyTextColor;
+            valueLabel.Font = Font(10.5f);
+
+            // Reverse z-order docking (FrmEmployeeFile header lesson): the strip
+            // added last claims the top edge first, then the title, then the
+            // value label fills what remains.
+            card.Controls.Add(valueLabel);
+            card.Controls.Add(lblTitle);
+            card.Controls.Add(strip);
+            return card;
+        }
+
+        /// <summary>Workspace tab control: Arabic RTL with the grid text size.</summary>
+        public static void StyleTabs(TabControl tabs)
+        {
+            tabs.RightToLeft = RightToLeft.Yes;
+            tabs.Font = GridFont();
+            tabs.SizeMode = TabSizeMode.Normal;
+            tabs.DrawMode = TabDrawMode.Normal;
+        }
+
+        /// <summary>Right-aligned Arabic field label above its input.</summary>
+        public static void StyleFieldLabel(Label label)
+        {
+            label.Font = SmallFont();
+            label.ForeColor = BodyTextColor;
+            label.TextAlign = ContentAlignment.TopRight;
+        }
+
+        /// <summary>Single-line input styling shared by TextBox/ComboBox fields.</summary>
+        public static void StyleInput(Control input)
+        {
+            input.Font = BodyFont();
+            input.ForeColor = BodyTextColor;
+        }
 
         private static Icon _appIcon;
 
@@ -54,7 +232,7 @@ namespace HR.UI.UI
             {
                 foreach (FontFamily family in FontFamily.Families)
                 {
-                    if (string.Equals(family.Name, "Times New Roman", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(family.Name, "Cairo", StringComparison.OrdinalIgnoreCase))
                     {
                         return new Font(family, size, FontStyle.Regular);
                     }
@@ -83,14 +261,14 @@ namespace HR.UI.UI
         {
             form.RightToLeft = RightToLeft.Yes;
             form.RightToLeftLayout = mirrored;
-            form.Font = Font(9.75f);
+            form.Font = BodyFont();
             form.Icon = null;
         }
 
         public static void StyleHeader(Panel header)
         {
             header.BackColor = HeaderColor;
-            header.Height = 44;
+            header.Height = HeaderHeight;
         }
 
         public static void StyleGrid(DataGridView grid)
@@ -109,9 +287,9 @@ namespace HR.UI.UI
             grid.EnableHeadersVisualStyles = false;
             grid.ColumnHeadersDefaultCellStyle.BackColor = HeaderColor;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = HeaderTextColor;
-            grid.ColumnHeadersDefaultCellStyle.Font = Font(9.5f);
+            grid.ColumnHeadersDefaultCellStyle.Font = GridFont();
             grid.ColumnHeadersHeight = 32;
-            grid.DefaultCellStyle.Font = Font(9.5f);
+            grid.DefaultCellStyle.Font = GridFont();
             grid.RowTemplate.Height = 26;
             grid.AlternatingRowsDefaultCellStyle.BackColor = RowAlternateColor;
             grid.Paint += GridEmptyStatePaint; // unified Arabic empty state for every themed grid
@@ -137,9 +315,9 @@ namespace HR.UI.UI
             format.Alignment = StringAlignment.Center;
             format.LineAlignment = StringAlignment.Center;
             format.FormatFlags = StringFormatFlags.DirectionRightToLeft;
-            using (SolidBrush brush = new SolidBrush(Color.FromArgb(140, 150, 165)))
+            using (SolidBrush brush = new SolidBrush(MutedTextColor))
             {
-                args.Graphics.DrawString("لا توجد بيانات لعرضها", Font(11f), brush, area, format);
+                args.Graphics.DrawString("لا توجد بيانات لعرضها", SectionFont(), brush, area, format);
             }
         }
 
@@ -204,6 +382,49 @@ namespace HR.UI.UI
         {
             MessageBox.Show(null, message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information,
                 MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
+        /// <summary>Warning dialog in the same RTL shape as ShowError/ShowInfo —
+        /// for non-fatal cautions that still need the user's attention.</summary>
+        public static void ShowWarn(string message)
+        {
+            MessageBox.Show(null, message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        }
+
+        /// <summary>
+        /// Runs a long operation with a wait cursor on the owner form and
+        /// disables the triggering control: the UI does not look frozen and a
+        /// second click cannot re-enter the operation. Use for every
+        /// database/file-heavy handler.
+        /// </summary>
+        public static void RunBusy(Control gate, Action work)
+        {
+            Form owner = gate == null ? null : gate.FindForm();
+            bool gateWasEnabled = gate != null && gate.Enabled;
+            if (owner != null)
+            {
+                owner.UseWaitCursor = true;
+            }
+            if (gate != null)
+            {
+                gate.Enabled = false;
+            }
+            try
+            {
+                work();
+            }
+            finally
+            {
+                if (owner != null)
+                {
+                    owner.UseWaitCursor = false;
+                }
+                if (gate != null)
+                {
+                    gate.Enabled = gateWasEnabled;
+                }
+            }
         }
 
         public static bool Confirm(string message)

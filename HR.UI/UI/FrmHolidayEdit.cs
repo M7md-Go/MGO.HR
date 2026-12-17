@@ -27,6 +27,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
 
             Label lblDate = new Label();
+            Theme.StyleFieldLabel(lblDate);
             lblDate.Text = "التاريخ (للعطلة السنوية يُستخدم الشهر واليوم فقط):";
             lblDate.AutoSize = true;
             lblDate.Location = new Point(20, 18);
@@ -38,11 +39,14 @@ namespace HR.UI.UI
             _dtpDate.Value = holidayId == null ? DateTime.Now.Date.AddMonths(1) : DateTime.Now.Date;
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "الاسم (حتى 100 حرف):";
             lblName.AutoSize = true;
             lblName.Location = new Point(20, 72);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(20, 94);
             _txtName.Size = new Size(400, 23);
             _txtName.MaxLength = 100;
@@ -58,12 +62,14 @@ namespace HR.UI.UI
             btnOk.Location = new Point(330, 172);
             btnOk.Font = Theme.Font(9f);
             btnOk.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(btnOk);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Width = 90;
             btnCancel.Location = new Point(230, 172);
             btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(btnCancel);
 
             Controls.Add(lblDate);
             Controls.Add(_dtpDate);
@@ -73,6 +79,7 @@ namespace HR.UI.UI
             Controls.Add(btnOk);
             Controls.Add(btnCancel);
             CancelButton = btnCancel;
+            AcceptButton = btnOk;
 
             if (holidayId != null)
             {

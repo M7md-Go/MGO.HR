@@ -67,7 +67,7 @@ namespace HR.UI.UI
             btnRun.Text = "تنظيف باتَّخاذ نسخة الأمان";
             btnRun.Location = new Point(155, 360);
             btnRun.Size = new Size(200, 36);
-            btnRun.Click += delegate { OnRunClick(); };
+            btnRun.Click += delegate { Theme.RunBusy(btnRun, OnRunClick); };
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";

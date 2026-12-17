@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -34,6 +36,7 @@ namespace HR.UI.UI
         private DataGridView _gridSpecial;
         private List<LeaveBalanceView> _balanceRows;
         private List<LeaveTypeUsageView> _specialRows;
+        private Label _lblCount;
         private Label _lblQuota;
         private NumericUpDown _numQuota;
         private Button _btnSaveQuota;
@@ -43,9 +46,6 @@ namespace HR.UI.UI
             _employeeId = employeeId ?? 0;
             Theme.Apply(this);
             Text = "أرصدة الإجازات";
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MinimizeBox = false;
-            MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             int workingHeight = Screen.PrimaryScreen.WorkingArea.Height;
             ClientSize = new Size(720, Math.Min(620, workingHeight - 80));
@@ -62,7 +62,7 @@ namespace HR.UI.UI
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(345, 22);
             _lblEmployeeName.Size = new Size(340, 22);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblYear = new Label();
             lblYear.Text = "السنة المالية:";
@@ -81,19 +81,31 @@ namespace HR.UI.UI
             _btnLoad.Location = new Point(270, 51);
             _btnLoad.Size = new Size(130, 30);
             _btnLoad.Click += delegate { LoadBalances(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    LoadBalances();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _lblFiscalRange = new Label();
             _lblFiscalRange.Text = string.Empty;
             _lblFiscalRange.Location = new Point(415, 57);
             _lblFiscalRange.Size = new Size(330, 22);
-            _lblFiscalRange.ForeColor = Theme.HeaderTextColor;
+            _lblFiscalRange.ForeColor = Theme.BodyTextColor;
 
             // ---------- annual balances grid ----------
             Label lblBalanceTitle = new Label();
             lblBalanceTitle.Text = "الأرصدة السنوية — حصص الإجازات الاعتيادية والعارضة + المرحّل من أعوام سابقة:";
             lblBalanceTitle.Location = new Point(20, 95);
             lblBalanceTitle.Size = new Size(660, 22);
-            lblBalanceTitle.ForeColor = Theme.HeaderTextColor;
+            lblBalanceTitle.ForeColor = Theme.BodyTextColor;
+
+            _lblCount = ListScreens.CreateCountLabel();
+            _lblCount.Location = new Point(390, 492);
 
             _gridBalance = new DataGridView();
             StyleGrid(_gridBalance);
@@ -106,7 +118,7 @@ namespace HR.UI.UI
             lblSpecialTitle.Text = "الإجازات من نوع خاص — تُرصد بالاستخدام الفعلي (مرضية، أمومية، حج، دراسية، رعاية طفل…):";
             lblSpecialTitle.Location = new Point(20, 292);
             lblSpecialTitle.Size = new Size(660, 22);
-            lblSpecialTitle.ForeColor = Theme.HeaderTextColor;
+            lblSpecialTitle.ForeColor = Theme.BodyTextColor;
 
             _gridSpecial = new DataGridView();
             StyleGrid(_gridSpecial);
@@ -142,7 +154,7 @@ namespace HR.UI.UI
             Controls.AddRange(new Control[]
             {
                 lblEmployee, _txtEmployee, _lblEmployeeName, lblYear, _numYear, _btnLoad, _lblFiscalRange,
-                lblBalanceTitle, _gridBalance, lblSpecialTitle, _gridSpecial,
+                lblBalanceTitle, _lblCount, _gridBalance, lblSpecialTitle, _gridSpecial,
                 _lblQuota, _numQuota, _btnSaveQuota, btnClose
             });
 
@@ -243,11 +255,12 @@ namespace HR.UI.UI
                 _specialRows = null;
                 if (_employeeId <= 0)
                 {
+                    ListScreens.UpdateCount(_lblCount, 0);
                     return;
                 }
                 int year = (int)_numYear.Value;
                 _lblFiscalRange.Text = "الفترة: من " + LeaveBLL.FiscalStart(year).ToString("yyyy-MM-dd") +
-                    " إلى " + LeaveBLL.FiscalStart(year + 1).AddDays(-1).ToString("yyyy-MM-dd");
+                    " إلى " + LeaveBLL.FiscalEnd(year).ToString("yyyy-MM-dd");
                 _balanceRows = LeaveBLL.BalanceGrid(_employeeId, year);
                 foreach (LeaveBalanceView view in _balanceRows)
                 {
@@ -265,6 +278,7 @@ namespace HR.UI.UI
                         view.RequiresDoc ? "نعم" : "لا");
                     _gridSpecial.Rows[rowIndex].Tag = view;
                 }
+                ListScreens.UpdateCount(_lblCount, _gridBalance.Rows.Count);
             }
             catch (BusinessException expected)
             {

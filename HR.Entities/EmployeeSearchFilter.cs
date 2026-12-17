@@ -17,6 +17,12 @@ namespace HR.Entities
         /// <summary>Job title filter, or null for all.</summary>
         public int? JobTitleId { get; set; }
 
+        /// <summary>Inclusive hire date range start, or null for no lower bound (3-j).</summary>
+        public DateTime? HireDateFrom { get; set; }
+
+        /// <summary>Inclusive hire date range end, or null for no upper bound (3-j).</summary>
+        public DateTime? HireDateTo { get; set; }
+
         /// <summary>"Active" / "Suspended" / "Archived" or null for all.</summary>
         public string Status { get; set; }
 

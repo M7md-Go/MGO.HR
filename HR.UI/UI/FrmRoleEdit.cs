@@ -25,11 +25,14 @@ namespace HR.UI.UI
             ClientSize = new Size(380, 160);
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "اسم الدور *:";
             lblName.Location = new Point(20, 26);
             lblName.Size = new Size(110, 22);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(140, 22);
             _txtName.Size = new Size(210, 26);
             _txtName.MaxLength = 50;
@@ -44,12 +47,14 @@ namespace HR.UI.UI
             btnSave.Location = new Point(220, 100);
             btnSave.Size = new Size(130, 34);
             btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(btnSave);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Location = new Point(30, 100);
             btnCancel.Size = new Size(120, 34);
             btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(btnCancel);
 
             Controls.Add(lblName);
             Controls.Add(_txtName);

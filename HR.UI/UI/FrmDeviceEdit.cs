@@ -37,27 +37,34 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 300);
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "اسم الجهاز *:";
             lblName.Location = new Point(20, 22);
             lblName.Size = new Size(130, 22);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(155, 18);
             _txtName.Size = new Size(280, 26);
             _txtName.MaxLength = 60;
 
             Label lblIp = new Label();
+            Theme.StyleFieldLabel(lblIp);
             lblIp.Text = "عنوان IP *:";
             lblIp.Location = new Point(20, 57);
             lblIp.Size = new Size(130, 22);
 
             _txtIp = new TextBox();
+
+            Theme.StyleInput(_txtIp);
             _txtIp.Location = new Point(155, 53);
             _txtIp.Size = new Size(280, 26);
             _txtIp.MaxLength = 15;
             _txtIp.RightToLeft = RightToLeft.No;
 
             Label lblPort = new Label();
+            Theme.StyleFieldLabel(lblPort);
             lblPort.Text = "المنفذ *:";
             lblPort.Location = new Point(20, 92);
             lblPort.Size = new Size(130, 22);
@@ -70,22 +77,28 @@ namespace HR.UI.UI
             _numPort.Value = 4370;
 
             Label lblSerial = new Label();
+            Theme.StyleFieldLabel(lblSerial);
             lblSerial.Text = "الرقم التسلسلي:";
             lblSerial.Location = new Point(20, 127);
             lblSerial.Size = new Size(130, 22);
 
             _txtSerial = new TextBox();
+
+            Theme.StyleInput(_txtSerial);
             _txtSerial.Location = new Point(155, 123);
             _txtSerial.Size = new Size(280, 26);
             _txtSerial.MaxLength = 40;
             _txtSerial.RightToLeft = RightToLeft.No;
 
             Label lblLocation = new Label();
+            Theme.StyleFieldLabel(lblLocation);
             lblLocation.Text = "الموقع:";
             lblLocation.Location = new Point(20, 162);
             lblLocation.Size = new Size(130, 22);
 
             _txtLocation = new TextBox();
+
+            Theme.StyleInput(_txtLocation);
             _txtLocation.Location = new Point(155, 158);
             _txtLocation.Size = new Size(280, 26);
             _txtLocation.MaxLength = 100;
@@ -101,12 +114,14 @@ namespace HR.UI.UI
             _btnSave.Location = new Point(305, 240);
             _btnSave.Size = new Size(130, 34);
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             _btnCancel = new Button();
             _btnCancel.Text = "إلغاء";
             _btnCancel.Location = new Point(20, 240);
             _btnCancel.Size = new Size(130, 34);
             _btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(_btnCancel);
 
             Controls.Add(lblName);
             Controls.Add(_txtName);

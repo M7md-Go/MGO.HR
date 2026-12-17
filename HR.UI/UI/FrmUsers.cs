@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -24,6 +26,8 @@ namespace HR.UI.UI
         private Button _btnPermissions;
         private DataGridView _grid;
         private List<UserView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmUsers()
         {
@@ -89,6 +93,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnUnlock);
             toolbar.Controls.Add(_btnResetPassword);
             toolbar.Controls.Add(_btnPermissions);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -99,7 +105,9 @@ namespace HR.UI.UI
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _grid.CellDoubleClick += delegate { OnEditClick(); };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد حسابات مستخدمين.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -167,6 +175,8 @@ namespace HR.UI.UI
                     row.Cells["LastLogin"].Value = user.LastLogin == null ? "-" :
                         user.LastLogin.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

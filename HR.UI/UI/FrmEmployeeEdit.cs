@@ -98,6 +98,7 @@ namespace HR.UI.UI
             label.Text = caption;
             label.Location = new Point(x, y + 4);
             label.Size = new Size(140, 22);
+            Theme.StyleFieldLabel(label);
             return label;
         }
 
@@ -106,6 +107,7 @@ namespace HR.UI.UI
             TextBox box = new TextBox();
             box.Location = new Point(x, y);
             box.Size = new Size(200, 26);
+            Theme.StyleInput(box);
             return box;
         }
 
@@ -115,6 +117,7 @@ namespace HR.UI.UI
             combo.Location = new Point(x, y);
             combo.Size = new Size(200, 26);
             combo.DropDownStyle = ComboBoxStyle.DropDownList;
+            Theme.StyleInput(combo);
             return combo;
         }
 
@@ -272,6 +275,8 @@ namespace HR.UI.UI
             Controls.Add(_dtpJobKeep);
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Location = new Point(fieldX, 470);
             _txtNotes.Size = new Size(515, 50);
             _txtNotes.Multiline = true;
@@ -315,6 +320,7 @@ namespace HR.UI.UI
             btnSave.Size = new Size(120, 32);
             btnSave.Location = new Point(20, 8);
             btnSave.Click += OnSaveClick;
+            Theme.StylePrimaryButton(btnSave);
             buttonBar.Controls.Add(btnSave);
 
             Button btnCancel = new Button();
@@ -322,6 +328,7 @@ namespace HR.UI.UI
             btnCancel.Size = new Size(120, 32);
             btnCancel.Location = new Point(620, 8);
             btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; };
+            Theme.StyleSecondaryButton(btnCancel);
             buttonBar.Controls.Add(btnCancel);
 
             // pin the cancel button to the (logical) right side at every width —
@@ -779,7 +786,10 @@ namespace HR.UI.UI
                     {
                         return;
                     }
-                    string folder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Photos");
+                    string legacyPhotos = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Photos");
+                    string folder = System.IO.Directory.Exists(legacyPhotos)
+                        ? legacyPhotos
+                        : System.IO.Path.Combine(HR.Helpers.AppContext.DataFolder, "Photos");
                     if (!System.IO.Directory.Exists(folder))
                     {
                         System.IO.Directory.CreateDirectory(folder);
@@ -813,7 +823,7 @@ namespace HR.UI.UI
             try
             {
                 string resolved = System.IO.Path.IsPathRooted(storedPath) ? storedPath :
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
+                    ResolveStoredPhoto(storedPath);
                 if (System.IO.File.Exists(resolved))
                 {
                     // GDI+ keeps using the stream for the image lifetime: read the bytes
@@ -827,6 +837,18 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmEmployeeEdit.SetPhoto");
             }
+        }
+
+        /// <summary>Resolves a stored relative photo path against the data folder first,
+        /// then the legacy program folder, so pre-2.3.12 photos keep loading.</summary>
+        private static string ResolveStoredPhoto(string storedPath)
+        {
+            string dataRelative = System.IO.Path.Combine(HR.Helpers.AppContext.DataFolder, storedPath);
+            if (System.IO.File.Exists(dataRelative))
+            {
+                return dataRelative;
+            }
+            return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
         }
 
         /// <summary>Maps the selected Arabic label of employment type to its stored token.</summary>

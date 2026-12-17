@@ -1,6 +1,6 @@
 using System;
+using System.Data.Common;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
 namespace HR.DAL
@@ -38,13 +38,21 @@ namespace HR.DAL
             return result is DateTime ? (DateTime)result : (DateTime?)null;
         }
 
+        /// <summary>Current PostgreSQL database size in bytes (0 when it cannot be
+        /// determined). The engine-specific SQL lives here - never in BLL.</summary>
+        public static long PostgreSqlDatabaseSizeBytes()
+        {
+            object result = Db.ExecuteScalar("SELECT pg_database_size(current_database())");
+            return result == null || result is DBNull ? 0 : Convert.ToInt64(result);
+        }
+
         /// <summary>Recent backup history for the maintenance screen.</summary>
         public static List<BackupLog> Search(int maxRows)
         {
             return Db.ReadList(
                 "SELECT TOP " + maxRows + " BackupId, BackupType, FilePath, FileSize, CreatedAt, CreatedBy, Status, RestorePath " +
                 "FROM BackupLogs ORDER BY CreatedAt DESC, BackupId DESC",
-                delegate(OleDbDataReader reader)
+                delegate(DbDataReader reader)
                 {
                     BackupLog backup = new BackupLog();
                     backup.BackupId = reader.GetInt32(0);

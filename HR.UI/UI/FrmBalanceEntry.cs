@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -30,6 +32,7 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<LeaveType> _types;
         private List<Employee> _rows;
+        private Label _lblCount;
 
         public FrmBalanceEntry()
         {
@@ -102,6 +105,15 @@ namespace HR.UI.UI
             _btnLoad.Text = "تحميل الموظفين";
             _btnLoad.Height = 30;
             _btnLoad.Click += delegate { LoadEmployees(); };
+            _txtFilter.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    LoadEmployees();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnCheckAll = new Button();
             _btnCheckAll.Text = "تحديد الكل";
@@ -129,6 +141,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnCheckAll);
             toolbar.Controls.Add(_btnClearAll);
             toolbar.Controls.Add(_btnSave);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -239,6 +253,7 @@ namespace HR.UI.UI
                     _grid.Rows.Add(false, employee.EmployeeCode,
                         employee.FullNameAr, dept, employee.Status);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
                 if (_rows.Count == 0)
                 {
                     Theme.ShowInfo("لا يوجد موظفون مطابقون لبحثك.");

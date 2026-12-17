@@ -51,20 +51,24 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 440);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblDate = new Label();
+            Theme.StyleFieldLabel(lblDate);
             lblDate.Text = "اليوم المصحَّح *:";
             lblDate.Location = new Point(20, 77);
             lblDate.Size = new Size(130, 22);
@@ -75,11 +79,14 @@ namespace HR.UI.UI
             _dtpAttDate.Size = new Size(280, 26);
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "نوع التصحيح *:";
             lblType.Location = new Point(20, 112);
             lblType.Size = new Size(130, 22);
 
             _cboType = new ComboBox();
+
+            Theme.StyleInput(_cboType);
             _cboType.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboType.Location = new Point(155, 108);
             _cboType.Size = new Size(280, 26);
@@ -88,41 +95,52 @@ namespace HR.UI.UI
             _cboType.SelectedIndexChanged += delegate { ApplyTypeVisibility(); };
 
             _lblNewIn = new Label();
+            Theme.StyleFieldLabel(_lblNewIn);
             _lblNewIn.Text = "دخول جديد:";
             _lblNewIn.Location = new Point(20, 147);
             _lblNewIn.Size = new Size(130, 22);
 
             _txtNewIn = new TextBox();
+
+            Theme.StyleInput(_txtNewIn);
             _txtNewIn.Location = new Point(155, 143);
             _txtNewIn.Size = new Size(120, 26);
             _txtNewIn.RightToLeft = RightToLeft.No;
 
             _lblTimeHint1 = new Label();
+            Theme.StyleFieldLabel(_lblTimeHint1);
             _lblTimeHint1.Text = "(HH:mm أو فارغ)";
             _lblTimeHint1.Location = new Point(285, 147);
             _lblTimeHint1.Size = new Size(150, 22);
 
             _lblNewOut = new Label();
+            Theme.StyleFieldLabel(_lblNewOut);
             _lblNewOut.Text = "خروج جديد:";
             _lblNewOut.Location = new Point(20, 182);
             _lblNewOut.Size = new Size(130, 22);
 
             _txtNewOut = new TextBox();
+
+            Theme.StyleInput(_txtNewOut);
             _txtNewOut.Location = new Point(155, 178);
             _txtNewOut.Size = new Size(120, 26);
             _txtNewOut.RightToLeft = RightToLeft.No;
 
             _lblTimeHint2 = new Label();
+            Theme.StyleFieldLabel(_lblTimeHint2);
             _lblTimeHint2.Text = "(HH:mm أو فارغ)";
             _lblTimeHint2.Location = new Point(285, 182);
             _lblTimeHint2.Size = new Size(150, 22);
 
             _lblNewStatus = new Label();
+            Theme.StyleFieldLabel(_lblNewStatus);
             _lblNewStatus.Text = "الحالة النهائية الجديدة *:";
             _lblNewStatus.Location = new Point(20, 217);
             _lblNewStatus.Size = new Size(130, 22);
 
             _cboNewStatus = new ComboBox();
+
+            Theme.StyleInput(_cboNewStatus);
             _cboNewStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboNewStatus.Location = new Point(155, 213);
             _cboNewStatus.Size = new Size(280, 26);
@@ -137,11 +155,14 @@ namespace HR.UI.UI
             _cboNewStatus.Items.Add("عطلة رسمية");
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب *:";
             lblReason.Location = new Point(20, 252);
             lblReason.Size = new Size(130, 22);
 
             _txtReason = new TextBox();
+
+            Theme.StyleInput(_txtReason);
             _txtReason.Location = new Point(155, 248);
             _txtReason.Size = new Size(280, 60);
             _txtReason.Multiline = true;
@@ -152,12 +173,14 @@ namespace HR.UI.UI
             _btnSave.Location = new Point(305, 380);
             _btnSave.Size = new Size(130, 34);
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Location = new Point(20, 380);
             btnCancel.Size = new Size(130, 34);
             btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(btnCancel);
 
             Controls.Add(lblEmployee);
             Controls.Add(_txtEmployee);

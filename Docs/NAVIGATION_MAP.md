@@ -1,0 +1,152 @@
+# NAVIGATION_MAP.md — خريطة التنقل: الواقع الحالي والتنظيم المستهدف
+
+مخرج المرحلة 2 (ENT2b). **تحديث ENT3 (`60e8daa`): التنظيم المستهدف أدناه مُنفَّذ في FrmMain.cs بعد اعتماد المالك الصريح (المجموعات الثماني + قوائم فرعية ثانوية) — المعرّفات والمفاتيح وF5/F6/F7 تحقق برمجيًا بلا أي فرق عن خط الأساس.**
+
+الأصل: وثيقة تصميم فقط — لا تغيير كود. مرجع الواقع: قراءة كاملة لـ `BuildMenu` في `HR.UI/UI/FrmMain.cs` (أسطر 138–330) على `d0d90db`، متقاطعة مع `FORM_FUNCTION_MATRIX.md` من المرحلة 1.
+
+الآلية الهيكلية (مُثبتة): كل عنصر قائمة = `NavItem(id, label, perms[])` → `StoreAndMenu` → إن كان للمستخدم أي مفتاح من المجموعة (أو كانت المجموعة فارغة) يُربط النقر بـ `OpenModule(id)`؛ وإلا يبقى **ظاهرًا معطّلًا** (لا يُخفى). القوائم الثلاث غير المرتبطة بـ OpenModule (تغيير كلمة المرور، تسجيل الخروج، إنهاء البرنامج) مربوطة بمعالجات مباشرة، وكذلك الحوارات (dbsettings، datatransfer، about، developer) والمُرخَّصة عبر `HasAnyPermission` داخل المعالج.
+
+---
+
+## 1. الخريطة كما هي مُنفَّذة (8 تبويبات علوية)
+
+### 1. ملف
+| العنصر | المعرف | مفاتيح الصلاحية | الاختصار | الوجهة |
+|---|---|---|---|---|
+| لوحة التحكم | `dashboard` | — (الجميع) | F5 | FrmDashboard |
+| مركز التنبيهات | `alerts` | — (الجميع) | F7 | FrmAlerts |
+| النسخ الاحتياطي والاستعادة | `backup` | Backup.Execute, Backup.Restore | — | FrmBackupRestore |
+| المستخدمون والصلاحيات | `users` | Users.Manage | — | FrmUsers |
+| إدارة الأدوار | `roles` | Users.Manage, Roles.Manage | — | FrmRoles |
+| الإعدادات | `settings` | Settings.Manage | — | FrmSettings |
+| إعدادات الطباعة والشعارات | `printsettings` | Settings.Manage, Print.Manage | — | FrmPrintSettings |
+| سجل الدخول | `logins` | Audit.View | — | FrmLoginHistory |
+| أقفال الأشهر | `monthlocks` | System.MonthLock, Schedule.Approve | — | FrmMonthLocks |
+| سجل العمليات | `audit` | Audit.View | — | FrmAuditLog |
+| تغيير كلمة المرور / تسجيل الخروج / إنهاء البرنامج | — | بلا (جميع المستخدمين) | — | حوارات مباشرة |
+
+### 2. الموظفين
+| العنصر | المعرف | مفاتيح الصلاحية | الوجهة |
+|---|---|---|---|
+| إدارة الموظفين | `employees` | Employees.View/Add/Edit/Archive/Delete | FrmEmployees |
+| أرشيف الموظفين | `archive` | Archive.Execute | FrmArchive |
+| الهيكل التنظيمي | `org` | Org.Manage | FrmLookupManager |
+| الورديات | `shifts` | Org.Manage | FrmShifts |
+| سجل تاريخ الموظف | `emphistory` | Employees.History + Add/Edit/Archive/Delete | FrmEmployeeHistory |
+
+### 3. الإجازات
+| العنصر | المعرف | مفاتيح الصلاحية | الوجهة |
+|---|---|---|---|
+| طلبات الإجازات | `leaves` | Leaves.Approve, Leave.Create, Leaves.Edit | FrmLeaves |
+| الإجازات طويلة المدة | `longleaves` | Leaves.Approve, Leave.Create | FrmLongLeaves |
+| المأموريات | `missions` | Missions.Approve, Mission.Create | FrmMissions |
+| الجزاءات | `penalties` | Penalties.Add | FrmPenalties |
+| أنواع الإجازات | `leavetypes` | Org.Manage | FrmLeaveTypes |
+| أنواع الإجازات الطويلة | `longleavetypes` | Org.Manage | FrmLongLeaveTypes |
+| إدخال أرصدة الموظفين (فردي أو جماعي) | `balanceentry` | Leaves.Approve, Leaves.Balances | FrmBalanceEntry |
+| الأذونات بالساعات | `leavepermissions` | Leaves.Permissions, Leaves.Approve | FrmLeavePermissions |
+| العمل بعض الوقت | `parttime` | Leaves.PartTime | FrmPartTime |
+| سياسات الإجازات | `leavepolicies` | Leaves.Policy | FrmLeavePolicies |
+| السنوات المالية | `fiscalyears` | Leaves.Approve, Leaves.Balances | FrmFiscalYears |
+| إدارة الترحيل | `carryforward` | Leaves.Adjust | FrmCarryForward |
+
+### 4. الجداول الشهرية
+| العنصر | المعرف | مفاتيح الصلاحية | الاختصار | الوجهة |
+|---|---|---|---|---|
+| الجدول الشهري (توزيع الورديات) | `monthly` | Schedule.Edit, Schedule.Approve, Schedule.Unlock | F6 | FrmMonthlySchedule |
+| تعديل جدول موظف لأيام محددة | `empschedule` | Schedule.Edit, Schedule.Approve, Schedule.Unlock | — | FrmEmployeeSchedule |
+| طلبات تعديل الورديات (بعد الاعتماد) | `schedchanges` | Schedule.Edit, Schedule.Approve, Schedule.Unlock | — | FrmScheduleChanges |
+| قوالب أنظمة العمل الثابتة (ENT2) | `rottemplates` | Schedule.RotationManage | — | FrmRotationTemplates |
+
+### 5. التقارير
+| العنصر | المعرف | مفاتيح الصلاحية | الوجهة |
+|---|---|---|---|
+| مركز التقارير (المعاينة والطباعة والتصدير) | `reports` | Reports.View | FrmReports |
+
+### 6. الحضور والانصراف والإعدادات
+| العنصر | المعرف | مفاتيح الصلاحية | الوجهة |
+|---|---|---|---|
+| محرك الحضور | `attengine` | Attendance.Engine, Attendance.Edit | FrmAttendanceCalc |
+| الأجهزة والبصمة | `devices` | Devices.Manage, Fingerprint.Download, Fingerprint.ReadUsers | FrmDevices |
+| سجلات البصمات | `fplogs` | Devices.Manage, Fingerprint.Download, Fingerprint.ReadUsers | FrmFingerprintLogs |
+| استيراد بصمات من Excel | `fpimport` | Fingerprint.Import | FrmFingerprintImport |
+| العطل الرسمية | `holidays` | Attendance.Holidays/Edit/ApproveAdjust, Reports.View | FrmPublicHolidays |
+| العمل الإضافي | `overtime` | Attendance.Overtime, Overtime.Approve, Attendance.Edit, Reports.View | FrmOvertime |
+| تصحيحات الحضور اليدوية | `adjustments` | Attendance.Edit, Attendance.ApproveAdjust, Reports.View | FrmAdjustments |
+| سجل استثناءات الحضور | `attexceptions` | Attendance.Edit, Attendance.ApproveAdjust, Reports.View | FrmAttendanceExceptions |
+
+### 7. إدارة قاعدة البيانات
+| العنصر | المعرف | مفاتيح الصلاحية | الوجهة |
+|---|---|---|---|
+| معلومات ومراقبة قاعدة البيانات | `dbinfo` | Settings.Manage, Database.Manage | FrmDbInfo |
+| استعراض الجداول | `dbtables` | Settings.Manage, Database.Manage | FrmDbTables |
+| تنظيف السجلات القديمة | `dbcleanup` | Settings.Manage, Database.Cleanup | FrmDataCleanup |
+| توليد بيانات تجريبية | `demo` | Settings.Manage | FrmDemoData |
+| نوع قاعدة البيانات وإعدادات الاتصال | — (حوار) | Database.Manage, Settings.Manage (داخل المعالج) | FrmDatabaseSettings |
+| نقل البيانات من Access إلى PostgreSQL | — (حوار) | نفس المفاتيح | FrmDataTransfer |
+| الترخيص والتفعيل (نُقل هنا في ENT2) | `license` | عبر OpenModule (بوابة FrmLicense الداخلية) | FrmLicense |
+
+### 8. عن النظام والمطوّر
+| العنصر | الوجهة | ملاحظة |
+|---|---|---|
+| عن النظام | FrmAbout (حوار) | — |
+| المطوّر | فتح رابط المستودع | — |
+
+**ملاحظة هيكلية موثقة:** الفواصل داخل القوائم تلخّص تقسيمًا وظيفيًا ضمنيًا موجودًا اليوم لكنه غير معلن: ملف = (رئيسية | إدارة | سجلات | جلسة)؛ الإجازات = (طلبات | معاملات | تعريفات وأرصدة).
+
+---
+
+## 2. التنظيم المستهدف (المخطط §3.2) — 8 مجموعات
+
+**قاعدة عدم الخلط:** إعدادات النظام وقاعدة البيانات والمستخدمون تنتقل إلى المجموعات الإدارية ولا تبقى وسط العمليات اليومية. لا يُنقل عنصر قبل اعتماد هذا الملف؛ كل مجموعة تُنظَّم داخليًا بحسب الوظيفة (قوائم فرعية أو فواصل).
+
+### المجموعات الثماني المقترحة
+
+**1) الرئيسية** — dashboard، alerts. *(كما هي اليوم داخل «ملف»)*
+
+**2) شؤون العاملين** — employees، archive، org، emphistory. *(نقل emphistory من موضعها الحالي فقط تنظيميًا؛ shifts تنتقل إلى الجداول لأنها وظيفة جداول لا شؤون عاملين)*
+
+**3) الجداول والدوام** — shifts، monthly (F6)، empschedule، schedchanges، rottemplates، monthlocks. *(شفتس من الموظفين؛ أقفال الأشهر من «ملف» — فهي بوابة دورة حياة الجدول Draft→Review→Approved→Locked حسب المخطط §5.3، وصلاحيتها الحالية {System.MonthLock, Schedule.Approve} تبقى كما هي)*
+
+**4) الحضور والانصراف** — attengine، devices، fplogs، fpimport، holidays، adjustments، attexceptions. *(العطل الرسمية هنا — خيارها الأول في خريطة المخطط §6؛ الإضافي ينتقل للمعاملات)*
+
+**5) الإجازات** — leaves، longleaves، leavetypes، longleavetypes، balanceentry، leavepermissions، parttime، leavepolicies، fiscalyears، carryforward. *(مطابقة لخريطة المخطط §6؛ المأموريات والجزاءات تخرجان إلى المعاملات الإدارية)*
+
+**6) المعاملات الإدارية** — missions، penalties، overtime. *(مجموعة جديدة: المأموريات والجزاءات من «الإجازات»، والعمل الإضافي من «الحضور» — مطابق للمخطط §5.6 و§5.7)*
+
+**7) التقارير** — reports. *(كما هي؛ التوسيع الداخلي في مرحلة 7)*
+
+**8) إدارة النظام** — users، roles، settings، printsettings، logins، audit، backup، dbinfo، dbtables، dbcleanup، demo، dbsettings (حوار)، datatransfer (حوار)، license، + جلسة (تغيير كلمة المرور/تسجيل الخروج/إنهاء البرنامج) + عن النظام. *(إدارة قاعدة البيانات وعن النظام يُدمجان هنا، والسجلات الأمنية logins/audit تنتقل من «ملف» — فالمخطط §5.9 و§5.10 يضعانها مع الأدوار الإدارية. «المستخدمون والأمان» (§5.9) قسم داخلي من هذه المجموعة: users/roles/logins/audit/تغيير كلمة المرور.)*
+
+### جدول الفروقات (الهجرة) — كل عنصر: من أين إلى أين
+
+| المعرف | من (الحالي) | إلى (المستهدف) | نوع الحركة |
+|---|---|---|---|
+| dashboard, alerts | ملف | الرئيسية | نقل تبويب |
+| employees, archive, org | الموظفين | شؤون العاملين | بقاء بالاسم الجديد |
+| emphistory | الموظفين | شؤون العاملين | إعادة ترتيب داخلي |
+| shifts | الموظفين | الجداول والدوام | **نقل عبر المجموعات** |
+| monthly, empschedule, schedchanges, rottemplates | الجداول الشهرية | الجداول والدوام | بقاء بالاسم الجديد |
+| monthlocks | ملف | الجداول والدوام | **نقل عبر المجموعات** |
+| attengine, devices, fplogs, fpimport, adjustments, attexceptions | الحضور والانصراف والإعدادات | الحضور والانصراف | بقاء |
+| holidays | الحضور والانصراف والإعدادات | الحضور والانصراف | بقاء (خيار أول في §6) |
+| leaves, longleaves, leavetypes, longleavetypes, balanceentry, leavepermissions, parttime, leavepolicies, fiscalyears, carryforward | الإجازات | الإجازات | بقاء |
+| missions, penalties | الإجازات | المعاملات الإدارية | **نقل عبر المجموعات** |
+| overtime | الحضور والانصراف والإعدادات | المعاملات الإدارية | **نقل عبر المجموعات** |
+| reports | التقارير | التقارير | بقاء |
+| users, roles, settings, printsettings, backup | ملف | إدارة النظام | **نقل عبر المجموعات** |
+| logins, audit | ملف | إدارة النظام (قسم المستخدمين والأمان) | **نقل عبر المجموعات** |
+| dbinfo, dbtables, dbcleanup, demo, dbsettings, datatransfer, license | إدارة قاعدة البيانات | إدارة النظام (قسم الصيانة التقنية) | دمج مجموعات |
+| about, developer, changepassword, logout, exit | عن النظام / ملف | إدارة النظام (قسم الجلسة والمعلومات) | دمج مجموعات |
+
+**عدد العناصر المنقولة عبر المجموعات: 12 (shifts, monthlocks, missions, penalties, overtime, users, roles, settings, printsettings, backup, logins, audit) + دمج مجموعتين كاملتين (إدارة قاعدة البيانات، عن النظام). لا حذف ولا إخفاء لأي عنصر؛ المعرفات والمفاتيح والنوافذ كلها تبقى كما هي — هذه حركة قوائم فقط (المرحلة 3).**
+
+### الترتيب النهائي المستهدف للتبويبات (RTL يمين→يسار)
+الرئيسية · شؤون العاملين · الجداول والدوام · الحضور والانصراف · الإجازات · المعاملات الإدارية · التقارير · إدارة النظام — مطابق تمامًا لتسلسل المخطط §3.2.
+
+### قواعد التنفيذ عند الاعتماد (تُطبَّق في المرحلة 3)
+1. لا تُفتح نوافذ أو تعريفات جديدة — نقل NavItem فقط داخل BuildMenu.
+2. مفاتيح الصلاحيات تبقى حرفيًا كما هي في هذا الملف (أي تغيير = قرار منفصل موثق بموافقة).
+3. F5/F6/F7 تبقى على dashboard/monthly/alerts.
+4. الأدوار القديمة تتأثر بالترتيب الجديد؟ لا — القوائم مبنية من الصلاحيات، لا من التبويب.
+5. كل حركة تُثبَّت باختبار نظيف إن أضفنا ثابتًا للتنقل، وإلا فمراجعة بصرية موثقة بالصور في التقرير.

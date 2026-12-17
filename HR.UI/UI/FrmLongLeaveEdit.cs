@@ -44,25 +44,31 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 470);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "النوع *:";
             lblType.Location = new Point(20, 77);
             lblType.Size = new Size(130, 22);
 
             _cboType = new ComboBox();
+
+            Theme.StyleInput(_cboType);
             _cboType.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboType.Location = new Point(155, 73);
             _cboType.Size = new Size(280, 26);
@@ -70,9 +76,10 @@ namespace HR.UI.UI
             _lblTypeHint = new Label();
             _lblTypeHint.Location = new Point(155, 100);
             _lblTypeHint.Size = new Size(280, 20);
-            _lblTypeHint.ForeColor = Theme.HeaderTextColor;
+            _lblTypeHint.ForeColor = Theme.BodyTextColor;
 
             Label lblFrom = new Label();
+            Theme.StyleFieldLabel(lblFrom);
             lblFrom.Text = "من تاريخ *:";
             lblFrom.Location = new Point(20, 135);
             lblFrom.Size = new Size(130, 22);
@@ -83,6 +90,7 @@ namespace HR.UI.UI
             _dtpFrom.Size = new Size(280, 26);
 
             Label lblTo = new Label();
+            Theme.StyleFieldLabel(lblTo);
             lblTo.Text = "إلى تاريخ:";
             lblTo.Location = new Point(20, 170);
             lblTo.Size = new Size(130, 22);
@@ -94,21 +102,27 @@ namespace HR.UI.UI
             _dtpTo.ShowCheckBox = true;
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 205);
             lblReason.Size = new Size(130, 22);
 
             _txtReason = new TextBox();
+
+            Theme.StyleInput(_txtReason);
             _txtReason.Location = new Point(155, 201);
             _txtReason.Size = new Size(280, 60);
             _txtReason.Multiline = true;
 
             Label lblNotes = new Label();
+            Theme.StyleFieldLabel(lblNotes);
             lblNotes.Text = "ملاحظات:";
             lblNotes.Location = new Point(20, 275);
             lblNotes.Size = new Size(130, 22);
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Location = new Point(155, 271);
             _txtNotes.Size = new Size(280, 60);
             _txtNotes.Multiline = true;
@@ -123,12 +137,14 @@ namespace HR.UI.UI
             _btnSave.Location = new Point(305, 415);
             _btnSave.Size = new Size(130, 34);
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             _btnCancel = new Button();
             _btnCancel.Text = "إلغاء";
             _btnCancel.Location = new Point(20, 415);
             _btnCancel.Size = new Size(130, 34);
             _btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(_btnCancel);
 
             _cboType.SelectedIndexChanged += delegate { RefreshTypeHint(); };
 

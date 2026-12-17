@@ -7,6 +7,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -22,6 +24,8 @@ namespace HR.UI.UI
         private List<EmployeeFile> _rows;
         private TextBox _txtCategory;
         private TextBox _txtNotes;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmEmployeeFiles(int employeeId, string employeeName)
         {
@@ -108,6 +112,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(btnDelete);
             toolbar.Controls.Add(btnOpen);
             toolbar.Controls.Add(btnClose);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -137,7 +143,9 @@ namespace HR.UI.UI
             _grid.Columns.AddRange(new DataGridViewColumn[] { colCategory, colPath, colNotes, colCreated });
             _grid.CellDoubleClick += delegate { OnOpenClick(null, null); };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد مرفقات مسجَّلة لهذا الموظف.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -159,6 +167,8 @@ namespace HR.UI.UI
                     _grid.Rows.Add(file.Category ?? "", file.FilePath, file.Notes ?? "",
                         file.CreatedAt.HasValue ? file.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm") : "");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
