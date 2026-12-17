@@ -92,6 +92,7 @@
 | FrmPartTime | فترات العمل بعض الوقت — كل فترة بنسبها المستقلة (وقت العمل / الأجر / استحقاق الاعتيادية / استحقاق العارضة) | [م] | `parttime` | LeaveBLL, PartTimeBLL | FrmPartTime.LoadPeriods, FrmPartTime.OnPreviewClick, Leaves.Approve, Leaves.PartTime |
 | FrmPartTimeEdit | الموظف: | [د] |  | PartTimeBLL | FrmPartTimeEdit.OnSaveClick |
 | FrmPolicyVersionEdit | رمز الإصدار: | [د] |  | — | Leaves.Policy |
+| FrmSickCycles | الدورات المرضية — نافذة 360 يومًا من تاريخ أول عمل + شرائح كل طلب مُرحَّل | [م] | `sickcycles` | EmployeeBLL, LeavePolicy, SickCycleBLL | Leaves.Approve, Leaves.Balances |
 
 ## المعاملات والإضافي والجزاءات
 
