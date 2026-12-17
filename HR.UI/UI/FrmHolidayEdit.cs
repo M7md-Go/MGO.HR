@@ -79,6 +79,7 @@ namespace HR.UI.UI
             Controls.Add(btnOk);
             Controls.Add(btnCancel);
             CancelButton = btnCancel;
+            AcceptButton = btnOk;
 
             if (holidayId != null)
             {

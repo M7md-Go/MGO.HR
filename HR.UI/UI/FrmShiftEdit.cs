@@ -170,6 +170,10 @@ namespace HR.UI.UI
             btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; };
             Theme.StyleSecondaryButton(btnCancel);
 
+            // keyboard parity with the other edit dialogs: Enter = save, Esc = cancel
+            AcceptButton = btnOk;
+            CancelButton = btnCancel;
+
             Controls.Add(lblCode);
             Controls.Add(_txtCode);
             Controls.Add(lblName);
