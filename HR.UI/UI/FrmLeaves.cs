@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Threading;
 using System.Windows.Forms;
 using HR.BLL;
 using HR.BLL.LeaveManagement;
@@ -43,6 +44,8 @@ namespace HR.UI.UI
         private Button _btnEarlyReturn;
         private DataGridView _grid;
         private List<LeaveRequestView> _rows;
+        private bool _loadingRows;
+        private bool _pendingReload;
         private Label _lblCount;
         private Label _lblEmpty;
 
@@ -357,58 +360,144 @@ namespace HR.UI.UI
 
         private void Reload()
         {
+            if (_loadingRows)
+            {
+                // Coalesce: a filter changed mid-load; the latest filter wins.
+                _pendingReload = true;
+                return;
+            }
+            string status;
+            int? employeeId;
+            DateTime? fromDate;
+            DateTime? toDate;
+            int? sectionId;
+            int? jobTitleId;
             try
             {
-                string status = StatusValues[_cboStatus.SelectedIndex >= 0 ? _cboStatus.SelectedIndex : 0];
-                int? employeeId = ResolveEmployee();
-                DateTime? fromDate = _dtpFrom.Checked ? (DateTime?)_dtpFrom.Value.Date : null;
-                DateTime? toDate = _dtpTo.Checked ? (DateTime?)_dtpTo.Value.Date : null;
-                _rows = LeaveBLL.Search(status, employeeId, fromDate, toDate,
-                    SelectedSectionId(), SelectedJobTitleId());
-                _grid.Columns.Clear();
-                _grid.Rows.Clear();
-
-                AddColumn("EmployeeCode", "الكود", 70);
-                AddColumn("EmployeeName", "الموظف", 160);
-                AddColumn("TypeName", "النوع", 100);
-                AddColumn("StartDate", "من", 90);
-                AddColumn("EndDate", "إلى", 90);
-                AddColumn("DaysCount", "الأيام", 60);
-                AddColumn("Status", "الحالة", 80);
-                AddColumn("ApprovedBy", "المُعتمِد", 80);
-                AddColumn("Reason", "السبب", 140);
-                AddColumn("RejectReason", "سبب الرفض", 140);
-
-                foreach (LeaveRequestView request in _rows)
-                {
-                    int rowIndex = _grid.Rows.Add();
-                    DataGridViewRow row = _grid.Rows[rowIndex];
-                    row.Tag = request;
-                    row.Cells["EmployeeCode"].Value = request.EmployeeCode;
-                    row.Cells["EmployeeName"].Value = request.EmployeeName;
-                    row.Cells["TypeName"].Value = request.TypeName;
-                    row.Cells["StartDate"].Value = request.StartDate == null ? null :
-                        request.StartDate.Value.ToString("yyyy-MM-dd");
-                    row.Cells["EndDate"].Value = request.EndDate == null ? null :
-                        request.EndDate.Value.ToString("yyyy-MM-dd");
-                    row.Cells["DaysCount"].Value = request.DaysCount;
-                    row.Cells["Status"].Value = TranslateStatus(request.Status);
-                    row.Cells["ApprovedBy"].Value = UserNames.For(request.ApprovedBy);
-                    row.Cells["Reason"].Value = request.Reason;
-                    row.Cells["RejectReason"].Value = request.RejectReason;
-                }
-                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
-                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
+                status = StatusValues[_cboStatus.SelectedIndex >= 0 ? _cboStatus.SelectedIndex : 0];
+                employeeId = ResolveEmployee();
+                fromDate = _dtpFrom.Checked ? (DateTime?)_dtpFrom.Value.Date : null;
+                toDate = _dtpTo.Checked ? (DateTime?)_dtpTo.Value.Date : null;
+                sectionId = SelectedSectionId();
+                jobTitleId = SelectedJobTitleId();
             }
             catch (BusinessException expected)
             {
                 Theme.ShowError(expected.Message);
+                return;
             }
             catch (Exception unexpected)
             {
                 Logger.LogError(unexpected, "FrmLeaves.Reload");
                 Theme.ShowError("حدث خطأ أثناء تحميل طلبات الإجازة.");
+                return;
             }
+
+            // Phase 2 item 6.8-b: the search runs off the UI thread (FrmDashboard
+            // 6.4 pattern); binding stays on the UI thread.
+            _loadingRows = true;
+            _btnRefresh.Enabled = false;
+            UseWaitCursor = true;
+            LeavesLoad load = new LeavesLoad();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    load.Rows = LeaveBLL.Search(status, employeeId, fromDate, toDate,
+                        sectionId, jobTitleId);
+                }
+                catch (Exception error)
+                {
+                    load.Error = error;
+                }
+                if (IsDisposed || !IsHandleCreated)
+                {
+                    return;
+                }
+                BeginInvoke(new MethodInvoker(delegate { ApplyRows(load); }));
+            });
+        }
+
+        /// <summary>UI-thread apply for the background leave search (6.8-b).</summary>
+        private void ApplyRows(LeavesLoad load)
+        {
+            try
+            {
+                if (IsDisposed || !IsHandleCreated)
+                {
+                    return;
+                }
+                _loadingRows = false;
+                _btnRefresh.Enabled = true;
+                UseWaitCursor = false;
+                if (load.Error != null)
+                {
+                    BusinessException expected = load.Error as BusinessException;
+                    if (expected != null)
+                    {
+                        Theme.ShowError(expected.Message);
+                    }
+                    else
+                    {
+                        Logger.LogError(load.Error, "FrmLeaves.Reload");
+                        Theme.ShowError("حدث خطأ أثناء تحميل طلبات الإجازة.");
+                    }
+                }
+                else
+                {
+                    _rows = load.Rows;
+                    _grid.Columns.Clear();
+                    _grid.Rows.Clear();
+
+                    AddColumn("EmployeeCode", "الكود", 70);
+                    AddColumn("EmployeeName", "الموظف", 160);
+                    AddColumn("TypeName", "النوع", 100);
+                    AddColumn("StartDate", "من", 90);
+                    AddColumn("EndDate", "إلى", 90);
+                    AddColumn("DaysCount", "الأيام", 60);
+                    AddColumn("Status", "الحالة", 80);
+                    AddColumn("ApprovedBy", "المُعتمِد", 80);
+                    AddColumn("Reason", "السبب", 140);
+                    AddColumn("RejectReason", "سبب الرفض", 140);
+
+                    foreach (LeaveRequestView request in _rows)
+                    {
+                        int rowIndex = _grid.Rows.Add();
+                        DataGridViewRow row = _grid.Rows[rowIndex];
+                        row.Tag = request;
+                        row.Cells["EmployeeCode"].Value = request.EmployeeCode;
+                        row.Cells["EmployeeName"].Value = request.EmployeeName;
+                        row.Cells["TypeName"].Value = request.TypeName;
+                        row.Cells["StartDate"].Value = request.StartDate == null ? null :
+                            request.StartDate.Value.ToString("yyyy-MM-dd");
+                        row.Cells["EndDate"].Value = request.EndDate == null ? null :
+                            request.EndDate.Value.ToString("yyyy-MM-dd");
+                        row.Cells["DaysCount"].Value = request.DaysCount;
+                        row.Cells["Status"].Value = TranslateStatus(request.Status);
+                        row.Cells["ApprovedBy"].Value = UserNames.For(request.ApprovedBy);
+                        row.Cells["Reason"].Value = request.Reason;
+                        row.Cells["RejectReason"].Value = request.RejectReason;
+                    }
+                    ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                    ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
+                }
+                if (_pendingReload)
+                {
+                    _pendingReload = false;
+                    Reload();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // The form closed while the search was in flight; nothing to update.
+            }
+        }
+
+        /// <summary>Background search result handed to the UI thread (6.8-b).</summary>
+        private sealed class LeavesLoad
+        {
+            internal List<LeaveRequestView> Rows;
+            internal Exception Error;
         }
 
         private void OnAddClick()
