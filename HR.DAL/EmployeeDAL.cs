@@ -102,6 +102,16 @@ namespace HR.DAL
                 sql.Append(" AND JobTitleId = ?");
                 parameters.Add(Db.PNullableId(filter.JobTitleId));
             }
+            if (filter.HireDateFrom != null)
+            {
+                sql.Append(" AND HireDate >= ?");
+                parameters.Add(Db.PDate(filter.HireDateFrom));
+            }
+            if (filter.HireDateTo != null)
+            {
+                sql.Append(" AND HireDate <= ?");
+                parameters.Add(Db.PDate(filter.HireDateTo));
+            }
             if (!string.IsNullOrWhiteSpace(filter.Status))
             {
                 sql.Append(" AND Status = ?");

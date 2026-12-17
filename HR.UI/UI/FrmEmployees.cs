@@ -12,7 +12,8 @@ namespace HR.UI.UI
 {
     /// <summary>
     /// Employees screen (rule 8): search, filters (free text, department,
-    /// section scoped to the chosen department, job title, status), paging,
+    /// section scoped to the chosen department, job title, status, hire date
+    /// range), paging,
     /// add/edit, suspend, activate, archive — with permission-aware toolbar
     /// buttons, and the employee file center entry (ENT4b, read-only dialog).
     /// The section/job-title filters feed the existing
@@ -26,6 +27,8 @@ namespace HR.UI.UI
         private ComboBox _cboSection;
         private ComboBox _cboJobTitle;
         private ComboBox _cboStatus;
+        private DateTimePicker _dtpHireFrom;
+        private DateTimePicker _dtpHireTo;
         private List<Section> _sections;
         private List<Section> _sectionChoices;
         private List<JobTitle> _jobTitles;
@@ -64,8 +67,9 @@ namespace HR.UI.UI
 
             FlowLayoutPanel toolbar = new FlowLayoutPanel();
             toolbar.Dock = DockStyle.Top;
-            toolbar.Height = 46;
+            toolbar.Height = 88;
             toolbar.BackColor = Theme.ToolbarColor;
+            toolbar.WrapContents = true;
             // FlowLayoutPanel: RTL=Yes (inherited from the form) already reverses the flow;
             // an explicit RightToLeft cancelled that reversal and rendered the bar left-to-right.
             toolbar.FlowDirection = FlowDirection.LeftToRight;
@@ -116,6 +120,32 @@ namespace HR.UI.UI
             _cboStatus.Items.Add("موقوف");
             _cboStatus.Items.Add("مؤرشف");
             _cboStatus.SelectedIndex = 1;
+
+            Label lblHireFrom = new Label();
+            lblHireFrom.Text = "التعيين من:";
+            lblHireFrom.AutoSize = true;
+            lblHireFrom.Margin = new Padding(3, 10, 3, 0);
+
+            _dtpHireFrom = new DateTimePicker();
+            _dtpHireFrom.Format = DateTimePickerFormat.Short;
+            _dtpHireFrom.Width = 110;
+            _dtpHireFrom.ShowCheckBox = true;
+            _dtpHireFrom.Margin = new Padding(3, 8, 3, 0);
+            _dtpHireFrom.Value = DateTime.Now.Date;
+            _dtpHireFrom.Checked = false;
+
+            Label lblHireTo = new Label();
+            lblHireTo.Text = "إلى:";
+            lblHireTo.AutoSize = true;
+            lblHireTo.Margin = new Padding(3, 10, 3, 0);
+
+            _dtpHireTo = new DateTimePicker();
+            _dtpHireTo.Format = DateTimePickerFormat.Short;
+            _dtpHireTo.Width = 110;
+            _dtpHireTo.ShowCheckBox = true;
+            _dtpHireTo.Margin = new Padding(3, 8, 3, 0);
+            _dtpHireTo.Value = DateTime.Now.Date;
+            _dtpHireTo.Checked = false;
 
             _btnSearch = new Button();
             _btnSearch.Text = "بحث";
@@ -170,6 +200,10 @@ namespace HR.UI.UI
             toolbar.Controls.Add(lblJobTitle);
             toolbar.Controls.Add(_cboJobTitle);
             toolbar.Controls.Add(_cboStatus);
+            toolbar.Controls.Add(lblHireFrom);
+            toolbar.Controls.Add(_dtpHireFrom);
+            toolbar.Controls.Add(lblHireTo);
+            toolbar.Controls.Add(_dtpHireTo);
             toolbar.Controls.Add(_btnSearch);
             toolbar.Controls.Add(_btnMore);
             toolbar.Controls.Add(_btnAdd);
@@ -385,6 +419,8 @@ namespace HR.UI.UI
                 {
                     filter.JobTitleId = _jobTitles[_cboJobTitle.SelectedIndex - 1].JobTitleId;
                 }
+                filter.HireDateFrom = _dtpHireFrom.Checked ? (DateTime?)_dtpHireFrom.Value.Date : null;
+                filter.HireDateTo = _dtpHireTo.Checked ? (DateTime?)_dtpHireTo.Value.Date : null;
                 filter.Status = StatusFilterText();
                 filter.IncludeArchived = string.Equals(filter.Status, EmployeeBLL.StatusArchived, StringComparison.Ordinal) ||
                                          _cboStatus.SelectedIndex == 0;
