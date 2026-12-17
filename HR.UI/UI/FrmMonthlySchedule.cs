@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 using HR.BLL;
 using HR.Entities;
@@ -63,6 +64,7 @@ namespace HR.UI.UI
         private Dictionary<int, string> _sectionNames;
         private bool _loadingGrid;
         private HashSet<int> _holidayDays;
+        private bool _loadingMonth;
 
         public FrmMonthlySchedule()
         {
@@ -435,47 +437,123 @@ namespace HR.UI.UI
 
         private void LoadCurrentMonth()
         {
+            if (_loadingMonth)
+            {
+                return;
+            }
             int? departmentId = MatchId(_cboDepartment, _departmentNames);
             int? sectionId = departmentId != null ? MatchId(_cboSection, _sectionNames) : null;
-            LoadMonthData((int)_numYear.Value, _cboMonth.SelectedIndex + 1, departmentId, sectionId);
+            int year = (int)_numYear.Value;
+            int month = _cboMonth.SelectedIndex + 1;
+
+            // Phase 2 item 6.8-a: month load off the UI thread (FrmDashboard 6.4
+            // pattern) — BLL reads on a worker, apply marshaled back via BeginInvoke.
+            _loadingMonth = true;
+            _btnLoad.Enabled = false;
+            UseWaitCursor = true;
+            MonthLoad load = new MonthLoad();
+            load.Year = year;
+            load.Month = month;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    load.Data = ScheduleBLL.LoadMonth(year, month, departmentId, sectionId);
+                    load.RestDaysRaw = SettingsBLL.GetString(WeekRestDays.SettingKey, WeekRestDays.DefaultDays);
+                    try
+                    {
+                        load.HolidayDays = PublicHolidayBLL.HolidayDays(year, month);
+                    }
+                    catch (Exception holidayError)
+                    {
+                        load.HolidayError = holidayError;
+                        load.HolidayDays = new HashSet<int>();
+                    }
+                }
+                catch (Exception error)
+                {
+                    load.Error = error;
+                }
+                if (IsDisposed || !IsHandleCreated)
+                {
+                    return;
+                }
+                BeginInvoke(new MethodInvoker(delegate { ApplyMonthData(load); }));
+            });
         }
 
-        private void LoadMonthData(int year, int month, int? departmentId, int? sectionId)
+        /// <summary>UI-thread apply for the background month load (6.8-a).</summary>
+        private void ApplyMonthData(MonthLoad load)
         {
-            _data = ScheduleBLL.LoadMonth(year, month, departmentId, sectionId);
-            _restDays = WeekRestDays.Parse(SettingsBLL.GetString(WeekRestDays.SettingKey, WeekRestDays.DefaultDays));
-            _holidayDays = new HashSet<int>();
             try
             {
-                // Phase 3 (R-02): shared holiday-day set (explicit + recurring).
-                _holidayDays = PublicHolidayBLL.HolidayDays(year, month);
+                if (IsDisposed || !IsHandleCreated)
+                {
+                    return;
+                }
+                _loadingMonth = false;
+                _btnLoad.Enabled = true;
+                UseWaitCursor = false;
+                if (load.HolidayError != null)
+                {
+                    Logger.LogError(load.HolidayError, "FrmMonthlySchedule.LoadMonthData.Holidays");
+                }
+                if (load.Error != null)
+                {
+                    BusinessException expected = load.Error as BusinessException;
+                    if (expected != null)
+                    {
+                        Theme.ShowError(expected.Message);
+                    }
+                    else
+                    {
+                        Logger.LogError(load.Error, "FrmMonthlySchedule.OnLoadClick");
+                        Theme.ShowError("حدث خطأ أثناء تحميل الجدول الشهري.");
+                    }
+                    return;
+                }
+                _data = load.Data;
+                _restDays = WeekRestDays.Parse(load.RestDaysRaw);
+                _holidayDays = load.HolidayDays != null ? load.HolidayDays : new HashSet<int>();
+                _cells = Clone(_data.Cells);
+                _snapshot = Clone(_cells);
+                _rowClipboard = null;
+                _dayClipboard = null;
+                _weekClipboard = null;
+                LoadDefaultShifts();
+                BindGrid();
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
+                bool canEdit = !_data.IsLocked || AppContext.IsCurrentUserAdmin;
+                _grid.ReadOnly = !canEdit;
+                if (_data.IsLocked)
+                {
+                    _lblState.Text = "الشهر " + load.Year + "-" + load.Month + " مقفل — التعديل لمسؤول النظام فقط (مُسجَّل في سجل العمليات).";
+                    _lblState.ForeColor = Theme.StatusBad;
+                }
+                else
+                {
+                    _lblState.Text = "مسودة — الشهر " + load.Year + "-" + load.Month + " غير مقفل، التعديل والقفل متاحان حسب الصلاحيات.";
+                    _lblState.ForeColor = Theme.StatusOk;
+                }
+                UpdateApprovalLabel();
             }
-            catch (Exception unexpected)
+            catch (ObjectDisposedException)
             {
-                Logger.LogError(unexpected, "FrmMonthlySchedule.LoadMonthData.Holidays");
+                // The form closed while the load was in flight; nothing to update.
             }
-            _cells = Clone(_data.Cells);
-            _snapshot = Clone(_cells);
-            _rowClipboard = null;
-            _dayClipboard = null;
-            _weekClipboard = null;
-            LoadDefaultShifts();
-            BindGrid();
-            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
-            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
-            bool canEdit = !_data.IsLocked || AppContext.IsCurrentUserAdmin;
-            _grid.ReadOnly = !canEdit;
-            if (_data.IsLocked)
-            {
-                _lblState.Text = "الشهر " + year + "-" + month + " مقفل — التعديل لمسؤول النظام فقط (مُسجَّل في سجل العمليات).";
-                _lblState.ForeColor = Theme.StatusBad;
-            }
-            else
-            {
-                _lblState.Text = "مسودة — الشهر " + year + "-" + month + " غير مقفل، التعديل والقفل متاحان حسب الصلاحيات.";
-                _lblState.ForeColor = Theme.StatusOk;
-            }
-            UpdateApprovalLabel();
+        }
+
+        /// <summary>Background month-load result handed to the UI thread (6.8-a).</summary>
+        private sealed class MonthLoad
+        {
+            internal int Year;
+            internal int Month;
+            internal MonthData Data;
+            internal string RestDaysRaw;
+            internal HashSet<int> HolidayDays;
+            internal Exception HolidayError;
+            internal Exception Error;
         }
 
         /// <summary>Non-rest shifts sorted by code, used as the autofill default.</summary>
