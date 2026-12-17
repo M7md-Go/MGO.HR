@@ -905,3 +905,19 @@
 **ما لم يُختبر (بصدق):** السلوك التشغيلي الحقيقي للوحة المفاتيح ومراجعة RTL — تغطيه مراجعة G5 اليدوية. البوابة = CI أخضر: Passed: 155, Failed: 0 (تشغيل 50030779505، كومِيت `c20699b`).
 
 **التراجع:** revert فردي لهذا الكومِيت.
+
+## 6.8-أ — الاستجابة والأداء: تحميل الجدول الشهري خارج UI Thread (المرحلة الثانية — الوحدة الحادية والعشرون)
+
+**المسح:** فحص البنود قدم أمرين: (1) التحقق من نطاق 6.7 المتبقي — جميع الشاشات الأربع عشرة المعدَّلة في 6.7-أ تحدّث عدّادها/طبقة فراغها داخل نفس مسار التحميل الذي يستدعيه Enter الآن (ListScreens.UpdateCount/UpdateEmpty داخل Reload/Load*)، أي «العداد يعكس الفلتر» متحقق في كل مكان — **نطاق 6.7 التنفيذي مكتمل**. (2) `Theme.RunBusy` ينفّذ العمل متزامنًا على UI Thread (مؤشر انتظار فقط — الواجهة تتجمد)، وFrmDashboard (6.4) وحدها غير متزامن. FrmMonthlySchedule أثقل شاشة تفاعلية (شبكة موظفين × أيام الشهر) وكانت تحمّل شهرها متزامنًا عبر نقطة دخول واحدة نظيفة: `_btnLoad.Click → OnLoadClick → LoadCurrentMonth → LoadMonthData`.
+
+**التنفيذ (+109/−31، FrmMonthlySchedule.cs فقط):** قراءات BLL الثلاث (`ScheduleBLL.LoadMonth` + `SettingsBLL.GetString` + `PublicHolidayBLL.HolidayDays`) انتقلت إلى خيط ThreadPool بمعاملات ملتقطة مسبقًا (year/month/departmentId/sectionId) داخل حامل خاص `MonthLoad` (Data/RestDaysRaw/HolidayDays/HolidayError/Error)، والنتيجة تُمرَّر عبر `BeginInvoke(new MethodInvoker(delegate { ApplyMonthData(load); }))` — نمط FrmDashboard 6.4 حرفيًا، C#5 حرفي (anonymous delegates بلا lambda/async/await).
+
+**السلوك محفوظ:** فشل قراءة العطلات لا يزال يسجّل `FrmMonthlySchedule.LoadMonthData.Holidays` ويكمل بمجموعة فارغة (السجل الآن على UI Thread في ApplyMonthData)؛ سياسة الاستثناءات مطابقة (BusinessException→ShowError(رسالته)، غيرها→LogError "FrmMonthlySchedule.OnLoadClick"+الرسالة العربية العامة نفسها)؛ تسميات الحالة/العداد/الفراغ/منطق ReadOnly بيت-ببايت (year/month الآن من load الملتقط). حراسة: `_loadingMonth` (حارس إعادة دخول) + تعطيل `_btnLoad` + `UseWaitCursor` أثناء الطيران، ويعاد تفعيلها أولًا في ApplyMonthData، مع `IsDisposed/!IsHandleCreated` قبل BeginInvoke وداخل التطبيق و`catch(ObjectDisposedException)` لنافذة أُغلقت منتصف التحميل.
+
+**ملاحظة سباق صادقة:** مع التحميل غير المتزامن تبقى الواجهة مستجيبة، فيمكن نظريًا تعديل خلايا أثناء نافذة BLL القصيرة أن تُستبدل عند هبوط التطبيق (مستحيلة سلفًا لأن الواجهة كانت تتجمد). النمط نفسه المعتمد في 6.4 — مُشارة لمراجعة G5.
+
+**التحقق:** count==1 لكل مرساة؛ 11 تأكيد wiring بالعدد الصحيح (ThreadPool=1، BeginInvoke=1، ApplyMonthData=1، MonthLoad=1، حارسا IsDisposed=2، LoadMonthData القديمة = 0)؛ توازن الأقواس؛ مسح C#5 نظيف؛ UTF-8 حقيقية بلا BOM (محفوظ).
+
+**ما لم يُختبر (بصدق):** السلوك التشغيلي الحقيقي (قاعدة بطيئة، إغلاق نافذة أثناء التحميل، RTL) — مراجعة G5 اليدوية؛ Jet/Npgsql. البوابة = CI أخضر: Passed: 155, Failed: 0 (تشغيل 50036535248، كومِيت `064da88`).
+
+**التراجع:** revert فردي لهذا الكومِيت.
