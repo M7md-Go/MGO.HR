@@ -45,6 +45,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 400);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
@@ -61,6 +62,7 @@ namespace HR.UI.UI
             _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "نوع الإجازة *:";
             lblType.Location = new Point(20, 77);
             lblType.Size = new Size(130, 22);
@@ -73,6 +75,7 @@ namespace HR.UI.UI
             _cboType.Size = new Size(280, 26);
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "تاريخ البداية *:";
             lblStart.Location = new Point(20, 112);
             lblStart.Size = new Size(130, 22);
@@ -83,6 +86,7 @@ namespace HR.UI.UI
             _dtpStart.Size = new Size(280, 26);
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "تاريخ النهاية *:";
             lblEnd.Location = new Point(20, 147);
             lblEnd.Size = new Size(130, 22);
@@ -93,6 +97,7 @@ namespace HR.UI.UI
             _dtpEnd.Size = new Size(280, 26);
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 182);
             lblReason.Size = new Size(130, 22);

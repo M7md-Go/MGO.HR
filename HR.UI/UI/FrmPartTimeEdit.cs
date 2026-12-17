@@ -45,6 +45,7 @@ namespace HR.UI.UI
             ClientSize = new Size(490, 520);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(160, 22);
@@ -56,6 +57,7 @@ namespace HR.UI.UI
             lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "تاريخ البداية *:";
             lblStart.Location = new Point(20, 58);
             lblStart.Size = new Size(160, 22);
@@ -66,6 +68,7 @@ namespace HR.UI.UI
             _dtpStart.Size = new Size(285, 26);
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "تاريخ النهاية *:";
             lblEnd.Location = new Point(20, 92);
             lblEnd.Size = new Size(160, 22);
@@ -83,6 +86,7 @@ namespace HR.UI.UI
             _numCasual = RatioInput("استحقاق العارضة %:", 290, null);
 
             Label lblDecision = new Label();
+            Theme.StyleFieldLabel(lblDecision);
             lblDecision.Text = "رقم القرار:";
             lblDecision.Location = new Point(20, 345);
             lblDecision.Size = new Size(160, 22);
@@ -94,6 +98,7 @@ namespace HR.UI.UI
             _txtDecision.Size = new Size(285, 26);
 
             Label lblNotes = new Label();
+            Theme.StyleFieldLabel(lblNotes);
             lblNotes.Text = "ملاحظات:";
             lblNotes.Location = new Point(20, 382);
             lblNotes.Size = new Size(160, 22);
@@ -163,6 +168,7 @@ namespace HR.UI.UI
             label.Text = header;
             label.Location = new Point(20, top + 4);
             label.Size = new Size(160, 22);
+            Theme.StyleFieldLabel(label);
 
             NumericUpDown input = new NumericUpDown();
             input.DecimalPlaces = 2;

@@ -35,6 +35,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 300);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
@@ -51,6 +52,7 @@ namespace HR.UI.UI
             _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblDate = new Label();
+            Theme.StyleFieldLabel(lblDate);
             lblDate.Text = "تاريخ الإذن *:";
             lblDate.Location = new Point(20, 77);
             lblDate.Size = new Size(130, 22);
@@ -62,6 +64,7 @@ namespace HR.UI.UI
             _dtpDate.Value = DateTime.Now.Date;
 
             Label lblHours = new Label();
+            Theme.StyleFieldLabel(lblHours);
             lblHours.Text = "المدة (ساعات) *:";
             lblHours.Location = new Point(20, 112);
             lblHours.Size = new Size(130, 22);
@@ -82,6 +85,7 @@ namespace HR.UI.UI
             lblHoursHint.ForeColor = Theme.BodyTextColor;
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 168);
             lblReason.Size = new Size(130, 22);

@@ -37,6 +37,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 300);
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "اسم الجهاز *:";
             lblName.Location = new Point(20, 22);
             lblName.Size = new Size(130, 22);
@@ -49,6 +50,7 @@ namespace HR.UI.UI
             _txtName.MaxLength = 60;
 
             Label lblIp = new Label();
+            Theme.StyleFieldLabel(lblIp);
             lblIp.Text = "عنوان IP *:";
             lblIp.Location = new Point(20, 57);
             lblIp.Size = new Size(130, 22);
@@ -62,6 +64,7 @@ namespace HR.UI.UI
             _txtIp.RightToLeft = RightToLeft.No;
 
             Label lblPort = new Label();
+            Theme.StyleFieldLabel(lblPort);
             lblPort.Text = "المنفذ *:";
             lblPort.Location = new Point(20, 92);
             lblPort.Size = new Size(130, 22);
@@ -74,6 +77,7 @@ namespace HR.UI.UI
             _numPort.Value = 4370;
 
             Label lblSerial = new Label();
+            Theme.StyleFieldLabel(lblSerial);
             lblSerial.Text = "الرقم التسلسلي:";
             lblSerial.Location = new Point(20, 127);
             lblSerial.Size = new Size(130, 22);
@@ -87,6 +91,7 @@ namespace HR.UI.UI
             _txtSerial.RightToLeft = RightToLeft.No;
 
             Label lblLocation = new Label();
+            Theme.StyleFieldLabel(lblLocation);
             lblLocation.Text = "الموقع:";
             lblLocation.Location = new Point(20, 162);
             lblLocation.Size = new Size(130, 22);

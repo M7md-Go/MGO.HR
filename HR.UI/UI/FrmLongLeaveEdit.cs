@@ -44,6 +44,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 470);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
@@ -60,6 +61,7 @@ namespace HR.UI.UI
             _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "النوع *:";
             lblType.Location = new Point(20, 77);
             lblType.Size = new Size(130, 22);
@@ -77,6 +79,7 @@ namespace HR.UI.UI
             _lblTypeHint.ForeColor = Theme.BodyTextColor;
 
             Label lblFrom = new Label();
+            Theme.StyleFieldLabel(lblFrom);
             lblFrom.Text = "من تاريخ *:";
             lblFrom.Location = new Point(20, 135);
             lblFrom.Size = new Size(130, 22);
@@ -87,6 +90,7 @@ namespace HR.UI.UI
             _dtpFrom.Size = new Size(280, 26);
 
             Label lblTo = new Label();
+            Theme.StyleFieldLabel(lblTo);
             lblTo.Text = "إلى تاريخ:";
             lblTo.Location = new Point(20, 170);
             lblTo.Size = new Size(130, 22);
@@ -98,6 +102,7 @@ namespace HR.UI.UI
             _dtpTo.ShowCheckBox = true;
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 205);
             lblReason.Size = new Size(130, 22);
@@ -110,6 +115,7 @@ namespace HR.UI.UI
             _txtReason.Multiline = true;
 
             Label lblNotes = new Label();
+            Theme.StyleFieldLabel(lblNotes);
             lblNotes.Text = "ملاحظات:";
             lblNotes.Location = new Point(20, 275);
             lblNotes.Size = new Size(130, 22);

@@ -23,6 +23,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
 
             Label lblKey = new Label();
+            Theme.StyleFieldLabel(lblKey);
             lblKey.Text = "المفتاح (حتى 50 حرفًا):";
             lblKey.AutoSize = true;
             lblKey.Location = new Point(20, 18);
@@ -36,6 +37,7 @@ namespace HR.UI.UI
             _txtKey.RightToLeft = RightToLeft.No;
 
             Label lblDesc = new Label();
+            Theme.StyleFieldLabel(lblDesc);
             lblDesc.Text = "الوصف العربي (حتى 200 حرف):";
             lblDesc.AutoSize = true;
             lblDesc.Location = new Point(20, 72);
@@ -48,6 +50,7 @@ namespace HR.UI.UI
             _txtDesc.MaxLength = 200;
 
             Label lblValue = new Label();
+            Theme.StyleFieldLabel(lblValue);
             lblValue.Text = "القيمة (حتى 200 حرف):";
             lblValue.AutoSize = true;
             lblValue.Location = new Point(20, 126);

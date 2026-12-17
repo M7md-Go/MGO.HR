@@ -31,6 +31,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "\u0627\u0633\u0645 \u0627\u0644\u0642\u0627\u0644\u0628 (\u062d\u062a\u0649 60 \u062d\u0631\u0641\u064b\u0627\u060c \u0641\u0631\u064a\u062f) \u2014 \u064a\u0638\u0647\u0631 \u0641\u064a \u0627\u0644\u062c\u062f\u0648\u0644 \u0627\u0644\u0634\u0647\u0631\u064a:";
             lblName.AutoSize = true;
             lblName.Location = new Point(20, 18);
@@ -43,6 +44,7 @@ namespace HR.UI.UI
             _txtName.MaxLength = 60;
 
             Label lblItems = new Label();
+            Theme.StyleFieldLabel(lblItems);
             lblItems.Text = "\u0623\u0633\u0637\u0631 \u0627\u0644\u062a\u0646\u0627\u0648\u0628 \u0628\u0627\u0644\u062a\u0631\u062a\u064a\u0628 \u2014 \u0631\u0645\u0632 \u0627\u0644\u0648\u0631\u062f\u064a\u0629 (DEF = \u0627\u0644\u0648\u0631\u062f\u064a\u0629 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0629\u060c REST = \u0631\u0627\u062d\u0629) \u0648\u0639\u062f\u062f \u0627\u0644\u0623\u064a\u0627\u0645 \u0627\u0644\u0645\u062a\u062a\u0627\u0628\u0639\u0629:";
             lblItems.AutoSize = true;
             lblItems.Location = new Point(20, 74);
@@ -90,6 +92,7 @@ namespace HR.UI.UI
             };
 
             Label lblNotes = new Label();
+            Theme.StyleFieldLabel(lblNotes);
             lblNotes.Text = "\u0645\u0644\u0627\u062d\u0638\u0627\u062a:";
             lblNotes.AutoSize = true;
             lblNotes.Location = new Point(20, 368);

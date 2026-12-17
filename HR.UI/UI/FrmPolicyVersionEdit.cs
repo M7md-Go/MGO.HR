@@ -31,6 +31,7 @@ namespace HR.UI.UI
             RightToLeftLayout = true;
 
             Label lblCode = new Label();
+            Theme.StyleFieldLabel(lblCode);
             lblCode.Text = "رمز الإصدار:";
             lblCode.Location = new Point(370, 20);
             lblCode.AutoSize = true;
@@ -42,6 +43,7 @@ namespace HR.UI.UI
             _txtCode.Width = 290;
 
             Label lblEffective = new Label();
+            Theme.StyleFieldLabel(lblEffective);
             lblEffective.Text = "سريان من (اختياري):";
             lblEffective.Location = new Point(370, 60);
             lblEffective.AutoSize = true;
@@ -54,6 +56,7 @@ namespace HR.UI.UI
             _dtpEffective.Width = 120;
 
             Label lblNotes = new Label();
+            Theme.StyleFieldLabel(lblNotes);
             lblNotes.Text = "ملاحظات:";
             lblNotes.Location = new Point(370, 100);
             lblNotes.AutoSize = true;

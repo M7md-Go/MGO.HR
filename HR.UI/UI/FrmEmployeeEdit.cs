@@ -98,6 +98,7 @@ namespace HR.UI.UI
             label.Text = caption;
             label.Location = new Point(x, y + 4);
             label.Size = new Size(140, 22);
+            Theme.StyleFieldLabel(label);
             return label;
         }
 

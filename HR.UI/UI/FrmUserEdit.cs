@@ -40,6 +40,7 @@ namespace HR.UI.UI
             bool isAdd = user == null;
 
             Label lblUsername = new Label();
+            Theme.StyleFieldLabel(lblUsername);
             lblUsername.Text = "اسم المستخدم:";
             lblUsername.Location = new Point(20, 25);
             lblUsername.Size = new Size(130, 22);
@@ -53,6 +54,7 @@ namespace HR.UI.UI
             _txtUsername.RightToLeft = RightToLeft.No;
 
             Label lblFullName = new Label();
+            Theme.StyleFieldLabel(lblFullName);
             lblFullName.Text = "الاسم الكامل:";
             lblFullName.Location = new Point(20, 65);
             lblFullName.Size = new Size(130, 22);
@@ -65,6 +67,7 @@ namespace HR.UI.UI
             _txtFullName.Text = isAdd ? "" : user.FullName;
 
             Label lblRole = new Label();
+            Theme.StyleFieldLabel(lblRole);
             lblRole.Text = "الدور:";
             lblRole.Location = new Point(20, 105);
             lblRole.Size = new Size(130, 22);
@@ -78,6 +81,7 @@ namespace HR.UI.UI
             LoadRoles();
 
             Label lblDepartment = new Label();
+            Theme.StyleFieldLabel(lblDepartment);
             lblDepartment.Text = "القسم (اختياري):";
             lblDepartment.Location = new Point(20, 145);
             lblDepartment.Size = new Size(130, 22);
@@ -94,6 +98,7 @@ namespace HR.UI.UI
             if (isAdd)
             {
                 Label lblPassword = new Label();
+                Theme.StyleFieldLabel(lblPassword);
                 lblPassword.Text = "كلمة المرور:";
                 lblPassword.Location = new Point(20, yPassword + 3);
                 lblPassword.Size = new Size(130, 22);
@@ -107,6 +112,7 @@ namespace HR.UI.UI
                 _txtPassword.RightToLeft = RightToLeft.No;
 
                 Label lblConfirm = new Label();
+                Theme.StyleFieldLabel(lblConfirm);
                 lblConfirm.Text = "تأكيد كلمة المرور:";
                 lblConfirm.Location = new Point(20, yPassword + 40);
                 lblConfirm.Size = new Size(130, 22);

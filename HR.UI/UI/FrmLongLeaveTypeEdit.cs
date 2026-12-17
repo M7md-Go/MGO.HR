@@ -30,6 +30,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
 
             Label lblCode = new Label();
+            Theme.StyleFieldLabel(lblCode);
             lblCode.Text = "الكود (حتى 20 حرفًا، فريد):";
             lblCode.AutoSize = true;
             lblCode.Location = new Point(20, 18);
@@ -43,6 +44,7 @@ namespace HR.UI.UI
             _txtCode.RightToLeft = RightToLeft.No;
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "المسمى (حتى 80 حرفًا):";
             lblName.AutoSize = true;
             lblName.Location = new Point(20, 72);
@@ -55,6 +57,7 @@ namespace HR.UI.UI
             _txtName.MaxLength = 80;
 
             Label lblLimited = new Label();
+            Theme.StyleFieldLabel(lblLimited);
             lblLimited.Text = "حد المدة (بالأشهر):";
             lblLimited.AutoSize = true;
             lblLimited.Location = new Point(20, 126);
@@ -80,6 +83,7 @@ namespace HR.UI.UI
             _chkActive.Checked = true;
 
             Label lblNotes = new Label();
+            Theme.StyleFieldLabel(lblNotes);
             lblNotes.Text = "ملاحظات (حتى 500 حرف، إجراءات التقديم والأوثاق):";
             lblNotes.AutoSize = true;
             lblNotes.Location = new Point(20, 202);

@@ -51,6 +51,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 440);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
@@ -67,6 +68,7 @@ namespace HR.UI.UI
             _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblDate = new Label();
+            Theme.StyleFieldLabel(lblDate);
             lblDate.Text = "اليوم المصحَّح *:";
             lblDate.Location = new Point(20, 77);
             lblDate.Size = new Size(130, 22);
@@ -77,6 +79,7 @@ namespace HR.UI.UI
             _dtpAttDate.Size = new Size(280, 26);
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "نوع التصحيح *:";
             lblType.Location = new Point(20, 112);
             lblType.Size = new Size(130, 22);
@@ -92,6 +95,7 @@ namespace HR.UI.UI
             _cboType.SelectedIndexChanged += delegate { ApplyTypeVisibility(); };
 
             _lblNewIn = new Label();
+            Theme.StyleFieldLabel(_lblNewIn);
             _lblNewIn.Text = "دخول جديد:";
             _lblNewIn.Location = new Point(20, 147);
             _lblNewIn.Size = new Size(130, 22);
@@ -104,11 +108,13 @@ namespace HR.UI.UI
             _txtNewIn.RightToLeft = RightToLeft.No;
 
             _lblTimeHint1 = new Label();
+            Theme.StyleFieldLabel(_lblTimeHint1);
             _lblTimeHint1.Text = "(HH:mm أو فارغ)";
             _lblTimeHint1.Location = new Point(285, 147);
             _lblTimeHint1.Size = new Size(150, 22);
 
             _lblNewOut = new Label();
+            Theme.StyleFieldLabel(_lblNewOut);
             _lblNewOut.Text = "خروج جديد:";
             _lblNewOut.Location = new Point(20, 182);
             _lblNewOut.Size = new Size(130, 22);
@@ -121,11 +127,13 @@ namespace HR.UI.UI
             _txtNewOut.RightToLeft = RightToLeft.No;
 
             _lblTimeHint2 = new Label();
+            Theme.StyleFieldLabel(_lblTimeHint2);
             _lblTimeHint2.Text = "(HH:mm أو فارغ)";
             _lblTimeHint2.Location = new Point(285, 182);
             _lblTimeHint2.Size = new Size(150, 22);
 
             _lblNewStatus = new Label();
+            Theme.StyleFieldLabel(_lblNewStatus);
             _lblNewStatus.Text = "الحالة النهائية الجديدة *:";
             _lblNewStatus.Location = new Point(20, 217);
             _lblNewStatus.Size = new Size(130, 22);
@@ -147,6 +155,7 @@ namespace HR.UI.UI
             _cboNewStatus.Items.Add("عطلة رسمية");
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب *:";
             lblReason.Location = new Point(20, 252);
             lblReason.Size = new Size(130, 22);

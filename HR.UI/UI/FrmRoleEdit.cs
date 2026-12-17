@@ -25,6 +25,7 @@ namespace HR.UI.UI
             ClientSize = new Size(380, 160);
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "اسم الدور *:";
             lblName.Location = new Point(20, 26);
             lblName.Size = new Size(110, 22);

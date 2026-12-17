@@ -27,6 +27,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
 
             Label lblDate = new Label();
+            Theme.StyleFieldLabel(lblDate);
             lblDate.Text = "التاريخ (للعطلة السنوية يُستخدم الشهر واليوم فقط):";
             lblDate.AutoSize = true;
             lblDate.Location = new Point(20, 18);
@@ -38,6 +39,7 @@ namespace HR.UI.UI
             _dtpDate.Value = holidayId == null ? DateTime.Now.Date.AddMonths(1) : DateTime.Now.Date;
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "الاسم (حتى 100 حرف):";
             lblName.AutoSize = true;
             lblName.Location = new Point(20, 72);

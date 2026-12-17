@@ -44,6 +44,7 @@ namespace HR.UI.UI
             ClientSize = new Size(480, 360);
 
             Label lblCode = new Label();
+            Theme.StyleFieldLabel(lblCode);
             lblCode.Text = "كود الوردية *:";
             lblCode.Location = new Point(20, 22);
             lblCode.Size = new Size(130, 22);
@@ -57,6 +58,7 @@ namespace HR.UI.UI
             _txtCode.MaxLength = 10;
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "اسم الوردية *:";
             lblName.Location = new Point(20, 57);
             lblName.Size = new Size(130, 22);
@@ -69,6 +71,7 @@ namespace HR.UI.UI
             _txtName.MaxLength = 60;
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "وقت البداية (HH:mm) *:";
             lblStart.Location = new Point(20, 92);
             lblStart.Size = new Size(130, 22);
@@ -83,6 +86,7 @@ namespace HR.UI.UI
             _txtStart.TextChanged += delegate { UpdateDurationLabel(); };
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "وقت النهاية (HH:mm) *:";
             lblEnd.Location = new Point(20, 127);
             lblEnd.Size = new Size(130, 22);
@@ -103,6 +107,7 @@ namespace HR.UI.UI
             _lblDuration.ForeColor = Theme.StatusOk;
 
             Label lblNormal = new Label();
+            Theme.StyleFieldLabel(lblNormal);
             lblNormal.Text = "الساعات الطبيعية:";
             lblNormal.Location = new Point(20, 162);
             lblNormal.Size = new Size(130, 22);
@@ -116,6 +121,7 @@ namespace HR.UI.UI
             _numNormal.DecimalPlaces = 2;
 
             Label lblBreak = new Label();
+            Theme.StyleFieldLabel(lblBreak);
             lblBreak.Text = "راحة داخلية (دقيقة):";
             lblBreak.Location = new Point(20, 197);
             lblBreak.Size = new Size(130, 22);
@@ -128,6 +134,7 @@ namespace HR.UI.UI
             _numBreak.Increment = 5m;
 
             Label lblCategory = new Label();
+            Theme.StyleFieldLabel(lblCategory);
             lblCategory.Text = "صنف الوردية *:";
             lblCategory.Location = new Point(20, 232);
             lblCategory.Size = new Size(130, 22);

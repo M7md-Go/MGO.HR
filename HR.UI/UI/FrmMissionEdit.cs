@@ -42,6 +42,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 470);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
@@ -58,6 +59,7 @@ namespace HR.UI.UI
             _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "تاريخ البداية *:";
             lblStart.Location = new Point(20, 77);
             lblStart.Size = new Size(130, 22);
@@ -68,6 +70,7 @@ namespace HR.UI.UI
             _dtpStart.Size = new Size(280, 26);
 
             Label lblStartTime = new Label();
+            Theme.StyleFieldLabel(lblStartTime);
             lblStartTime.Text = "وقت البداية:";
             lblStartTime.Location = new Point(20, 112);
             lblStartTime.Size = new Size(130, 22);
@@ -80,11 +83,13 @@ namespace HR.UI.UI
             _txtStartTime.RightToLeft = RightToLeft.No;
 
             Label lblTimeHint1 = new Label();
+            Theme.StyleFieldLabel(lblTimeHint1);
             lblTimeHint1.Text = "(HH:mm أو فارغ)";
             lblTimeHint1.Location = new Point(285, 112);
             lblTimeHint1.Size = new Size(150, 22);
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "تاريخ النهاية *:";
             lblEnd.Location = new Point(20, 147);
             lblEnd.Size = new Size(130, 22);
@@ -95,6 +100,7 @@ namespace HR.UI.UI
             _dtpEnd.Size = new Size(280, 26);
 
             Label lblEndTime = new Label();
+            Theme.StyleFieldLabel(lblEndTime);
             lblEndTime.Text = "وقت النهاية:";
             lblEndTime.Location = new Point(20, 182);
             lblEndTime.Size = new Size(130, 22);
@@ -107,11 +113,13 @@ namespace HR.UI.UI
             _txtEndTime.RightToLeft = RightToLeft.No;
 
             Label lblTimeHint2 = new Label();
+            Theme.StyleFieldLabel(lblTimeHint2);
             lblTimeHint2.Text = "(HH:mm أو فارغ)";
             lblTimeHint2.Location = new Point(285, 182);
             lblTimeHint2.Size = new Size(150, 22);
 
             Label lblLocation = new Label();
+            Theme.StyleFieldLabel(lblLocation);
             lblLocation.Text = "المكان:";
             lblLocation.Location = new Point(20, 217);
             lblLocation.Size = new Size(130, 22);
@@ -124,6 +132,7 @@ namespace HR.UI.UI
             _txtLocation.MaxLength = 150;
 
             Label lblPurpose = new Label();
+            Theme.StyleFieldLabel(lblPurpose);
             lblPurpose.Text = "السبب:";
             lblPurpose.Location = new Point(20, 252);
             lblPurpose.Size = new Size(130, 22);

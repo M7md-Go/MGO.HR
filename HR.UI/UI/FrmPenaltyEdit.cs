@@ -42,6 +42,7 @@ namespace HR.UI.UI
             ClientSize = new Size(470, 420);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
@@ -58,6 +59,7 @@ namespace HR.UI.UI
             _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblAttDate = new Label();
+            Theme.StyleFieldLabel(lblAttDate);
             lblAttDate.Text = "تاريخ المخالفة:";
             lblAttDate.Location = new Point(20, 77);
             lblAttDate.Size = new Size(130, 22);
@@ -69,6 +71,7 @@ namespace HR.UI.UI
             _dtpAtt.ShowCheckBox = true;
 
             Label lblPenaltyDate = new Label();
+            Theme.StyleFieldLabel(lblPenaltyDate);
             lblPenaltyDate.Text = "تاريخ الجزاء *:";
             lblPenaltyDate.Location = new Point(20, 112);
             lblPenaltyDate.Size = new Size(130, 22);
@@ -79,6 +82,7 @@ namespace HR.UI.UI
             _dtpPenalty.Size = new Size(280, 26);
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "النوع *:";
             lblType.Location = new Point(20, 147);
             lblType.Size = new Size(130, 22);
@@ -91,6 +95,7 @@ namespace HR.UI.UI
             _cboType.Size = new Size(280, 26);
 
             Label lblAmount = new Label();
+            Theme.StyleFieldLabel(lblAmount);
             lblAmount.Text = "القيمة:";
             lblAmount.Location = new Point(20, 182);
             lblAmount.Size = new Size(130, 22);
@@ -104,6 +109,7 @@ namespace HR.UI.UI
             _numAmount.Value = 0;
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
             lblReason.Location = new Point(20, 217);
             lblReason.Size = new Size(130, 22);

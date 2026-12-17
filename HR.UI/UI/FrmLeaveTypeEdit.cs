@@ -29,6 +29,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
 
             Label lblCode = new Label();
+            Theme.StyleFieldLabel(lblCode);
             lblCode.Text = "الكود (حتى 10 حروف، فريد):";
             lblCode.AutoSize = true;
             lblCode.Location = new Point(20, 18);
@@ -42,6 +43,7 @@ namespace HR.UI.UI
             _txtCode.RightToLeft = RightToLeft.No;
 
             Label lblName = new Label();
+            Theme.StyleFieldLabel(lblName);
             lblName.Text = "المسمى (حتى 50 حرفًا):";
             lblName.AutoSize = true;
             lblName.Location = new Point(20, 72);
@@ -54,6 +56,7 @@ namespace HR.UI.UI
             _txtName.MaxLength = 50;
 
             Label lblAnnual = new Label();
+            Theme.StyleFieldLabel(lblAnnual);
             lblAnnual.Text = "الرصيد السنوي (أيام — فارغ = غير محدود):";
             lblAnnual.AutoSize = true;
             lblAnnual.Location = new Point(20, 126);
