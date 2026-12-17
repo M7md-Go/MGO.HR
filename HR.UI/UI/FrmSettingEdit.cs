@@ -28,6 +28,8 @@ namespace HR.UI.UI
             lblKey.Location = new Point(20, 18);
 
             _txtKey = new TextBox();
+
+            Theme.StyleInput(_txtKey);
             _txtKey.Location = new Point(20, 40);
             _txtKey.Size = new Size(400, 23);
             _txtKey.MaxLength = 50;
@@ -39,6 +41,8 @@ namespace HR.UI.UI
             lblDesc.Location = new Point(20, 72);
 
             _txtDesc = new TextBox();
+
+            Theme.StyleInput(_txtDesc);
             _txtDesc.Location = new Point(20, 94);
             _txtDesc.Size = new Size(400, 23);
             _txtDesc.MaxLength = 200;
@@ -49,6 +53,8 @@ namespace HR.UI.UI
             lblValue.Location = new Point(20, 126);
 
             _txtValue = new TextBox();
+
+            Theme.StyleInput(_txtValue);
             _txtValue.Location = new Point(20, 148);
             _txtValue.Size = new Size(400, 23);
             _txtValue.MaxLength = 200;

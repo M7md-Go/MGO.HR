@@ -42,6 +42,8 @@ namespace HR.UI.UI
             lblName.Size = new Size(130, 22);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(155, 18);
             _txtName.Size = new Size(280, 26);
             _txtName.MaxLength = 60;
@@ -52,6 +54,8 @@ namespace HR.UI.UI
             lblIp.Size = new Size(130, 22);
 
             _txtIp = new TextBox();
+
+            Theme.StyleInput(_txtIp);
             _txtIp.Location = new Point(155, 53);
             _txtIp.Size = new Size(280, 26);
             _txtIp.MaxLength = 15;
@@ -75,6 +79,8 @@ namespace HR.UI.UI
             lblSerial.Size = new Size(130, 22);
 
             _txtSerial = new TextBox();
+
+            Theme.StyleInput(_txtSerial);
             _txtSerial.Location = new Point(155, 123);
             _txtSerial.Size = new Size(280, 26);
             _txtSerial.MaxLength = 40;
@@ -86,6 +92,8 @@ namespace HR.UI.UI
             lblLocation.Size = new Size(130, 22);
 
             _txtLocation = new TextBox();
+
+            Theme.StyleInput(_txtLocation);
             _txtLocation.Location = new Point(155, 158);
             _txtLocation.Size = new Size(280, 26);
             _txtLocation.MaxLength = 100;

@@ -88,6 +88,8 @@ namespace HR.UI.UI
             lblDecision.Size = new Size(160, 22);
 
             _txtDecision = new TextBox();
+
+            Theme.StyleInput(_txtDecision);
             _txtDecision.Location = new Point(185, 341);
             _txtDecision.Size = new Size(285, 26);
 
@@ -97,6 +99,8 @@ namespace HR.UI.UI
             lblNotes.Size = new Size(160, 22);
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Location = new Point(185, 378);
             _txtNotes.Size = new Size(285, 55);
             _txtNotes.Multiline = true;

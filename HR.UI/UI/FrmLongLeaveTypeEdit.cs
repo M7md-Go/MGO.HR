@@ -35,6 +35,8 @@ namespace HR.UI.UI
             lblCode.Location = new Point(20, 18);
 
             _txtCode = new TextBox();
+
+            Theme.StyleInput(_txtCode);
             _txtCode.Location = new Point(20, 40);
             _txtCode.Size = new Size(420, 23);
             _txtCode.MaxLength = 20;
@@ -46,6 +48,8 @@ namespace HR.UI.UI
             lblName.Location = new Point(20, 72);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(20, 94);
             _txtName.Size = new Size(420, 23);
             _txtName.MaxLength = 80;
@@ -62,6 +66,8 @@ namespace HR.UI.UI
             _chkLimited.CheckedChanged += delegate { _txtMaxMonths.Enabled = _chkLimited.Checked; };
 
             _txtMaxMonths = new TextBox();
+
+            Theme.StyleInput(_txtMaxMonths);
             _txtMaxMonths.Location = new Point(150, 146);
             _txtMaxMonths.Size = new Size(70, 23);
             _txtMaxMonths.RightToLeft = RightToLeft.No;
@@ -79,6 +85,8 @@ namespace HR.UI.UI
             lblNotes.Location = new Point(20, 202);
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Location = new Point(20, 224);
             _txtNotes.Size = new Size(420, 50);
             _txtNotes.Multiline = true;

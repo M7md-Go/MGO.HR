@@ -34,6 +34,8 @@ namespace HR.UI.UI
             lblCode.Location = new Point(20, 18);
 
             _txtCode = new TextBox();
+
+            Theme.StyleInput(_txtCode);
             _txtCode.Location = new Point(20, 40);
             _txtCode.Size = new Size(400, 23);
             _txtCode.MaxLength = 10;
@@ -45,6 +47,8 @@ namespace HR.UI.UI
             lblName.Location = new Point(20, 72);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(20, 94);
             _txtName.Size = new Size(400, 23);
             _txtName.MaxLength = 50;
@@ -55,6 +59,8 @@ namespace HR.UI.UI
             lblAnnual.Location = new Point(20, 126);
 
             _txtAnnualDays = new TextBox();
+
+            Theme.StyleInput(_txtAnnualDays);
             _txtAnnualDays.Location = new Point(20, 148);
             _txtAnnualDays.Size = new Size(120, 23);
             _txtAnnualDays.RightToLeft = RightToLeft.No;

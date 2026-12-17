@@ -106,6 +106,7 @@ namespace HR.UI.UI
             TextBox box = new TextBox();
             box.Location = new Point(x, y);
             box.Size = new Size(200, 26);
+            Theme.StyleInput(box);
             return box;
         }
 
@@ -115,6 +116,7 @@ namespace HR.UI.UI
             combo.Location = new Point(x, y);
             combo.Size = new Size(200, 26);
             combo.DropDownStyle = ComboBoxStyle.DropDownList;
+            Theme.StyleInput(combo);
             return combo;
         }
 
@@ -272,6 +274,8 @@ namespace HR.UI.UI
             Controls.Add(_dtpJobKeep);
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Location = new Point(fieldX, 470);
             _txtNotes.Size = new Size(515, 50);
             _txtNotes.Multiline = true;

@@ -49,6 +49,8 @@ namespace HR.UI.UI
             lblCode.Size = new Size(130, 22);
 
             _txtCode = new TextBox();
+
+            Theme.StyleInput(_txtCode);
             _txtCode.Location = new Point(155, 18);
             _txtCode.Size = new Size(160, 26);
             _txtCode.RightToLeft = RightToLeft.No;
@@ -60,6 +62,8 @@ namespace HR.UI.UI
             lblName.Size = new Size(130, 22);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(155, 53);
             _txtName.Size = new Size(300, 26);
             _txtName.MaxLength = 60;
@@ -70,6 +74,8 @@ namespace HR.UI.UI
             lblStart.Size = new Size(130, 22);
 
             _txtStart = new TextBox();
+
+            Theme.StyleInput(_txtStart);
             _txtStart.Location = new Point(155, 88);
             _txtStart.Size = new Size(90, 26);
             _txtStart.RightToLeft = RightToLeft.No;
@@ -82,6 +88,8 @@ namespace HR.UI.UI
             lblEnd.Size = new Size(130, 22);
 
             _txtEnd = new TextBox();
+
+            Theme.StyleInput(_txtEnd);
             _txtEnd.Location = new Point(155, 123);
             _txtEnd.Size = new Size(90, 26);
             _txtEnd.RightToLeft = RightToLeft.No;
@@ -125,6 +133,8 @@ namespace HR.UI.UI
             lblCategory.Size = new Size(130, 22);
 
             _cboCategory = new ComboBox();
+
+            Theme.StyleInput(_cboCategory);
             _cboCategory.Location = new Point(155, 228);
             _cboCategory.Size = new Size(160, 26);
             _cboCategory.DropDownStyle = ComboBoxStyle.DropDownList;

@@ -30,6 +30,8 @@ namespace HR.UI.UI
             lblName.Size = new Size(110, 22);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(140, 22);
             _txtName.Size = new Size(210, 26);
             _txtName.MaxLength = 50;

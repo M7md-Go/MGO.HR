@@ -47,6 +47,8 @@ namespace HR.UI.UI
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
@@ -71,6 +73,8 @@ namespace HR.UI.UI
             lblStartTime.Size = new Size(130, 22);
 
             _txtStartTime = new TextBox();
+
+            Theme.StyleInput(_txtStartTime);
             _txtStartTime.Location = new Point(155, 108);
             _txtStartTime.Size = new Size(120, 26);
             _txtStartTime.RightToLeft = RightToLeft.No;
@@ -96,6 +100,8 @@ namespace HR.UI.UI
             lblEndTime.Size = new Size(130, 22);
 
             _txtEndTime = new TextBox();
+
+            Theme.StyleInput(_txtEndTime);
             _txtEndTime.Location = new Point(155, 178);
             _txtEndTime.Size = new Size(120, 26);
             _txtEndTime.RightToLeft = RightToLeft.No;
@@ -111,6 +117,8 @@ namespace HR.UI.UI
             lblLocation.Size = new Size(130, 22);
 
             _txtLocation = new TextBox();
+
+            Theme.StyleInput(_txtLocation);
             _txtLocation.Location = new Point(155, 213);
             _txtLocation.Size = new Size(280, 26);
             _txtLocation.MaxLength = 150;
@@ -121,6 +129,8 @@ namespace HR.UI.UI
             lblPurpose.Size = new Size(130, 22);
 
             _txtPurpose = new TextBox();
+
+            Theme.StyleInput(_txtPurpose);
             _txtPurpose.Location = new Point(155, 248);
             _txtPurpose.Size = new Size(280, 60);
             _txtPurpose.Multiline = true;

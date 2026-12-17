@@ -56,6 +56,8 @@ namespace HR.UI.UI
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
@@ -80,6 +82,8 @@ namespace HR.UI.UI
             lblType.Size = new Size(130, 22);
 
             _cboType = new ComboBox();
+
+            Theme.StyleInput(_cboType);
             _cboType.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboType.Location = new Point(155, 108);
             _cboType.Size = new Size(280, 26);
@@ -93,6 +97,8 @@ namespace HR.UI.UI
             _lblNewIn.Size = new Size(130, 22);
 
             _txtNewIn = new TextBox();
+
+            Theme.StyleInput(_txtNewIn);
             _txtNewIn.Location = new Point(155, 143);
             _txtNewIn.Size = new Size(120, 26);
             _txtNewIn.RightToLeft = RightToLeft.No;
@@ -108,6 +114,8 @@ namespace HR.UI.UI
             _lblNewOut.Size = new Size(130, 22);
 
             _txtNewOut = new TextBox();
+
+            Theme.StyleInput(_txtNewOut);
             _txtNewOut.Location = new Point(155, 178);
             _txtNewOut.Size = new Size(120, 26);
             _txtNewOut.RightToLeft = RightToLeft.No;
@@ -123,6 +131,8 @@ namespace HR.UI.UI
             _lblNewStatus.Size = new Size(130, 22);
 
             _cboNewStatus = new ComboBox();
+
+            Theme.StyleInput(_cboNewStatus);
             _cboNewStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboNewStatus.Location = new Point(155, 213);
             _cboNewStatus.Size = new Size(280, 26);
@@ -142,6 +152,8 @@ namespace HR.UI.UI
             lblReason.Size = new Size(130, 22);
 
             _txtReason = new TextBox();
+
+            Theme.StyleInput(_txtReason);
             _txtReason.Location = new Point(155, 248);
             _txtReason.Size = new Size(280, 60);
             _txtReason.Multiline = true;

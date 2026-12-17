@@ -45,6 +45,8 @@ namespace HR.UI.UI
             lblUsername.Size = new Size(130, 22);
 
             _txtUsername = new TextBox();
+
+            Theme.StyleInput(_txtUsername);
             _txtUsername.Location = new Point(155, 22);
             _txtUsername.Width = 280;
             _txtUsername.Text = isAdd ? "" : user.Username;
@@ -56,6 +58,8 @@ namespace HR.UI.UI
             lblFullName.Size = new Size(130, 22);
 
             _txtFullName = new TextBox();
+
+            Theme.StyleInput(_txtFullName);
             _txtFullName.Location = new Point(155, 62);
             _txtFullName.Width = 280;
             _txtFullName.Text = isAdd ? "" : user.FullName;
@@ -66,6 +70,8 @@ namespace HR.UI.UI
             lblRole.Size = new Size(130, 22);
 
             _cboRole = new ComboBox();
+
+            Theme.StyleInput(_cboRole);
             _cboRole.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboRole.Location = new Point(155, 102);
             _cboRole.Width = 280;
@@ -77,6 +83,8 @@ namespace HR.UI.UI
             lblDepartment.Size = new Size(130, 22);
 
             _cboDepartment = new ComboBox();
+
+            Theme.StyleInput(_cboDepartment);
             _cboDepartment.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboDepartment.Location = new Point(155, 142);
             _cboDepartment.Width = 280;
@@ -91,6 +99,8 @@ namespace HR.UI.UI
                 lblPassword.Size = new Size(130, 22);
 
                 _txtPassword = new TextBox();
+
+                Theme.StyleInput(_txtPassword);
                 _txtPassword.Location = new Point(155, yPassword);
                 _txtPassword.Width = 280;
                 _txtPassword.UseSystemPasswordChar = true;
@@ -102,6 +112,8 @@ namespace HR.UI.UI
                 lblConfirm.Size = new Size(130, 22);
 
                 _txtConfirm = new TextBox();
+
+                Theme.StyleInput(_txtConfirm);
                 _txtConfirm.Location = new Point(155, yPassword + 37);
                 _txtConfirm.Width = 280;
                 _txtConfirm.UseSystemPasswordChar = true;

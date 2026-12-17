@@ -36,6 +36,8 @@ namespace HR.UI.UI
             lblName.Location = new Point(20, 18);
 
             _txtName = new TextBox();
+
+            Theme.StyleInput(_txtName);
             _txtName.Location = new Point(20, 40);
             _txtName.Size = new Size(520, 23);
             _txtName.MaxLength = 60;
@@ -93,6 +95,8 @@ namespace HR.UI.UI
             lblNotes.Location = new Point(20, 368);
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Location = new Point(20, 390);
             _txtNotes.Size = new Size(520, 24);
             _txtNotes.MaxLength = 300;

@@ -36,6 +36,8 @@ namespace HR.UI.UI
             lblCode.AutoSize = true;
 
             _txtCode = new TextBox();
+
+            Theme.StyleInput(_txtCode);
             _txtCode.Location = new Point(60, 17);
             _txtCode.Width = 290;
 
@@ -57,6 +59,8 @@ namespace HR.UI.UI
             lblNotes.AutoSize = true;
 
             _txtNotes = new TextBox();
+
+            Theme.StyleInput(_txtNotes);
             _txtNotes.Multiline = true;
             _txtNotes.ScrollBars = ScrollBars.Vertical;
             _txtNotes.Location = new Point(30, 97);
