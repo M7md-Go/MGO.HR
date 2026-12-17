@@ -40,6 +40,7 @@ namespace HR.UI.UI
         private Button _btnFile;
         private List<Employee> _rows;
         private Dictionary<int, string> _departmentNames;
+        private Dictionary<int, string> _jobTitleNames;
         private Label _lblCount;
         private Label _lblEmpty;
 
@@ -294,9 +295,11 @@ namespace HR.UI.UI
             _jobTitles = OrganizationBLL.JobTitles(false);
             _cboJobTitle.Items.Clear();
             _cboJobTitle.Items.Add("كل المسميات");
+            _jobTitleNames = new Dictionary<int, string>();
             foreach (JobTitle jobTitle in _jobTitles)
             {
                 _cboJobTitle.Items.Add(jobTitle.TitleName);
+                _jobTitleNames[jobTitle.JobTitleId] = jobTitle.TitleName;
             }
             _cboJobTitle.SelectedIndex = 0;
             FillSectionChoices();
@@ -416,16 +419,18 @@ namespace HR.UI.UI
             _grid.Columns.Add("c1", "الاسم بالعربية");
             _grid.Columns.Add("c2", "الرقم القومي");
             _grid.Columns.Add("c3", "القسم");
-            _grid.Columns.Add("c4", "الهاتف");
-            _grid.Columns.Add("c5", "حالة الموظف");
-            _grid.Columns.Add("c6", "رقم البصمة");
-            _grid.Columns[0].FillWeight = 10;
-            _grid.Columns[1].FillWeight = 24;
-            _grid.Columns[2].FillWeight = 15;
-            _grid.Columns[3].FillWeight = 18;
-            _grid.Columns[4].FillWeight = 12;
-            _grid.Columns[5].FillWeight = 11;
-            _grid.Columns[6].FillWeight = 10;
+            _grid.Columns.Add("c4", "المسمى الوظيفي");
+            _grid.Columns.Add("c5", "الهاتف");
+            _grid.Columns.Add("c6", "حالة الموظف");
+            _grid.Columns.Add("c7", "رقم البصمة");
+            _grid.Columns[0].FillWeight = 9;
+            _grid.Columns[1].FillWeight = 22;
+            _grid.Columns[2].FillWeight = 13;
+            _grid.Columns[3].FillWeight = 15;
+            _grid.Columns[4].FillWeight = 15;
+            _grid.Columns[5].FillWeight = 10;
+            _grid.Columns[6].FillWeight = 9;
+            _grid.Columns[7].FillWeight = 7;
             _grid.Rows.Clear();
             if (_rows == null)
             {
@@ -441,22 +446,29 @@ namespace HR.UI.UI
                 {
                     department = _departmentNames[employee.DepartmentId.Value];
                 }
+                string jobTitleName = null;
+                if (employee.JobTitleId != null && _jobTitleNames != null &&
+                    _jobTitleNames.ContainsKey(employee.JobTitleId.Value))
+                {
+                    jobTitleName = _jobTitleNames[employee.JobTitleId.Value];
+                }
                 int index = _grid.Rows.Add(
                     employee.EmployeeCode,
                     employee.FullNameAr,
                     employee.NationalId,
                     department,
+                    jobTitleName,
                     employee.Phone,
                     TranslateStatus(employee.IsDeleted == true ? EmployeeBLL.StatusArchived : employee.Status),
                     employee.DeviceEnrollNumber);
                 _grid.Rows[index].Tag = employee;
                 if (string.Equals(employee.Status, EmployeeBLL.StatusSuspended, StringComparison.Ordinal))
                 {
-                    _grid.Rows[index].Cells[5].Style.ForeColor = Theme.StatusWarn;
+                    _grid.Rows[index].Cells[6].Style.ForeColor = Theme.StatusWarn;
                 }
                 if (string.Equals(employee.Status, EmployeeBLL.StatusArchived, StringComparison.Ordinal) || employee.IsDeleted == true)
                 {
-                    _grid.Rows[index].Cells[5].Style.ForeColor = Theme.StatusBad;
+                    _grid.Rows[index].Cells[6].Style.ForeColor = Theme.StatusBad;
                 }
             }
             ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
