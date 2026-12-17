@@ -19,7 +19,8 @@
 | 5 | الحضور | **مكتملة كاملة (2026-12-17) — الوحدة وظيفيًا كاملة ولا فجوة وظيفية؛ 5-أ/5-ب منفّذان توثيقيًا — توثيق الشاشات في `SCREEN_DOCS/ATTENDANCE.md`** | §1-هـ أدناه |
 | 6 | الإجازات | **مكتملة كاملة (2026-12-17) — مسح موثّق + توثيق الشاشات العشرين (6-أ، كومِيت `cc11e78`) وإغلاق القسم (6-ب) على PR #4؛ لا تعديل كود (§1-و)** | §1-و أدناه |
 | 7 | المعاملات (المأاموريات، الإضافي، الجزاءات) | **مكتملة كاملة (2026-12-17)** — مسح موثّق + توثيق الشاشات (7-أ: TRANSACTIONS.md، كومِيتا `6b29f8c`+`2dc27df`) وإغلاق القسم (7-ب، هذا الكومِيت)؛ لا تعديل كود؛ لا فجوة وظيفية أو جردية (§1-ز) | §1-ز أدناه |
-| 8–12 | الوحدات، الأمن، التقارير، النسخ/التثبيت، الاختبارات، التسليم | قائمة — لم تبدأ | محركات قائمة يجب اختبارها قبل أي تعديل (المبدأ السادس) |
+| 8 | الوحدات (إطار التطبيق والرئيسية والهيكل التنظيمي وإدارة النظام) | **المسح الموثّق مكتمل (2026-12-17، هذا الكومِيت)** — 20 شاشة/5859 سطرًا بلا توثيق، صفر TODO، بوابات BLL سليمة، لا فجوة جرد؛ البندان 8-أ/8-ب بانتظار الموافقة | §1-ح أدناه |
+| 9–12 | الأمن، التقارير، النسخ/التثبيت، الاختبارات، التسليم | قائمة — لم تبدأ | محركات قائمة يجب اختبارها قبل أي تعديل (المبدأ السادس) |
 
 ## 1. المرحلة الأولى — البنود القابلة للتنفيذ في هذه البيئة
 
@@ -154,6 +155,39 @@
 | 7-أ | إنشاء `Docs/SCREEN_DOCS/TRANSACTIONS.md` للشاشات الخمس — يُكتب من الكود الحرفي (نمط LEAVES.md: جدول 16 عنصرًا لكل شاشة، المصدر فرع الكود وكومِيته، بلا BOM) — لا تعديل جرد مطلوب | توثيقي — PR #4 | **مكتملة (2026-12-17، كومِيتا `6b29f8c`+`2dc27df`):** TRANSACTIONS.md أُنشئت — 5 أقسام/5 شاشات/20398 بايت بلا BOM، جدول 16 عنصرًا لكل شاشة بلا دمج عائلات؛ الجرد لم يُعدَّل (مكتمل سلفًا)؛ CI أخضر تشغيل `50145628609` |
 | 7-ب | رفع صف المرحلة 7 في الجدول العام وإغلاق §1-ز بعد إنجاز 7-أ | توثيقي — PR #4 | **مكتملة (هذا الكومِيت)** |
 | — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في الوحدة (خلاف 4-أ)؛ إن ظهر شيء أثناء توثيق 7-أ يُعرض على المالك قبل التنفيذ | — | — |
+
+
+## 1-ح. المرحلة الثامنة — الوحدات: إطار التطبيق والرئيسية والهيكل التنظيمي وإدارة النظام (المسح الموثّق — بانتظار الموافقة)
+
+**المصدر الموثق:** أمر «تابع» (2026-12-17) بعد إغلاق المرحلة السابعة. هذا القسم = مسح قرائي موثّق بلا تعديل كود — لا تنفيذ لأي بند من البنود أدناه دون موافقة صريحة. المصدر المرجعي = فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` برأسه `7cfc11b` — كل الأرقام أدناه عبر `git show` على فرع الكود لا الشجرة العاملة (درس 7-أ).
+
+**نطاق المرحلة (محدّد بالدليل):** الشاشات غير المغطية توثيقيًا بعد مراحل 3–7 والمتبقية قبل مرحلتي الأمن (التاسعة) والتقارير (العاشرة) — **20 شاشة (5859 سطرًا) في ثلاث كتل:**
+
+- إطار التطبيق والرئيسية (6 شاشات، 2481 سطرًا): FrmMain (1087)، FrmDashboard (775)، FrmSplash (214)، FrmAlerts (149)، FrmLogin (132)، FrmAbout (124).
+- الهيكل التنظيمي (1، 574): FrmLookupManager — موجود في جرد «شؤون العاملين» لكنه بلا توثيق.
+- إدارة النظام (13 شاشة، 2804 سطرًا): FrmBackupRestore (357)، FrmSettings (339)، FrmLicense (271)، FrmDbInfo (264)، FrmDbTables (239)، FrmDbTableData (218)، FrmDatabaseSetup (180)، FrmDbStructure (171)، FrmDemoData (174)، FrmDataTransfer (169)، FrmDataCleanup (159)، FrmDatabaseSettings (156)، FrmSettingEdit (107).
+
+**خارج النطاق (لمراحل لاحقة):** الأمن FrmUsers/FrmUserEdit/FrmRoles/FrmRoleEdit/FrmPermissions/FrmLoginHistory/FrmAuditLog/FrmLogin/FrmChangePassword ← المرحلة التاسعة؛ التقارير FrmReports/FrmPrintSettings/FrmPreviewHost ← المرحلة العاشرة. المؤجلات الموثّقة من 6.8 (توسيع async لـ FrmScheduleChanges وFrmEmployeeSchedule) تبقى مؤجلة بقرار المالك ولا تدخل في هذه المرحلة دون أمر.
+
+**الواقع المُثبّت من الكود والجرد:**
+
+| # | الحقيقة | الدليل |
+|---|---------|--------|
+| 1 | النطاق كامله — 20 شاشة (5859 سطرًا) موزعة كما في الكتل الثلاث أعلاه | `git show` + `wc -l` على فرع الكود `7cfc11b` |
+| 2 | صفر TODO/FIXME/HACK في العشرين شاشة وفي BLLs الوحدات المدققة أجمعًا (SettingsBLL، DatabaseBLL، BackupBLL 504 سطرًا، DeviceBLL، FingerprintBLL، FingerprintImportBLL، LicenseBLL، AlertsBLL، DataTransferBLL، DatabaseSetupBLL، DemoDataBLL) | مسح grep |
+| 3 | بوابات الصلاحيات كلها في BLL: SettingsBLL «Settings.Manage»:88/99 (وديناميكية :162)؛ DatabaseBLL RequireAdmin (Settings.Manage\|Database.Manage):74 وRequireCleanup (Settings.Manage\|Database.Cleanup):79؛ BackupBLL «Backup.Execute»:50 و(Backup.Restore\|Backup.Execute):273 و(Backup.Execute\|Backup.Restore):364؛ DeviceBLL «Devices.Manage»:33/43/57/71؛ FingerprintBLL «Fingerprint.ManualEntry»:99 و«Devices.Manage»:148/398 و(Fingerprint.Download\|Devices.Manage):176/195؛ FingerprintImportBLL «Fingerprint.Import»:141/154 + RequireFeature:208؛ LicenseBLL «Settings.Manage»:234؛ DataTransferBLL (Database.Manage\|Settings.Manage):208؛ DatabaseSetupBLL (Database.Manage\|Settings.Manage):155/161؛ DemoDataBLL «Settings.Manage»:85. AlertsBLL قراءة فقط بلا بوابة (التنبيهات لا تكسر الصدفة أبدًا :206) | قراءة BLLs الأحدى عشر |
+| 4 | الفجوة الوحيدة هي توثيق SCREEN_DOCS: العشرون شاشة بلا توثيق (الموجود: EMPLOYEES وSHIFTS_SCHEDULES وATTENDANCE وLEAVES وTRANSACTIONS فقط)؛ FrmLookupManager غائب عن كل وثائق SCREEN_DOCS رغم وجوده في الجرد | `ls Docs/SCREEN_DOCS` + مسح Frm* |
+| 5 | الجرد مكتمل: كل شاشات النطاق موجودة في `ENTERPRISE_FEATURE_INVENTORY.md` (إطار التطبيق، الرئيسية، شؤون العاملين org، إدارة النظام) — لا فجوة جرد (خلاف 6-أ) | أقسام الجرد |
+| 6 | معايير المرحلة الثانية مطبقة سلفًا في معظم النطاق: 6.5 عدّاد/فراغ في FrmDevices وFrmAlerts وFrmLookupManager وFrmMonthLocks وFrmEmployeeFiles وFrmArchive وFrmDbTables وFrmBackupRestore (وFrmDbStructure عدّادان) مع استبعادات موثّقة (FrmDeviceUsers/FrmFingerprintLogs عدادات أغنى خاصة، FrmFingerprintImport معالج استيراد بلا Theme — استبعاد موثّق، FrmSettings بلا شبكة)؛ 6.8: FrmDashboard وFrmMonthlySchedule وFrmLeaves خارج UI Thread | توثيق 6.5/6.8 على PR #1 |
+| 7 | الوحدات تُفتح من FrmMain.OpenModule بمفاتيح مسمَّات: الرئيسية (dashboard/alerts)، الموظفون (+org)، قاعدة البيانات (settings/backup/dbinfo/dbtables/dbcleanup/demo + حوارات dbsettings/license/about) — الصلاحية تُفحص في القائمة وفي BLL (دفاع مزدوج) | FrmMain.cs:180–335 و:808+ |
+
+**البنود المقترحة للمرحلة الثامنة (لا تنفيذ دون موافقة):**
+
+| الوحدة | النطاق | النوع | الحالة |
+|---|---|---|---|
+| 8-أ | إنشاء `Docs/SCREEN_DOCS/SYSTEM.md` للشاشات العشرين — يُكتب من الكود الحرفي (نمط LEAVES.md: قسم لكل شاشة رئيسة ودمج المحرّرات المصغرة ضمن قسم أمها حيث يكرر النمط حرفيًا، المصدر فرع الكود وكومِيته، بلا BOM) | توثيقي — PR #4 | بانتظار الموافقة |
+| 8-ب | رفع صف المرحلة 8 في الجدول العام وإغلاق §1-ح بعد إنجاز 8-أ | توثيقي — PR #4 | بانتظار الموافقة |
+| — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح؛ إن ظهر شيء أثناء توثيق 8-أ يُعرض على المالك قبل أي تنفيذ | — | — |
 
 ---
 
