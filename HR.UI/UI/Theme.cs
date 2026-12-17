@@ -117,6 +117,64 @@ namespace HR.UI.UI
             };
         }
 
+        /// <summary>Summary card per UI_DESIGN_SPEC: 120x74 white surface, calm
+        /// border, top tone strip (Ok/Warn/Bad/Primary). Spec-shaped wrapper;
+        /// callers that need to update the value later use the out overload.</summary>
+        public static Panel BuildSummaryCard(string title, string value, string tone)
+        {
+            Label valueLabel;
+            return BuildSummaryCard(title, value, tone, out valueLabel);
+        }
+
+        public static Panel BuildSummaryCard(string title, string value, string tone, out Label valueLabel)
+        {
+            Color toneColor = StatusOk;
+            if (string.Equals(tone, "Warn", StringComparison.Ordinal))
+            {
+                toneColor = StatusWarn;
+            }
+            else if (string.Equals(tone, "Bad", StringComparison.Ordinal))
+            {
+                toneColor = StatusBad;
+            }
+            else if (string.Equals(tone, "Primary", StringComparison.Ordinal))
+            {
+                toneColor = HeaderColor;
+            }
+
+            Panel card = new Panel();
+            card.Size = new Size(120, 74);
+            StyleCard(card);
+
+            Label strip = new Label();
+            strip.Dock = DockStyle.Top;
+            strip.Height = 4;
+            strip.BackColor = toneColor;
+
+            Label lblTitle = new Label();
+            lblTitle.Text = title;
+            lblTitle.Dock = DockStyle.Top;
+            lblTitle.Height = 24;
+            lblTitle.TextAlign = ContentAlignment.MiddleCenter;
+            lblTitle.ForeColor = MutedTextColor;
+            lblTitle.Font = SmallFont();
+
+            valueLabel = new Label();
+            valueLabel.Text = string.IsNullOrEmpty(value) ? "—" : value;
+            valueLabel.Dock = DockStyle.Fill;
+            valueLabel.TextAlign = ContentAlignment.MiddleCenter;
+            valueLabel.ForeColor = BodyTextColor;
+            valueLabel.Font = Font(10.5f);
+
+            // Reverse z-order docking (FrmEmployeeFile header lesson): the strip
+            // added last claims the top edge first, then the title, then the
+            // value label fills what remains.
+            card.Controls.Add(valueLabel);
+            card.Controls.Add(lblTitle);
+            card.Controls.Add(strip);
+            return card;
+        }
+
         /// <summary>Workspace tab control: Arabic RTL with the grid text size.</summary>
         public static void StyleTabs(TabControl tabs)
         {

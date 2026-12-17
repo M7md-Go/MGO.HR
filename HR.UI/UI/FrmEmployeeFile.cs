@@ -73,6 +73,21 @@ namespace HR.UI.UI
         private Dictionary<int, string> _departmentNames;
         private Dictionary<int, string> _sectionNames;
         private Dictionary<int, string> _jobTitleNames;
+        private Panel _summaryStrip;
+        private Label _cardStatusValue;
+        private Label _cardDepartmentValue;
+        private Label _cardJobTitleValue;
+        private Label _cardHireValue;
+        private Button _btnOpenHistory;
+        private Button _btnOpenMonthly;
+        private Button _btnOpenEmpSchedule;
+        private NumericUpDown _numScheduleYear;
+        private ComboBox _cboScheduleMonth;
+        private Button _btnLoadSchedule;
+        private Label _lblScheduleLock;
+        private Label _lblScheduleCount;
+        private Label _errSchedule;
+        private DataGridView _gridSchedule;
 
         private static readonly string[] MonthNames = new string[]
         {
@@ -123,6 +138,70 @@ namespace HR.UI.UI
             header.Controls.Add(_btnEdit);
             header.Controls.Add(_lblStatusPill);
 
+            // ---- ENT4b deferral 1: quick summary cards under the header.
+            // ---- ENT4b deferral 2: routing buttons to the MDI screens, all
+            // going through FrmMain.OpenModule so menu/permission gating keeps
+            // one source of truth (buttons disabled without the screen keys).
+            _summaryStrip = new Panel();
+            _summaryStrip.Dock = DockStyle.Top;
+            _summaryStrip.Height = 122;
+            _summaryStrip.BackColor = Theme.PageBackColor;
+
+            FlowLayoutPanel cards = new FlowLayoutPanel();
+            cards.Dock = DockStyle.Fill;
+            cards.WrapContents = false;
+            cards.Padding = new Padding(8, 8, 8, 2);
+            // FlowLayoutPanel: RTL=Yes (inherited) already reverses the flow.
+
+            Panel cardStatus = Theme.BuildSummaryCard(
+                "الحالة", "…", "Primary", out _cardStatusValue);
+            Panel cardDepartment = Theme.BuildSummaryCard(
+                "القسم", "…", "Primary", out _cardDepartmentValue);
+            Panel cardJobTitle = Theme.BuildSummaryCard(
+                "المسمى الوظيفي", "…", "Primary", out _cardJobTitleValue);
+            Panel cardHire = Theme.BuildSummaryCard(
+                "تاريخ التعيين", "…", "Primary", out _cardHireValue);
+            cards.Controls.Add(cardStatus);
+            cards.Controls.Add(cardDepartment);
+            cards.Controls.Add(cardJobTitle);
+            cards.Controls.Add(cardHire);
+            _summaryStrip.Controls.Add(cards);
+
+            FlowLayoutPanel nav = new FlowLayoutPanel();
+            nav.Dock = DockStyle.Bottom;
+            nav.Height = 42;
+            nav.WrapContents = false;
+            nav.BackColor = Theme.PageBackColor;
+            nav.Padding = new Padding(8, 4, 8, 2);
+
+            _btnOpenHistory = new Button();
+            _btnOpenHistory.Text = "سجل التاريخ الوظيفي";
+            _btnOpenHistory.Width = 160;
+            Theme.StyleSecondaryButton(_btnOpenHistory);
+            _btnOpenHistory.Enabled = AppContext.HasAnyPermission(new string[]
+                { "Employees.History", "Employees.Add", "Employees.Edit", "Employees.Archive", "Employees.Delete" });
+            _btnOpenHistory.Click += delegate { OpenMdiModule("emphistory"); };
+
+            _btnOpenMonthly = new Button();
+            _btnOpenMonthly.Text = "الجدول الشهري";
+            _btnOpenMonthly.Width = 130;
+            Theme.StyleSecondaryButton(_btnOpenMonthly);
+            _btnOpenMonthly.Enabled = AppContext.HasAnyPermission(new string[]
+                { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" });
+            _btnOpenMonthly.Click += delegate { OpenMdiModule("monthly"); };
+
+            _btnOpenEmpSchedule = new Button();
+            _btnOpenEmpSchedule.Text = "تعديل جدول الموظف";
+            _btnOpenEmpSchedule.Width = 150;
+            Theme.StyleSecondaryButton(_btnOpenEmpSchedule);
+            _btnOpenEmpSchedule.Enabled = _btnOpenMonthly.Enabled;
+            _btnOpenEmpSchedule.Click += delegate { OpenMdiModule("empschedule"); };
+
+            nav.Controls.Add(_btnOpenHistory);
+            nav.Controls.Add(_btnOpenMonthly);
+            nav.Controls.Add(_btnOpenEmpSchedule);
+            _summaryStrip.Controls.Add(nav);
+
             _tabs = new TabControl();
             _tabs.Dock = DockStyle.Fill;
 
@@ -138,6 +217,7 @@ namespace HR.UI.UI
             BuildDocumentsTab();
 
             Controls.Add(_tabs);
+            Controls.Add(_summaryStrip);
             Controls.Add(header);
 
             Shown += delegate { LoadAll(); };
@@ -180,6 +260,8 @@ namespace HR.UI.UI
                 // Structure tabs degrade to dashes; the file itself stays usable.
                 Logger.LogError(unexpected, "FrmEmployeeFile.LoadLookups");
             }
+
+            UpdateSummaryCards();
 
             RunTabLoad("FrmEmployeeFile.LoadBasicTab", null, LoadBasicTab);
             RunTabLoad("FrmEmployeeFile.LoadJobTab", null, LoadJobTab);
@@ -302,6 +384,11 @@ namespace HR.UI.UI
             {
                 _lblStatusPill.BackColor = Theme.StatusBad;
             }
+            if (_cardStatusValue != null)
+            {
+                _cardStatusValue.Text = _lblStatusPill.Text;
+                _cardStatusValue.ForeColor = _lblStatusPill.BackColor;
+            }
         }
 
         private static string TranslateEmployeeStatus(string status)
@@ -319,6 +406,45 @@ namespace HR.UI.UI
                 return "مؤرشف";
             }
             return status;
+        }
+
+        /// <summary>ENT4b deferral 1: the four summary cards mirror the loaded
+        /// employee (the status card is filled by UpdateStatusPill). Lookup maps
+        /// may be null when LoadLookups failed - LookupName degrades to null and
+        /// SetCardValue shows a dash, matching the structure tabs.</summary>
+        private void UpdateSummaryCards()
+        {
+            SetCardValue(_cardDepartmentValue, LookupName(_departmentNames, _employee.DepartmentId));
+            SetCardValue(_cardJobTitleValue, LookupName(_jobTitleNames, _employee.JobTitleId));
+            SetCardValue(_cardHireValue, FormatDate(_employee.HireDate));
+        }
+
+        private static void SetCardValue(Label cardValue, string value)
+        {
+            if (cardValue != null)
+            {
+                cardValue.Text = string.IsNullOrEmpty(value) ? "—" : value;
+            }
+        }
+
+        /// <summary>ENT4b deferral 2: route to an MDI screen through the shell's
+        /// OpenModule so the single-instance rule and menu permissions keep one
+        /// source of truth. The dialog's Owner chain reaches FrmMain (Owner is
+        /// FrmEmployees, an MDI child whose MdiParent is the shell). Routing
+        /// opens the screen only - it does not preselect this employee. If no
+        /// shell is found the click is a no-op (the file is only ever opened
+        /// inside the MDI shell).</summary>
+        private void OpenMdiModule(string id)
+        {
+            FrmMain main = Owner as FrmMain;
+            if (main == null && Owner != null)
+            {
+                main = Owner.MdiParent as FrmMain;
+            }
+            if (main != null)
+            {
+                main.OpenModule(id);
+            }
         }
 
         private void OnEditClick(object sender, EventArgs args)
@@ -558,7 +684,7 @@ namespace HR.UI.UI
         {
             TabPage tab = new TabPage("دوام وورديات");
             Label note = new Label();
-            note.Text = "إسناد الورديات الشهري يُدار من شاشة الجدول الشهري (الجداول والدوام) ولا يُضمَّن داخل الملف في هذه المرحلة.";
+            note.Text = "عرض للجدول الشهري داخل الملف (قراءة فقط، تحميل عند الطلب) — إسناد الورديات وتعديلها يُدار من شاشتي الجدول الشهري وتعديل جدول موظف.";
             note.Dock = DockStyle.Top;
             note.Height = 30;
             note.TextAlign = ContentAlignment.MiddleLeft;
@@ -568,7 +694,87 @@ namespace HR.UI.UI
             AddInfoRow(info, "مجموعة الورديات", null);
             AddInfoRow(info, "ساعات العقد", null);
             tab.Tag = info;
+
+            // ENT4b deferral 3: read-only monthly schedule viewer inside the
+            // tab. Load is on demand (no heavy LoadMonth call while the file
+            // opens) and the section is hidden without the schedule screen
+            // keys (AnyOf Edit/Approve/Unlock - same gate as the monthly grid).
+            Panel scheduleSection = new Panel();
+            scheduleSection.Dock = DockStyle.Bottom;
+            scheduleSection.Height = 330;
+            scheduleSection.Visible = AppContext.HasAnyPermission(new string[]
+                { "Schedule.Edit", "Schedule.Approve", "Schedule.Unlock" });
+
+            FlowLayoutPanel bar = new FlowLayoutPanel();
+            bar.Dock = DockStyle.Top;
+            bar.Height = 40;
+            bar.BackColor = Theme.ToolbarColor;
+            bar.WrapContents = false;
+            bar.Padding = new Padding(6, 8, 6, 4);
+            // FlowLayoutPanel: RTL=Yes (inherited) already reverses the flow.
+
+            Label lblYear = new Label();
+            lblYear.Text = "السنة:";
+            lblYear.AutoSize = true;
+            lblYear.Margin = new Padding(3, 10, 3, 0);
+
+            _numScheduleYear = new NumericUpDown();
+            _numScheduleYear.Minimum = 2000;
+            _numScheduleYear.Maximum = 2100;
+            _numScheduleYear.Value = DateTime.Today.Year;
+            _numScheduleYear.Width = 70;
+            _numScheduleYear.Margin = new Padding(3, 8, 3, 0);
+
+            Label lblMonth = new Label();
+            lblMonth.Text = "الشهر:";
+            lblMonth.AutoSize = true;
+            lblMonth.Margin = new Padding(10, 10, 3, 0);
+
+            _cboScheduleMonth = new ComboBox();
+            _cboScheduleMonth.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboScheduleMonth.Width = 100;
+            _cboScheduleMonth.Items.AddRange(MonthNames);
+            _cboScheduleMonth.SelectedIndex = DateTime.Today.Month - 1;
+            _cboScheduleMonth.Margin = new Padding(3, 8, 3, 0);
+
+            _btnLoadSchedule = new Button();
+            _btnLoadSchedule.Text = "عرض الجدول";
+            _btnLoadSchedule.Width = 110;
+            Theme.StyleSecondaryButton(_btnLoadSchedule);
+            _btnLoadSchedule.Margin = new Padding(10, 4, 3, 0);
+            _btnLoadSchedule.Click += OnLoadScheduleClick;
+
+            _lblScheduleLock = new Label();
+            _lblScheduleLock.Text = "";
+            _lblScheduleLock.AutoSize = true;
+            _lblScheduleLock.ForeColor = Theme.MutedTextColor;
+            _lblScheduleLock.Margin = new Padding(10, 10, 3, 0);
+
+            _lblScheduleCount = ListScreens.CreateCountLabel();
+            _lblScheduleCount.Margin = new Padding(10, 12, 3, 0);
+
+            bar.Controls.Add(lblYear);
+            bar.Controls.Add(_numScheduleYear);
+            bar.Controls.Add(lblMonth);
+            bar.Controls.Add(_cboScheduleMonth);
+            bar.Controls.Add(_btnLoadSchedule);
+            bar.Controls.Add(_lblScheduleLock);
+            bar.Controls.Add(_lblScheduleCount);
+
+            _errSchedule = BuildErrorLabel();
+
+            _gridSchedule = BuildGrid();
+            AddColumn(_gridSchedule, "Day", "اليوم", 12);
+            AddColumn(_gridSchedule, "Date", "التاريخ", 22);
+            AddColumn(_gridSchedule, "Weekday", "اليوم بالأسبوع", 22);
+            AddColumn(_gridSchedule, "Shift", "الوردية", 44);
+
+            scheduleSection.Controls.Add(_gridSchedule);
+            scheduleSection.Controls.Add(bar);
+            scheduleSection.Controls.Add(_errSchedule);
+
             tab.Controls.Add(info);
+            tab.Controls.Add(scheduleSection);
             tab.Controls.Add(note);
             _tabs.TabPages.Add(tab);
         }
@@ -579,6 +785,72 @@ namespace HR.UI.UI
             SetInfoValue(info, 0, _employee.ShiftGroupCode);
             SetInfoValue(info, 1, _employee.ContractHours == null ? null :
                 _employee.ContractHours.Value.ToString("0.##") + " ساعة");
+        }
+
+        /// <summary>ENT4b deferral 3: on-demand read-only load of this employee's
+        /// row from the monthly schedule grid (ScheduleBLL.LoadMonth - the same
+        /// call FrmEmployeeSchedule makes; a whole month is loaded to keep the
+        /// BLL contract unchanged). Lock wording mirrors FrmEmployeeSchedule.
+        /// Failures stay inside this section (RunTabLoad's isolation rule).</summary>
+        private void OnLoadScheduleClick(object sender, EventArgs args)
+        {
+            _errSchedule.Text = "";
+            _errSchedule.Height = 0;
+            try
+            {
+                int year = (int)_numScheduleYear.Value;
+                int month = _cboScheduleMonth.SelectedIndex + 1;
+                MonthData monthData = ScheduleBLL.LoadMonth(year, month, null, null);
+                _lblScheduleLock.Text = monthData.IsLocked ? "الشهر مقفل" : "الشهر مفتوح";
+                _lblScheduleLock.ForeColor = monthData.IsLocked ?
+                    Color.FromArgb(160, 60, 20) : Color.FromArgb(20, 110, 60);
+
+                Dictionary<int, int> employeeCells;
+                if (monthData.Cells == null || !monthData.Cells.TryGetValue(_employeeId, out employeeCells))
+                {
+                    employeeCells = new Dictionary<int, int>();
+                }
+
+                HashSet<int> holidayDays = new HashSet<int>();
+                try
+                {
+                    holidayDays = PublicHolidayBLL.HolidayDays(year, month);
+                }
+                catch (Exception unexpected)
+                {
+                    Logger.LogError(unexpected, "FrmEmployeeFile.OnLoadScheduleClick.Holidays");
+                }
+
+                _gridSchedule.Rows.Clear();
+                int daysInMonth = DateTime.DaysInMonth(year, month);
+                for (int day = 1; day <= daysInMonth; day++)
+                {
+                    int rowIndex = _gridSchedule.Rows.Add();
+                    DataGridViewRow row = _gridSchedule.Rows[rowIndex];
+                    DateTime date = new DateTime(year, month, day);
+                    row.Cells["Day"].Value = day;
+                    row.Cells["Date"].Value = date.ToString("yyyy-MM-dd");
+                    row.Cells["Weekday"].Value = ArabicDates.DayName(date.DayOfWeek);
+                    row.Cells["Date"].Style.BackColor = holidayDays.Contains(day) ? Theme.StatusBad : Color.Empty;
+                    int shiftId;
+                    string shiftName = employeeCells.TryGetValue(day, out shiftId) &&
+                        monthData.Shifts != null && monthData.Shifts.ContainsKey(shiftId) ?
+                        monthData.Shifts[shiftId].ShiftName : null;
+                    row.Cells["Shift"].Value = string.IsNullOrEmpty(shiftName) ? "غير مخصص" : shiftName;
+                }
+                ListScreens.UpdateCount(_lblScheduleCount, _gridSchedule.Rows.Count);
+            }
+            catch (BusinessException expected)
+            {
+                _errSchedule.Text = expected.Message;
+                _errSchedule.Height = 30;
+            }
+            catch (Exception unexpected)
+            {
+                Logger.LogError(unexpected, "FrmEmployeeFile.OnLoadScheduleClick");
+                _errSchedule.Text = "تعذر تحميل هذا القسم. راجع السجلات.";
+                _errSchedule.Height = 30;
+            }
         }
 
         // ==================================================================
