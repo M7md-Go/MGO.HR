@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿# MASTER_DEVELOPMENT_ROADMAP.md — خريطة المراحل (MGO.HR 2.3.11 → Enterprise)
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿# MASTER_DEVELOPMENT_ROADMAP.md — خريطة المراحل (MGO.HR 2.3.11 → Enterprise)
 
 > **طبيعة الوثيقة**: تحويل خطة البرومبت المؤسسي الجديد (12 مرحلة، Phase-Based Development مع نقطة توقف
 > بعد كل مرحلة وانتظار «تابع») إلى خريطة تنفيذ مرتبطة بالحالة الفعلية للمستودع — دون تكرار مضمون وثائق قائمة.
@@ -188,6 +188,35 @@
 | 8-أ | إنشاء `Docs/SCREEN_DOCS/SYSTEM.md` للشاشات العشرين — يُكتب من الكود الحرفي (نمط LEAVES.md: قسم لكل شاشة رئيسة ودمج المحرّرات المصغرة ضمن قسم أمها حيث يكرر النمط حرفيًا، المصدر فرع الكود وكومِيته، بلا BOM) | توثيقي — PR #4 | **مكتملة (2026-12-17)** — كومِيت `8695ef8` (فرع الوثائق)؛ 16 جدولًا × 16 صفًا، فحوص BOM/UTF-8/توازن الجداول خضراء |
 | 8-ب | رفع صف المرحلة 8 في الجدول العام وإغلاق §1-ح بعد إنجاز 8-أ | توثيقي — PR #4 | **مكتملة (2026-12-17)** — هذا الكومِيت: صف 8 مرفوع و§1-ح مُغلقة |
 | — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح؛ إن ظهر شيء أثناء توثيق 8-أ يُعرض على المالك قبل أي تنفيذ | — | — |
+
+---
+
+## 1-ط. المرحلة التاسعة — الأمن (المسح الموثّق — بانتظار الموافقة)
+
+**المصدر الموثق:** أمر «تابع» (2026-12-17) بعد إغلاق المرحلة الثامنة. هذا القسم = مسح قرائي موثّق بلا تعديل كود — لا تنفيذ لأي بند أدناه دون موافقة صريحة. المصدر المرجعي = فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` برأسه `7cfc11b` — كل الأرقام أدناه عبر `git show` على فرع الكود لا الشجرة العاملة (درس 7-أ).
+
+**نطاق المرحلة (محدَّد بالدليل) — 8 شاشات (1917 سطرًا):** FrmUsers (368)، FrmPermissions (485)، FrmUserEdit (258)، FrmAuditLog (217)، FrmRoles (209)، FrmLoginHistory (173)، FrmChangePassword (113)، FrmRoleEdit (94). ملاحظة: FrmLogin (132) وُثّق سلفًا في SYSTEM.md §5 — لا يدخل النطاق.
+
+**الواقع المُثبَّت من الكود والـBLL:**
+
+| # | الحقيقة | الدليل |
+|---|---------|--------|
+| 1 | بوابات BLL كاملة: UserBLL «Users.Manage» :182/241/248/274/303/310/435/469/520 (CreateUser/Unlock/SetDisabled/ListUsers/GetUserOverrides/GetPermissionsCatalog/UpdateUser/ResetPassword/SetUserOverride) و(Users.Manage\|Roles.Manage) :296/324/345/360/388/492 (GetRoleKeys/GetRoles/CreateRole/RenameRole/DeleteRole/SetRolePermission) و«Audit.View» :317 (GetLoginHistory)؛ AuditBLL «Audit.View» :40 (Search)؛ ChangePassword :210 يتحقق من كلمة المرور الحالية للمستخدم نفسه (:216) | قراءة UserBLL (606 سطرًا) وAuditBLL (56 سطرًا) |
+| 2 | تجزئة كلمات المرور: PasswordHasher v2 = PBKDF2 (Rfc2898DeriveBytes، متاح في .NET 4.0) بصيغة «PBKDF2$<iterations>$<hash-hex>»؛ v1 (SHA-256+salt) يُتحقق منه بشفافية ويُرقّى الصف إلى PBKDF2 بعد أول دخول ناجح | HR.Helpers/PasswordHasher.cs:9-20 وUserBLL:26 |
+| 3 | مصفوفة الصلاحيات (FrmPermissions، 485 سطرًا): قسم 1 مصفوفة الأدوار (Admin للقراءة فقط — IsAdmin يملك كل الصلاحيات، :221/:236) وقسم 2 تجاوزات لكل مستخدم (Default/Granted/Revoked + «Remove Override»)؛ تُفتح من FrmUsers (:88) وFrmRoles (:195) | FrmPermissions.cs:11-16 و:73/:107/:134/:295 |
+| 4 | إدارة المستخدمين (FrmUsers): إضافة/تعديل (FrmUserEdit)/إيقاف-تفعيل/فتح حساب/إعادة تعيين كلمة مرور/صلاحيات؛ عداد/فراغ بنمط ListScreens (:96/:108)؛ زر الكتابة خلف HasAnyPermission({Users.Manage, Roles.Manage}) (:114) | FrmUsers.cs |
+| 5 | إدارة الأدوار (FrmRoles + FrmRoleEdit 94 سطرًا): دور جديد/إعادة تسمية/حذف/منح الصلاحيات؛ عداد/فراغ (:77/:89)؛ حذف الدور آمن داخل BLL (CountUsersInRole :409) | FrmRoles.cs وFrmRoleEdit.cs |
+| 6 | سجلات القراءة: FrmLoginHistory (آخر 1000 محاولة، فلتر مستخدم، عداد/فراغ :70/:81، «Audit.View») وFrmAuditLog (آخر 1000 عملية، فلاتر إجراء/جدول/تاريخ بـEnter :106/:116، عداد/فراغ :133/:144) | الملفان |
+| 7 | FrmChangePassword (قاعدة S-01): وضع إلزامي `_mandatory` لا يُغلق حتى ينجح التغيير (FormClosing :60-62)؛ يُفتح كحاجز من FrmLogin (:105) ومن FrmMain | FrmChangePassword.cs:11-15 |
+| 8 | صفر TODO/FIXME/HACK في الثماني شاشات؛ مفاتيح OpenModule: users/audit/logins/roles (FrmMain.cs:830/831/834/857)؛ FrmPermissions/FrmUserEdit/FrmRoleEdit حوارات داخلية لا مفاتيح قائمة | مسح grep + FrmMain |
+
+**البنود المقترحة للمرحلة التاسعة (لا تنفيذ دون موافقة):**
+
+| الوحدة | النطاق | النوع | الحالة |
+|---|---|---|---|
+| 9-أ | إنشاء `Docs/SCREEN_DOCS/SECURITY.md` للشاشات الثماني — يُكتب من الكود الحرفي (نمط LEAVES.md: 6 أقسام عبر عائلتَي دمج FrmUsers+FrmUserEdit وFrmRoles+FrmRoleEdit، المصدر فرع الكود وكومِيتَه، بلا BOM) | توثيقي — PR #4 | بانتظار الموافقة |
+| 9-ب | تقسيم صف «9–12» في الجدول العام إلى صف مستقل للمرحلة 9 ورفعه إلى مكتملة وإغلاق §1-ط بعد إنجاز 9-أ | توثيقي — PR #4 | بانتظار الموافقة |
+| — | لا فجوة وظيفية ولا قرار صلاحيات معلَّق مكتشف في المسح: كل البوابات ظاهرة في UI (FrmUsers:114) وخلفيًا في BLL (UserBLL/AuditBLL)؛ إن ظهر شيء أثناء توثيق 9-أ يُعرض على المالك قبل أي تنفيذ | — | — |
 
 ---
 
