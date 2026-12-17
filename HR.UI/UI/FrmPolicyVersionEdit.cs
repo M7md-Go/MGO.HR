@@ -67,11 +67,13 @@ namespace HR.UI.UI
             btnSave.Width = 100;
             btnSave.Location = new Point(240, 240);
             btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(btnSave);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Width = 100;
             btnCancel.Location = new Point(120, 240);
+            Theme.StyleSecondaryButton(btnCancel);
 
             AcceptButton = btnSave;
             CancelButton = btnCancel;

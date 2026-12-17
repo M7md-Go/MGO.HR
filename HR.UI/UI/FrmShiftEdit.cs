@@ -144,12 +144,14 @@ namespace HR.UI.UI
             btnOk.Location = new Point(210, 325);
             btnOk.Size = new Size(110, 28);
             btnOk.Click += OnOkClick;
+            Theme.StylePrimaryButton(btnOk);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Location = new Point(330, 325);
             btnCancel.Size = new Size(110, 28);
             btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; };
+            Theme.StyleSecondaryButton(btnCancel);
 
             Controls.Add(lblCode);
             Controls.Add(_txtCode);

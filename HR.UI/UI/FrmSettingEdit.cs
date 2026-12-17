@@ -16,7 +16,7 @@ namespace HR.UI.UI
         {
             Theme.Apply(this);
             Text = "إضافة إعداد جديد";
-            ClientSize = new Size(440, 210);
+            ClientSize = new Size(440, 216);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;
@@ -59,12 +59,14 @@ namespace HR.UI.UI
             btnOk.Location = new Point(330, 178);
             btnOk.DialogResult = DialogResult.OK;
             btnOk.Font = Theme.Font(9f);
+            Theme.StylePrimaryButton(btnOk);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
             btnCancel.Width = 90;
             btnCancel.Location = new Point(230, 178);
             btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(btnCancel);
 
             Controls.Add(lblKey);
             Controls.Add(_txtKey);
