@@ -73,6 +73,15 @@ namespace HR.UI.UI
             _btnLoad.Text = "عرض الفترات";
             _btnLoad.Height = 30;
             _btnLoad.Click += delegate { LoadPeriods(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    LoadPeriods();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnAdd = new Button();
             _btnAdd.Text = "إضافة فترة";

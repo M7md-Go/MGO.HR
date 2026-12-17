@@ -106,6 +106,15 @@ namespace HR.UI.UI
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnAdd = new Button();
             _btnAdd.Text = "جزاء جديد";

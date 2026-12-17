@@ -81,6 +81,15 @@ namespace HR.UI.UI
             _btnLoad.Location = new Point(270, 51);
             _btnLoad.Size = new Size(130, 30);
             _btnLoad.Click += delegate { LoadBalances(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    LoadBalances();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _lblFiscalRange = new Label();
             _lblFiscalRange.Text = string.Empty;

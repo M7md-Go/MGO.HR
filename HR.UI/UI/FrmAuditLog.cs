@@ -101,6 +101,25 @@ namespace HR.UI.UI
             _btnRefresh.Text = "عرض";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            _txtTable.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
+
+            _txtAction.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             toolbar.Controls.Add(lblAction);
             toolbar.Controls.Add(_txtAction);

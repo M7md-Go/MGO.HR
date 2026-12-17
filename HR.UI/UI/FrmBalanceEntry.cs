@@ -105,6 +105,15 @@ namespace HR.UI.UI
             _btnLoad.Text = "تحميل الموظفين";
             _btnLoad.Height = 30;
             _btnLoad.Click += delegate { LoadEmployees(); };
+            _txtFilter.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    LoadEmployees();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnCheckAll = new Button();
             _btnCheckAll.Text = "تحديد الكل";
