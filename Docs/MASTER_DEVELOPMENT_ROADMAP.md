@@ -249,6 +249,33 @@
 | 10-ب | رفع صف 10 في الجدول العام (من الصف المقسوم «10–12») إلى مكتملة وإغلاق §1-ي بعد إنجاز 10-أ | توثيقي — PR #4 | **مكتملة (2026-12-17)** — هذا الكومِيت: الصف مقسوم و§1-ي مُغلقة |
 | — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح: الفتح بمفاتيح NavItems والحماية الإدارية مزدوجة (إخفاء + RequireAnyPermission)؛ إن ظهر شيء أثناء توثيق 10-أ يُعرض على المالك قبل أي تنفيذ | — | — |
 
+## 1-ك. المرحلة الحادية عشرة — النسخ الاحتياطي والتثبيت (المسح الموثّق — بانتظار الموافقة)
+
+**المصدر الموثق:** أمر «تابع» (2026-12-17) بعد إغلاق المرحلة العاشرة. هذا القسم = مسح قرائي موثّق بلا تعديل كود — لا تنفيذ لأي بند أدناه دون موافقة صريحة. المصدر المرجعي = فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` برأسه `7cfc11b` — كل الأرقام أدناه عبر `git show` على فرع الكود لا الشجرة العاملة (درس 7-أ).
+
+**نطاق المرحلة (محدَّد بالدليل) — المحركات والمثبِّت (1443 سطرًا):** محرك النسخ: BackupBLL (504) + PostgreSqlBackupRunner (376) + BackupDAL (70) + BackupLog (31) = 981؛ محرك الإعداد: DatabaseSetupBLL (352)؛ المثبِّت: `Installer/ModernTimeSetup.iss` (110). **ملاحظة النطاق:** شاشات UI الخاصة بهذه الوحدة وُثِّقت سلفًا ضمن SYSTEM.md (المرحلة 8): §9 FrmBackupRestore، §15 عائلة FrmDatabaseSetup+FrmDatabaseSettings، §3 FrmSplash، و§14 FrmDataTransfer (نقل البيانات موضوع مستقل) — خارج النطاق وفق قاعدة FrmLogin في §1-ط؛ توثيق هذه المرحلة يغطي طبقة المحرك والمثبِّت خلف تلك الشاشات.
+
+**الواقع المُثبَت من الكود:**
+
+| # | الحقيقة | الدليل |
+|---|---------|--------|
+| 1 | BackupBLL (rule 23): أربعة أنواع نسخ Manual/Auto/PreRestore/PreCleanup؛ الوجهة = مفتاح «Backup.Folder» وإلا DataFolder\Backups (تُنشأ عند الطلب)؛ بوابة RequirePermission(«Backup.Execute») لكل النسخ عدا Auto؛ BackupForMaintenance لأدوات الصيانة المميزة (مناديها يفرض صلاحيته الخاصة)؛ توجيه المحرك عبر Db.IsPostgreSqlActive | BackupBLL.cs:16-27/:34-46/:50-67/:70-77 |
+| 2 | التحقق B-01: نسخة Access تُفتح كقاعدة Jet قبل الوثوق — توقيع «Standard Jet DB» عند الإزاحة 4، حجم ≥4096 بايت، فتح كتالوج المخطط؛ النسخة التالفة تُسجَّل Failed وتُدقَّق ولا تُحتسب في LastBackupTime فيُعاد التلقائي؛ PostgreSQL: أرشيف pg_dump بصيغة مخصصة (.dump) يُتحقق بـ«pg_restore --list» قبل الوثوق | BackupBLL.cs:83-100/:219-263/:103-135 |
+| 3 | الاستعادة: بوابة RequireAnyPermission {Backup.Restore\|Backup.Execute} في BLL؛ رفض صريح عربي للنسخ غير الصالحة (البيانات الحالية لا تُمس)؛ نسخة أمان PreRestore تُؤخذ أولًا ثم الاستبدال؛ سجل BackupLog بنوع Restore + تدقيق Backup.Restore؛ عقد الصيانة الأحادية: إغلاق بقية الأجهزة إلزامي رسالةً | BackupBLL.cs:269-297/:302-336 |
+| 4 | النسخ التلقائي: مؤقّت FrmMain كل 60 ثانية → RunAutoBackupIfDue: Backup.AutoEnabled (افتراضي true) + Backup.AutoTime (افتراضي 23:30) + مرة واحدة يوميًا عبر LastBackupTime(TypeAuto)؛ الإخفاق يُسجَّل ولا يُعطِّل العمل؛ شريط الحالة يعرض «آخر نسخة» بلون حسب الحالة | FrmMain.cs:64-66/:594-613 + BackupBLL.cs:379-409 |
+| 5 | الاحتفاظ: PurgeExpiredBackups يفرض Backup.RetentionDays (افتراضي 30، ≤0 يبقي الكل) بحذف ModernTime_*.mdb/*.dump الأقدم — إصلاح جذري لإعداد كان موجودًا بلا تنفيذ؛ إخفاقات الحذف تُسجَّل ولا تُفسد نتيجة النسخ | BackupBLL.cs:180-218 |
+| 6 | الضغط (Access حصرًا): JRO late-bound COM بلا مرجع تجميع جديد؛ نسخة مؤقتة + نسخة أمان .before-compact.bak + تبديل مع تراجع عند الفشل؛ على PostgreSQL توجيه صريح لـVACUUM؛ DatabaseSizeBytes موجَّه بالمحرك (pg_database_size في BackupDAL — لا SQL خاص بالمحرك في BLL) | BackupBLL.cs:437-504/:412-434 + BackupDAL.cs:41-47 |
+| 7 | PostgreSqlBackupRunner: أداة pg_dump/pg_restore تُحدَّد وقت التشغيل: «Backup.PgToolsFolder» (rule 36) ثم PATH ثم مجلدات تثبيت PostgreSQL المعيارية؛ كلمة مرور قاعدة البيانات تنتقل فقط عبر متغير البيئة PGPASSWORD لعملية الابن — لا في وسائط العملية (ظاهرة في مدير المهام) ولا في السجلات؛ LocateTool يعمل حتى بلا مخزن إعدادات (أول تشغيل/CI) | PostgreSqlBackupRunner.cs:12-21/:24-75 |
+| 8 | الإعداد/التشغيل الأول: بوابة Program.Main — HasSavedConfiguration وإلا FrmDatabaseSetup (الإلغاء يخرج من التطبيق) ثم ActivateSavedEngine + BootstrapSavedPostgreSql (يعيد استخدام مشفّر DPAPI المحفوظ) أو BootstrapBLL.EnsureDatabase (Access)؛ DatabaseSetupBLL: كلمة المرور مشفّر DPAPI فقط ولا يُكشف للواجهة (LoadSavedConfiguration يفرغها)؛ SaveConfiguration (بوابة أولى بلا جلسة) مقابل SaveConfigurationForSettings/TestConnectionForSettings خلف {Database.Manage\|Settings.Manage} + تدقيق؛ VerifyInstallation (بند 5.2) قراءة فقط؛ المثبِّت ModernTimeSetup.iss v2.0.0: لا يثبّت PostgreSQL أبدًا، تحقق .NET 4.8 (Registry Release ≥ 528040) بفتح صفحة التنزيل، بيانات المستخدم في {commonappdata}\MGO.HR (Database/Configuration/Logs/Backups/Temporary) بلا ترحيل صامت للتثبيتات القائمة والبيانات تبقى عند إزالة التثبيت | Program.cs:33-53 + DatabaseSetupBLL.cs:12-49/:108-145/:171-181 + ModernTimeSetup.iss:1-16/:33-60/:73-110 |
+
+**البنود المقترحة للمرحلة الحادية عشرة (لا تنفيذ دون موافقة):**
+
+| الوحدة | النطاق | النوع | الحالة |
+|---|---|---|---|
+| 11-أ | إنشاء `Docs/BACKUP_INSTALL.md` (بلا BOM) — ثلاثة أقسام: (1) محرك النسخ الاحتياطي/الاستعادة (BackupBLL + PostgreSqlBackupRunner + BackupDAL + BackupLog — بمرجع متبادل لشاشة SYSTEM.md §9)؛ (2) محرك الإعداد والتشغيل الأول (DatabaseSetupBLL + بوابة Program.Main — مرجع متبادل لـ§15)؛ (3) المثبِّت ModernTimeSetup.iss بقرارات نشره — المصدر فرع الكود وكومِيتُه | توثيقي — PR #4 | بانتظار الموافقة |
+| 11-ب | رفع صف 11 في الجدول العام (من الصف المُقسَّم «11–12») إلى مكتملة وإغلاق §1-ك بعد إنجاز 11-أ | توثيقي — PR #4 | بانتظار الموافقة |
+| — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح: بوابات النسخ/الاستعادة/الإعداد كلها خلف صلاحيات BLL مع تدقيق؛ إن ظهر شيء أثناء توثيق 11-أ يُعرض على المالك قبل أي تنفيذ | — | — |
+
 ---
 
 ## 2. آلية التنفيذ الثابتة (من البرومبت §17)
