@@ -56,6 +56,17 @@ namespace HR.UI.UI
         private Label _errPenalties;
         private Label _errDocuments;
         private Label _errChanges;
+        private Label _lblEmptyLifecycle;
+        private Label _lblEmptyChanges;
+        private Label _lblEmptyAtt;
+        private Label _lblAttCount;
+        private Label _lblEmptyBalances;
+        private Label _lblEmptyLeaves;
+        private Label _lblEmptyMissions;
+        private Label _lblEmptyPermissions;
+        private Label _lblEmptyPenalties;
+        private Label _lblEmptyOvertime;
+        private Label _lblEmptyDocs;
         private List<EmployeeHistory> _historyRows;
         private Dictionary<int, string> _companyNames;
         private Dictionary<int, string> _branchNames;
@@ -460,7 +471,9 @@ namespace HR.UI.UI
             _gridLifecycle = BuildGrid();
             _errHistory = BuildErrorLabel();
             AddHistoryColumns(_gridLifecycle);
+            _lblEmptyLifecycle = ListScreens.CreateEmptyLabel("لا يوجد تاريخ وظيفي لهذا الموظف.");
             _tabHistory.Controls.Add(_gridLifecycle);
+            _tabHistory.Controls.Add(_lblEmptyLifecycle);
             _tabHistory.Controls.Add(_errHistory);
             _tabs.TabPages.Add(_tabHistory);
 
@@ -469,7 +482,9 @@ namespace HR.UI.UI
             _gridChanges = BuildGrid();
             _errChanges = BuildErrorLabel();
             AddHistoryColumns(_gridChanges);
+            _lblEmptyChanges = ListScreens.CreateEmptyLabel("لا يوجد سجل تغييرات لهذا الموظف.");
             _tabChanges.Controls.Add(_gridChanges);
+            _tabChanges.Controls.Add(_lblEmptyChanges);
             _tabChanges.Controls.Add(_errChanges);
             _tabs.TabPages.Add(_tabChanges);
         }
@@ -500,6 +515,7 @@ namespace HR.UI.UI
                     AddHistoryRow(_gridLifecycle, row);
                 }
             }
+            ListScreens.UpdateEmpty(_lblEmptyLifecycle, _gridLifecycle, _gridLifecycle.Rows.Count);
         }
 
         private void LoadChangesHistory()
@@ -509,6 +525,7 @@ namespace HR.UI.UI
             {
                 AddHistoryRow(_gridChanges, row);
             }
+            ListScreens.UpdateEmpty(_lblEmptyChanges, _gridChanges, _gridChanges.Rows.Count);
         }
 
         private static void AddHistoryColumns(DataGridView grid)
@@ -630,8 +647,13 @@ namespace HR.UI.UI
             bar.Controls.Add(_cboAttMonth);
             bar.Controls.Add(btnShow);
 
+            _lblAttCount = ListScreens.CreateCountLabel();
+            bar.Controls.Add(_lblAttCount);
+
             _errAttendance = BuildErrorLabel();
+            _lblEmptyAtt = ListScreens.CreateEmptyLabel("لا توجد سجلات حضور للشهر المحدد.");
             _tabAttendance.Controls.Add(_gridAttendance);
+            _tabAttendance.Controls.Add(_lblEmptyAtt);
             _tabAttendance.Controls.Add(bar);
             _tabAttendance.Controls.Add(_errAttendance);
             _tabs.TabPages.Add(_tabAttendance);
@@ -659,6 +681,8 @@ namespace HR.UI.UI
                     row.OvertimeMin == null ? "" : row.OvertimeMin.Value.ToString(),
                     row.IsManuallyChg == true ? "نعم" : "");
             }
+            ListScreens.UpdateCount(_lblAttCount, _gridAttendance.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmptyAtt, _gridAttendance, _gridAttendance.Rows.Count);
         }
 
         private static string TranslateAttendanceStatus(string status)
@@ -707,12 +731,16 @@ namespace HR.UI.UI
 
             Panel top = new Panel();
             top.Dock = DockStyle.Fill;
+            _lblEmptyBalances = ListScreens.CreateEmptyLabel("لا توجد أرصدة إجازات لهذا الموظف.");
             top.Controls.Add(_gridBalances);
+            top.Controls.Add(_lblEmptyBalances);
             top.Controls.Add(lblBalances);
 
             Panel bottom = new Panel();
             bottom.Dock = DockStyle.Fill;
+            _lblEmptyLeaves = ListScreens.CreateEmptyLabel("لا توجد طلبات إجازة لهذا الموظف.");
             bottom.Controls.Add(_gridLeaves);
+            bottom.Controls.Add(_lblEmptyLeaves);
             bottom.Controls.Add(lblRequests);
 
             TableLayoutPanel layout = new TableLayoutPanel();
@@ -745,6 +773,7 @@ namespace HR.UI.UI
                     balance.CarryOverDays.ToString("0.##"),
                     balance.TotalAvailable.ToString("0.##"));
             }
+            ListScreens.UpdateEmpty(_lblEmptyBalances, _gridBalances, _gridBalances.Rows.Count);
             List<LeaveRequestView> requests = LeaveBLL.Search(null, _employeeId, null, null);
             _gridLeaves.Rows.Clear();
             foreach (LeaveRequestView request in requests)
@@ -758,6 +787,7 @@ namespace HR.UI.UI
                     UserNames.For(request.ApprovedBy),
                     request.Reason ?? "");
             }
+            ListScreens.UpdateEmpty(_lblEmptyLeaves, _gridLeaves, _gridLeaves.Rows.Count);
         }
 
         private static string TranslateLeaveStatus(string status)
@@ -803,12 +833,16 @@ namespace HR.UI.UI
 
             Panel top = new Panel();
             top.Dock = DockStyle.Fill;
+            _lblEmptyMissions = ListScreens.CreateEmptyLabel("لا توجد مهمات لهذا الموظف.");
             top.Controls.Add(_gridMissions);
+            top.Controls.Add(_lblEmptyMissions);
             top.Controls.Add(lblMissions);
 
             Panel bottom = new Panel();
             bottom.Dock = DockStyle.Fill;
+            _lblEmptyPermissions = ListScreens.CreateEmptyLabel("لا توجد أذونات بالساعات لهذا الموظف.");
             bottom.Controls.Add(_gridPermissions);
+            bottom.Controls.Add(_lblEmptyPermissions);
             bottom.Controls.Add(lblPermissions);
 
             TableLayoutPanel layout = new TableLayoutPanel();
@@ -842,6 +876,7 @@ namespace HR.UI.UI
                     TranslateSimpleStatus(mission.Status),
                     UserNames.For(mission.ApprovedBy));
             }
+            ListScreens.UpdateEmpty(_lblEmptyMissions, _gridMissions, _gridMissions.Rows.Count);
             List<LeavePermission> permissions = LeavePermissionBLL.List(_employeeId, null, null);
             _gridPermissions.Rows.Clear();
             foreach (LeavePermission permission in permissions)
@@ -854,6 +889,7 @@ namespace HR.UI.UI
                     permission.DeductedDays == null ? "" : permission.DeductedDays.Value.ToString("0.##"),
                     permission.Reason ?? "");
             }
+            ListScreens.UpdateEmpty(_lblEmptyPermissions, _gridPermissions, _gridPermissions.Rows.Count);
         }
 
         private static string TranslateSimpleStatus(string status)
@@ -896,12 +932,16 @@ namespace HR.UI.UI
 
             Panel top = new Panel();
             top.Dock = DockStyle.Fill;
+            _lblEmptyPenalties = ListScreens.CreateEmptyLabel("لا توجد جزاءات لهذا الموظف.");
             top.Controls.Add(_gridPenalties);
+            top.Controls.Add(_lblEmptyPenalties);
             top.Controls.Add(lblPenalties);
 
             Panel bottom = new Panel();
             bottom.Dock = DockStyle.Fill;
+            _lblEmptyOvertime = ListScreens.CreateEmptyLabel("لا يوجد عمل إضافي لهذا الموظف.");
             bottom.Controls.Add(_gridOvertime);
+            bottom.Controls.Add(_lblEmptyOvertime);
             bottom.Controls.Add(lblOvertime);
 
             TableLayoutPanel layout = new TableLayoutPanel();
@@ -933,6 +973,7 @@ namespace HR.UI.UI
                     penalty.Reason ?? "",
                     UserNames.For(penalty.IssuedBy));
             }
+            ListScreens.UpdateEmpty(_lblEmptyPenalties, _gridPenalties, _gridPenalties.Rows.Count);
             List<OvertimeView> overtimes = OvertimeBLL.Search(null, null, _employeeId, null);
             _gridOvertime.Rows.Clear();
             foreach (OvertimeView overtime in overtimes)
@@ -946,6 +987,7 @@ namespace HR.UI.UI
                     overtime.Source ?? "",
                     OvertimeBLL.StatusName(overtime.Status));
             }
+            ListScreens.UpdateEmpty(_lblEmptyOvertime, _gridOvertime, _gridOvertime.Rows.Count);
         }
 
         // ==================================================================
@@ -980,7 +1022,9 @@ namespace HR.UI.UI
             bar.Controls.Add(btnManage);
 
             _errDocuments = BuildErrorLabel();
+            _lblEmptyDocs = ListScreens.CreateEmptyLabel("لا توجد مستندات مرفقة لهذا الموظف.");
             _tabDocuments.Controls.Add(_gridDocuments);
+            _tabDocuments.Controls.Add(_lblEmptyDocs);
             _tabDocuments.Controls.Add(bar);
             _tabDocuments.Controls.Add(_errDocuments);
             _tabs.TabPages.Add(_tabDocuments);
@@ -999,6 +1043,7 @@ namespace HR.UI.UI
                     FormatDateTime(file.CreatedAt),
                     UserNames.For(file.CreatedBy));
             }
+            ListScreens.UpdateEmpty(_lblEmptyDocs, _gridDocuments, _gridDocuments.Rows.Count);
         }
 
         private void OnManageFilesClick(object sender, EventArgs args)
