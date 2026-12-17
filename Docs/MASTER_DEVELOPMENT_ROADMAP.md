@@ -17,7 +17,8 @@
 | 3 | شؤون العاملين | **مكتملة كاملة (2026-12-17) بكل وحداتها الثلاث بموافقات المالك الصريحة** — P3a/P3b/P3c منفَّذة سلفًا + 3-أ عمود المسمى الوظيفي (`b5b0051`) + 3-ب مؤجلات ENT4b داخل ملف الموظف (`152ac9e`) + 3-ج بحث تواريخ التعيين (`6a31a9d` — توسيع `EmployeeSearchFilter` عبر Entities/DAL/UI، CI أخضر 155/155 للكل)؛ اختبارات G5 البيئية المتراكمة معلّقة عند المالك | `CHANGELOG_REFACTORING.md` + §1-ج أدناه |
 | 4 | الجداول والورديات | **مكتملة كاملة (2026-12-17) — الوحدة وظيفيًا كاملة منذ ENT2/RosterCore؛ 4-أ حُسِم بموافقة المالك «1» بالإبقاء على `Schedule.RotationManage` ونُفِّذا 4-ب/4-ج توثيقيًا** — توثيق الشاشات في `SCREEN_DOCS/SHIFTS_SCHEDULES.md`؛ توسيع async لـ FrmScheduleChanges وFrmEmployeeSchedule ما زال مؤجَّلًا بقرار المالك (§1-د) | §1-د أدناه + `FEATURE_GAPS.md` §2 |
 | 5 | الحضور | **مكتملة كاملة (2026-12-17) — الوحدة وظيفيًا كاملة ولا فجوة وظيفية؛ 5-أ/5-ب منفّذان توثيقيًا — توثيق الشاشات في `SCREEN_DOCS/ATTENDANCE.md`** | §1-هـ أدناه |
-| 6–12 | الإجازات، الوحدات، الأمن، التقارير، النسخ/التثبيت، الاختبارات، التسليم | قائمة — لم تبدأ | محركات قائمة يجب اختبارها قبل أي تعديل (المبدأ السادس) |
+| 6 | الإجازات | **مسح موثّق مكتمل (2026-12-17) — الوحدة وظيفيًا كاملة ولا فجوة وظيفية موثّقة؛ البنود توثيقية بانتظار موافقة المالك (§1-و)** | §1-و أدناه |
+| 7–12 | الوحدات، الأمن، التقارير، النسخ/التثبيت، الاختبارات، التسليم | قائمة — لم تبدأ | محركات قائمة يجب اختبارها قبل أي تعديل (المبدأ السادس) |
 
 ## 1. المرحلة الأولى — البنود القابلة للتنفيذ في هذه البيئة
 
@@ -97,6 +98,31 @@
 | 5-أ | إنشاء `Docs/SCREEN_DOCS/ATTENDANCE.md` للشاشات: FrmAttendanceCalc، FrmAdjustments/FrmAdjustmentEdit، FrmAttendanceExceptions، FrmDevices/FrmDeviceEdit/FrmDeviceUsers، FrmFingerprintLogs/FrmManualPunch، FrmFingerprintImport — يُكتب من الكود الحرفي (نمط SHIFTS_SCHEDULES: جدول 16 عنصرًا لكل شاشة، بلا BOM) | توثيقي — PR #4 | **مكتملة (2026-12-17, كومِيت `33c9289` على PR #4): الوثيقة أُنشِئت — 10 أقسام بجدول 16 عنصرًا من الكود الحرفي, بلا BOM, 28316 بايت** |
 | 5-ب | رفع صف المرحلة 5 في الجدول العام وإغلاق §1-هـ بعد إنجاز 5-أ (مع توثيق أي تغيير كود في CHANGELOG_REFACTORING إن صدر) | توثيقي — PR #4 | **مكتملة (2026-12-17 — هذا الكومِيت): رفع صف المرحلة 5 وإغلاق §1-هـ** |
 | — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في الوحدة (خلاف 4-أ)؛ إن ظهر شيء أثناء كتابة 5-أ يُعرض على المالك قبل أي تنفيذ | — | — |
+
+## 1-و. المرحلة السادسة — الإجازات (مسح موثّق — البنود بانتظار موافقة المالك)
+
+**المصدر الموثق:** أمر «تابع» (2026-12-17) بعد إغلاق المرحلة الخامسة. هذا القسم = مسح قرائي موثّق بلا تعديل كود — لا تنفيذ لأي بند من البنود أدناه دون موافقة صريحة.
+
+**الواقع المُثبّت من الكود والجرد:**
+
+| # | الحقيقة | الدليل |
+|---|---------|--------|
+| 1 | الوحدة كاملة الوظيفة — 20 شاشة (6379 سطرًا): 10 رئيسية [م] FrmLeaves (791)، FrmLongLeaves (515)، FrmLeavePolicies (492)، FrmLeavePermissions (358)، FrmCarryForward (355)، FrmBalanceEntry (349)، FrmPartTime (331)، FrmLongLeaveTypes (239)، FrmLeaveTypes (236)، FrmFiscalYears (186) + 9 حوارية [د] FrmLongLeaveEdit (349)، FrmLeaveEdit (341)، FrmLeaveBalances (333)، FrmLeaveLedger (284)، FrmPartTimeEdit (270)، FrmLongLeaveTypeEdit (203)، FrmLeaveTypeEdit (180)، FrmLeavePermissionEdit (168)، FrmPolicyVersionEdit (127) + FrmSickCycles (272 — طفل MDI قراءة-فقط أُنشئت في G3c) | `wc -l` + `ENTERPRISE_FEATURE_INVENTORY.md` §«الإجازات والأرصدة» (السطور 67–95) |
+| 2 | صفر TODO/FIXME/HACK في الشاشات العشرين ومحركات BLL الأحدى عشر (LeaveBLL، LeaveWorkflowBLL، LeavePermissionBLL، LongLeaveBLL، SickCycleBLL، CarryForwardBLL، PartTimeBLL، EarlyReturnBLL، LeaveTypeBLL، LongLeaveTypeBLL، LeavePolicyStore) | مسح grep على HR.UI/UI وHR.BLL |
+| 3 | معايير المرحلة الثانية مطبقة سلفًا: 6.5 بدفعاتها (FrmLeaves/FrmLongLeaves/FrmLeaveTypes/FrmLongLeaveTypes/FrmFiscalYears/FrmLeaveLedger/FrmLeavePermissions/FrmPartTime عدّاد+فراغ؛ FrmSickCycles/FrmLeaveBalances في 6.5-هـ؛ FrmCarryForward/FrmLeavePolicies/FrmBalanceEntry)، 6.7 «Enter للتطبيق» في FrmLeaves/FrmLongLeaves/FrmLeavePermissions، 6.8-ب بحث FrmLeaves خارج UI Thread (نمط FrmDashboard)، landing `home-leaves` من P3c، وFrmApprovals تشمل الإجازات والأذونات والعودة المبكرة | `CHANGELOG_REFACTORING.md` §6.5/§6.7/§6.8-ب/§M3/§G3c/§P3c |
+| 4 | حواجز الصلاحيات كلها في BLL وليست في UI: LeaveBLL RequireAny(Leave.Create|Leaves.Approve):66 و(Leaves.Edit|Leaves.Approve):104 وLeaves.Approve:146/185/210/440 و(Leaves.Approve|Leaves.Balances):462؛ LeaveWorkflowBLL Leave.Post:90/215 وLeaves.Adjust:294 والرباعية:336؛ LeavePermissionBLL (Leaves.Permissions|Leaves.Approve):29/35؛ LongLeaveBLL Leaves.Approve:83/99/116؛ LeaveTypeBLL Org.Manage:32/51/76؛ LongLeaveTypeBLL Org.Manage:31/52/78؛ PartTimeBLL Leaves.PartTime:84/108؛ CarryForwardBLL Leaves.Adjust:156؛ EarlyReturnBLL (Leaves.EarlyReturn|Leaves.Approve):42 وLeaves.EarlyReturn:49/90؛ LeavePolicyStore Leaves.Policy:146؛ SettingsBLL مفاتيح السياسة خلف Leaves.Policy:144 | أدلّة الأسطر أعلاه |
+| 5 | SickCycleBLL بلا بوابة ذاتية — وهي سليمة بنيويًا: واجهتها قراءة فقط (FrmSickCycles.cs:203/207/249/250) وكتاباتها (RegisterConsumption/ReverseConsumption) لا تُستدعى إلا من LeaveWorkflowBLL:198/276 خلف بوابة Leave.Post:90/215 — حماية انتقالية لا فجوة | grep الاستدعاءات في HR.BLL وHR.UI |
+| 6 | FrmSickCycles (أُنشئت في G3c بعد الجرد) غائبة عن `ENTERPRISE_FEATURE_INVENTORY.md` (صفر مطابقات) — فجوة جرد صغيرة تُسدّ ضمن 6-أ | `grep -c FrmSickCycles` = 0 |
+| 7 | لا SCREEN_DOCS للوحدة (الموجود: EMPLOYEES.md وSHIFTS_SCHEDULES.md وATTENDANCE.md فقط) — الفجوة التوثيقية الوحيدة | `git ls-tree` فرع الوثائق |
+
+**البنود المقترحة للمرحلة السادسة (لا تنفيذ دون موافقة):**
+
+| الوحدة | النطاق | النوع | الحالة |
+|---|---|---|---|
+| 6-أ | إنشاء `Docs/SCREEN_DOCS/LEAVES.md` للشاشات العشرين — يُكتب من الكود الحرفي (نمط SHIFTS_SCHEDULES/ATTENDANCE: جدول 16 عنصرًا لكل شاشة أو عائلة محرّرات مدمجة، بلا BOM) + إضافة صف FrmSickCycles إلى `ENTERPRISE_FEATURE_INVENTORY.md` §«الإجازات والأرصدة» | توثيقي — PR #4 | **بانتظار الموافقة** |
+| 6-ب | رفع صف المرحلة 6 في الجدول العام وإغلاق §1-و بعد إنجاز 6-أ (مع توثيق أي تغيير كود في CHANGELOG_REFACTORING إن صدر) | توثيقي — PR #4 | بعد 6-أ |
+| — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في الوحدة (خلاف 4-أ)؛ إن ظهر شيء أثناء كتابة 6-أ يُعرض على المالك قبل أي تنفيذ | — | — |
+
 ---
 
 ## 2. آلية التنفيذ الثابتة (من البرومبت §17)
