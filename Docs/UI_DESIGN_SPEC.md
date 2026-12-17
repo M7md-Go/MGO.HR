@@ -116,3 +116,56 @@ DataGridView بملء المساحة + قائمة سياقية (إضافة/تع�
 | UI_WIREFRAMES/ | ✅ (5 رسوم) |
 | Build + Tests | ✅ 154/154 (لا كود) |
 | اعتماد المالك | ⏳ **متوقف في انتظار الموافقة قبل المرحلة 3** |
+
+
+---
+
+## 7. الواقع المنفَّذ (المرحلة الثانية 6.2–6.8) — تحديث على الأساس الفعلي
+
+القسمان 1–6 أعلاه هما الـblueprint التصميمي المحفوظ كما هو (مرجع `d0d90db`). هذا القسم يوثّق **ما نُفِّذ فعليًا** في المرحلة الثانية من الخطة المؤسسية، بمرجعية كومِيتات الأدلة على PR #1: `82c3515` (6.2 نظام التصميم)، `6e3ca73`+`279957f` (6.3 FrmMain)، `b1829bd` (6.4 Dashboard)، وحدات 6.5 (توحيد شاشات القوائم عبر `ListScreens.cs` المشترك)، `c20699b` (6.7-أ Enter للتطبيق، CI تشغيل 50030779505)، `064da88` (6.8-أ FrmMonthlySchedule، تشغيل 50036535248)، `eaee17f` (6.8-ب FrmLeaves، تشغيل 50038345580). كل القيم التالية مقروءة من الكود الفعلي على فرع الكود — لا تخمين.
+
+### 7.1 الألوان كما نُفِّذت (Theme.cs — 398 سطرًا)
+
+| الرمز | القيمة RGB | الاستخدام المنفَّذ |
+|---|---|---|
+| `Theme.HeaderColor` | (43, 87, 154) | الترويسة، رؤوس الأعمدة، التبويب النشط، لون الإجراء الأساسي |
+| `Theme.HeaderTextColor` | White | النص فوق الأسطح الزرقاء فقط |
+| `Theme.BodyTextColor` | (45, 55, 70) | نص المتن |
+| `Theme.ToolbarColor` | (238, 242, 247) | شريط الأدوات، التبويب غير النشط |
+| `Theme.RowAlternateColor` | (240, 245, 250) | تظليل الصفوف الفردية |
+| `Theme.StatusOk` | (46, 128, 89) | حالات: معتمد/نشط/مطابق |
+| `Theme.StatusWarn` | (196, 133, 29) | حالات: معلق/بانتظار + عدّاد التنبيهات |
+| `Theme.StatusBad` | (178, 55, 55) | حالات: مرفوض/مؤشَّر/ملغى + زر الحذف |
+| `Theme.SurfaceColor` | White | أسطح البطاقات (6.2) |
+| `Theme.PageBackColor` | (246, 248, 251) | خلفية الصفحة العامة (6.2) |
+| `Theme.BorderColor` | (222, 228, 236) | حدود البطاقات والأسطح (6.2) |
+| `Theme.MutedTextColor` | (140, 150, 165) | التلميحات ورسالة الفراغ وعداد النتائج |
+| `Theme.StatusInfo` | = HeaderColor | لهجة معلوماتية (لون الهوية) |
+
+### 7.2 سُلَّم الخطوط والمسافات كما نُفِّذت (6.2)
+
+- ثوابت الحجوم المنفَّذة: `SizePageTitle = 12f`، `SizeSectionTitle = 11f`، `SizeBody = 9.75f`، `SizeGrid = 9.5f`، `SizeSmall = 9f`، مع مساعدات `TitleFont/SectionFont/BodyFont/GridFont/SmallFont`.
+- `Apply(form)` يضبط خط النموذج 9.75f؛ رؤوس الشبكة ونصها 9.5f؛ رسالة الفراغ داخل `StyleGrid` بحجم 11f؛ نص تبويبات العمل 8.75f.
+- ثوابت الأبعاد المنفَّذة: `HeaderHeight = 44`، `DialogButtonHeight = 34`، `DialogButtonWidth = 150`؛ ومساعدات الأنماط: `StylePrimaryButton` / `StyleSecondaryButton` / `StyleDangerButton` (الارتفاع 34) و`StyleCard` و`StyleTabs` و`StyleFieldLabel` و`StyleInput` و`StyleHeader` و`StyleGrid` و`StyleStatusColumn` + `StatusPillColor` و`ShowError / ShowInfo / ShowWarn` و`RunBusy` و`BindDictionary` و`Apply(form[, mirrored])` و`Font(size)`.
+
+### 7.3 نمط شاشة القوائم الموحَّد (6.5)
+
+المساعد المشترك `HR.UI/UI/ListScreens.cs` (يُضمَّن بالتجميع الآلي، بلا تعديل csproj):
+
+- `CreateCountLabel()` + `UpdateCount(label, rowCount)`: عدّاد النتائج «N سجل» بلون `MutedTextColor` وخط `SmallFont` مُلحق بشريط الأدوات.
+- `CreateEmptyLabel(message)` + `UpdateEmpty(label, grid, rowCount)`: طبقة فراغ Dock=Fill فوق الشبكة مع تبديل Visible متنافٍ (نمط FrmApprovals/FrmDashboard المرجعي)، بلون `MutedTextColor` وخط 11f.
+- النمط مطبَّق على شاشات القوائم الموحَّدة في المرحلة الثانية (42 شاشة عبر دفعات 6.5)، مع بقاء ملكية التحميل والصلاحيات والإجراءات لكل شاشة — المساعد توحيد عرض فقط.
+- بند 6.7-أ: «Enter للتطبيق» موحَّد على حقول البحث والفلاتر النصية في 14 شاشة (15 توصيلة KeyDown بنمط FrmEmployees المرجعي، تستدعي دالة الزر الشقيق مع `e.Handled/e.SuppressKeyPress`)؛ استثناءات مقصودة موثقة: FrmAttendanceCalc (مُدخل تشغيل ثقيل) وFrmEmployeeFiles (مُدخلات إضافة).
+
+### 7.4 نمط النافذة التحريرية الموحَّد (6.6)
+
+- أزرار الحوار موحَّدة: الزر الأساسي `StylePrimaryButton` (16 زرًا أوليًا في الدفعة الأولية) والثانوي `StyleSecondaryButton` (16 زرًا ثانويًا) بمقاس ثابت 34×150.
+- توحيد المدخلات: `StyleInput` (59 موضعًا) و`StyleFieldLabel` (83 موضعًا) في الدفعات المنفَّذة.
+- توازن لوحة المفاتيح: Enter = حفظ، Esc = إلغاء عبر AcceptButton/CancelButton.
+
+### 7.5 النمط غير المتزامن للشاشات الثقيلة (6.4/6.8)
+
+- الشاشات الأثقل الثلاث تُحمَّل خارج خيط الواجهة: FrmDashboard (6.4 — النمط المرجعي)، FrmMonthlySchedule (6.8-أ بحامل `MonthLoad`)، FrmLeaves (6.8-ب بحامل `LeavesLoad`).
+- الحرفية المنفَّذة: `ThreadPool.QueueUserWorkItem` بمعاملات ملتقطة مسبقًا → فحص `IsDisposed || !IsHandleCreated` → `BeginInvoke(new MethodInvoker(delegate { ApplyX(load); }))` → في الدالة المطبِّقة: استعادة الحارس/الزر أولًا ثم سياسة الاستثناءات (BusinessException → `ShowError(رسالتها)`؛ غير ذلك → `LogError` + الرسالة العامة) مع `catch(ObjectDisposedException)`.
+- تجميع إعادة التحميل في FrmLeaves: `_pendingReload` يجعل آخر طلب فلترة هو الفائز لأن قوائم الفلترة تعيد التحميل تلقائيًا.
+- **انحراف موثّق عن الـblueprint:** `Theme.RunBusy` ما زال متزامنًا؛ بدل تعميمه استُخدم النمط غير المتزامن المباشر أعلاه في الشاشات الثقيلة، وتعميم RunBusy قرار مؤجل على المالك (توسيعه لبقية الشاشات المحروسة قرار مؤجل أيضًا — تأجيل صريح لا اكتمال مصطنع).
