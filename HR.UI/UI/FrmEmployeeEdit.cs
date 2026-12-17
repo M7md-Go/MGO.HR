@@ -315,6 +315,7 @@ namespace HR.UI.UI
             btnSave.Size = new Size(120, 32);
             btnSave.Location = new Point(20, 8);
             btnSave.Click += OnSaveClick;
+            Theme.StylePrimaryButton(btnSave);
             buttonBar.Controls.Add(btnSave);
 
             Button btnCancel = new Button();
@@ -322,6 +323,7 @@ namespace HR.UI.UI
             btnCancel.Size = new Size(120, 32);
             btnCancel.Location = new Point(620, 8);
             btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; };
+            Theme.StyleSecondaryButton(btnCancel);
             buttonBar.Controls.Add(btnCancel);
 
             // pin the cancel button to the (logical) right side at every width —
