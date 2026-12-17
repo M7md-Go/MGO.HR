@@ -221,6 +221,35 @@
 
 ---
 
+## 1-ي. المرحلة العاشرة — التقارير (المسح الموثّق — بانتظار الموافقة)
+
+**المصدر الموثق:** أمر «تابع» (2026-12-17) بعد إغلاق المرحلة التاسعة. هذا القسم = مسح قرائي موثّق بلا تعديل كود — لا تنفيذ لأي بند أدناه دون موافقة صريحة. المصدر المرجعي = فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` برأسه `7cfc11b` — كل الأرقام أدناه عبر `git show` على فرع الكود لا الشجرة العاملة (درس 7-أ).
+
+**نطاق المرحلة (محدَّد بالدليل) — شاشتان (1368 سطرًا):** FrmReports (884) وFrmPrintSettings (484). ملاحظة النطاق: FrmPreviewHost (197) محصور `#if DEBUG` وأُخرّج من إبراج الإنتاج ووُثّق سلفًا في SYSTEM.md §17 — لا يدخل النطاق (مثل FrmLogin في §1-ط).
+
+**الواقع المُثبَّت من الكود:**
+
+| # | الحقيقة | الدليل |
+|---|---------|--------|
+| 1 | فتح FrmReports عبر NavItem «reports» — «مركز التقارير (المعاينة والطباعة والتصدير)» بمفتاح «Reports.View» واختصار Ctrl+D7؛ OpenModule case "reports" :829 | FrmMain.cs:279-281/:829 |
+| 2 | 25 تقريرًا في ReportCodes (:19-31) بأسماء عربية في ReportNames (:57-89)، مصنّفة في 7 فئات (Attendance/Fingerprints/Leaves/Schedules/Workforce/Requests/System — IA-3 المرحلة الثالثة) بمحاذاة فهرسية مع المصفوفات الأخرى؛ docstring الأول يقول «nine reports» — قديم والحقيقة 25 (docstring قديم ثانٍ مثل SHA-256 في 9) | FrmReports.cs:12-16/:19-31/:57-89/:124-145 |
+| 3 | ثلاثة تقارير إدارية فقط (المستخدمون والأدوار، سجل محاولات الدخول، سجل العمليات — ReportAdminOnly :48-55) خلف AdminReportKeys {Users.Manage, Settings.Manage} :42-45: إخفاء من القائمة (:209) + RequireAnyPermission في Reload :717/722/727 (دفاع في العمق — rule 11) | FrmReports.cs:42-55/:209/:717-727 |
+| 4 | فلاتر مشتركة: فئة ، تقرير، قسم، موظف (_txtEmployee)، فلتر سياقي حسب FilterModes (Status/Type/Device/Archived)، من/إلى مع ShowCheckBox (افتراضي: أول الشهر الحالي → اليوم) | FrmReports.cs:96-145/:146-293/:279/:292 |
+| 5 | التصدير: Excel عبر ExcelWriter.Export (SpreadsheetML 2003، UTF-8+RTL — docstring :21)، CSV عبر CsvWriter (UTF-8 BOM — منقول من FrmMonthlySchedule بالمرحلة الثالثة) | FrmReports.cs:809-860+ |
+| 6 | الطباعة عبر GridPrintHelper.Print(_grid, title, _report.PeriodText)؛ عدّاد/فراغ بنمط ListScreens مع رسالة «لا توجد بيانات لهذا التقرير ضمن الفلاتر المحددة.»؛ زر CSV معطّل حتى أول عرض (:320/:790) | FrmReports.cs:306-353/:798-806/:758-788 |
+| 7 | FrmPrintSettings: كل القيم مفاتيح AppSettings عبر PrintOptions.Key* (KeyLogoRight/KeyLogoLeft/KeyLogoHeight/KeyHeaderText/KeyFooterText/KeyShowDate/KeyShowPage/KeyShowSignature/KeySignatureText — rule 36، لا شيء hardcoded)؛ شعاران يمين/يسار واحد أو أكثر لكل جهة بترتيب (تقديم/تأخير) وارتفاع 24–120 افتراضي 48؛ الحفظ عبر SettingsBLL.Create (مفاتيح جديدة)/Save (موجودة) بتحقق وتدقيق + إبطال كاش الصور بعده؛ معاينة ليفة قبل الحفظ من القيم الحالية (:462) | FrmPrintSettings.cs:11-21/:267-276/:394-405/:462 |
+| 8 | صفر TODO/FIXME/HACK في الثلاثة؛ مفتاح NavItem «printsettings» «إعدادات الطباعة والشعارات» بمفتاحين {Settings.Manage, Print.Manage}؛ OpenModule case "printsettings" :838؛ المحرك ReportEngine في HR.Services (مستدعى من :624+ بدون SQL في UI) | مسح grep + FrmMain.cs:296-297/:838 + FrmReports.cs:624+ |
+
+**البنود المقترحة للمرحلة العاشرة (لا تنفيذ دون موافقة):**
+
+| الوحدة | النطاق | النوع | الحالة |
+|---|---|---|---|
+| 10-أ | إنشاء `Docs/SCREEN_DOCS/REPORTS.md` للشاشتين — يُكتب من الكود الحرفي (نمط LEAVES.md: جدول 16 عنصرًا لكل شاشة — قسم FrmReports وقسم FrmPrintSettings، المصدر فرع الكود وكومِيتَه، بلا BOM) | توثيقي — PR #4 | بانتظار الموافقة |
+| 10-ب | رفع صف 10 في الجدول العام (من الصف المقسوم «10–12») إلى مكتملة وإغلاق §1-ي بعد إنجاز 10-أ | توثيقي — PR #4 | بانتظار الموافقة |
+| — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح: الفتح بمفاتيح NavItems والحماية الإدارية مزدوجة (إخفاء + RequireAnyPermission)؛ إن ظهر شيء أثناء توثيق 10-أ يُعرض على المالك قبل أي تنفيذ | — | — |
+
+---
+
 ## 2. آلية التنفيذ الثابتة (من البرومبت §17)
 
 تحليل ← خطة ← تنفيذ (أصغر تغيير صحيح) ← اختبار (CI: بناء + 154 اختبار = البوابة الحقيقية) ← توثيق ← تقرير إنجاز ← **توقف**.
