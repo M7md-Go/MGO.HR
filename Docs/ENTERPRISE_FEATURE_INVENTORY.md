@@ -2,6 +2,8 @@
 
 مخرج المرحلة 1 من مخطط المنتج المؤسسي — مولّد من قراءة الكود الفعلي على الالتزام `956e5fa` (فوق وسم v2.3.9). مصادر الجرد: 83 ملف Frm* في HR.UI/UI، مادة OpenModule في FrmMain، ومجموعات NavItem الثمان مع مفاتيح الصلاحيات.
 
+**تحديث تدقيق ENTERPRISE AUDIT (`29d1bf4`، رأس فرع `vibe/moderntime2-phase1-audit-5a98c5`):** أُضيفت صفوف FrmRotationTemplates/FrmRotationTemplateEdit (ENT2، جدولا RotationTemplates + RotationTemplateItems على المحركين) وFrmEmployeeFile (ENT4b، مركز عرض ملف الموظف بـ 11 تبويبًا، يُفتح من FrmEmployees فقط)، وقسم جديد في نهاية الملف "قدرات خلفية بلا واجهة أو نائمة": وحدة SickCycle بلا أي مستدعٍ خارج منطق محرك الإجازات عبر السياسات، وأداتا LicenseStudio وHR.Tests خارج ModernTime.sln، وفجوة تغطية مركز التنبيهات. إجمالي النوافذ على رأس الفرع: **86 شاشة Frm*** (95 ملفًا في HR.UI/UI).
+
 تصنيف الحالة: [م] منفذة ومرئية بالقائمة · [د] ديالوج تحرير يُفتح من شاشة أم · [مخ] مخفية/غير قابلة للوصول · [ب] بنية تشغيل (دخول/إطار)
 
 تصحيح ENT2: صف FrmMonthLocks أعلاه تم تصحيحه من [مخ] إلى [م] — النتيجة الأولية كانت خطأً لأن البحث الآلي عن استدعاء حرفي لـ OpenModule("معرّف") لا يرى مفوض StoreAndMenu العام الذي يربط كل NavItem بـ OpenModule(item.Id) داخل FrmMain (FrmMain.cs:318). كما أُضيف في ENT2: FrmRotationTemplates (قوالب أنظمة العمل الثابتة، معرّف rottemplates، مفتاح Schedule.RotationManage) وتم نقل FrmLicense إلى مجموعة إدارة قاعدة البيانات وفق المخطط 5.10.
@@ -20,7 +22,7 @@
 | الشاشة | العنوان | الحالة | معرف القائمة | الأصناف BLL المستخدمة | مفاتيح الصلاحية الظاهرة |
 |---|---|---|---|---|---|
 | FrmAlerts | مركز التنبيهات — المتطلبات بانتظار الإجراء | [م] | `alerts` | AlertsBLL | — |
-| FrmDashboard | لوحة التحكم — مؤشرات الحضور والغياب والبصمة والأجهزة | [م] | `dashboard` | OrganizationBLL | FrmDashboard.LoadDepartments, FrmDashboard.RefreshCharts, FrmDashboard.Reload |
+| FrmDashboard | لوحة التحكم — مؤشرات الحضور والغياب والبصمة والأجهزة | [م] | `dashboard` | OrganizationBLL, AlertsBLL | FrmDashboard.LoadDepartments, FrmDashboard.ReloadAlerts, FrmDashboard.OpenAlertModule, FrmDashboard.RefreshCharts, FrmDashboard.Reload |
 
 ## شؤون العاملين
 
@@ -28,6 +30,7 @@
 |---|---|---|---|---|---|
 | FrmArchive | أرشفة البيانات القديمة — تصدير ثم تفريغ آمن | [م] | `archive` | ArchiveBLL | Arch.ActivePeriodDays, Archive.Execute, FrmArchive.LoadLog, FrmArchive.OnArchiveClick, FrmArchive.OnPreviewClick |
 | FrmEmployeeEdit | اختيار صورة… | [د] |  | EmployeeBLL, OrganizationBLL | FrmEmployeeEdit.OnPickPhotoClick, FrmEmployeeEdit.OnSaveClick, FrmEmployeeEdit.SetPhoto |
+| FrmEmployeeFile | ملف الموظف — مركز عرض من 11 تبويبًا (أساسية/وظيفية/هيكل/تاريخ وظيفي/جدول/حضور/إجازات/مأموريات وأذونات/جزاءات وإضافي/مستندات/سجل تغييرات) — قراءة فقط ولا يعالج عمليات؛ كل قسم معزول try/catch وبوابات AnyOf موجودة | [م] | — (يُفتح من FrmEmployees فقط: زر شريط الأدوات + قائمة السياق) | AttendanceBLL, EmployeeBLL, EmployeeHistoryBLL, EmployeeFileBLL, LeaveBLL, LeavePermissionBLL, LeaveWorkflowBLL, MissionBLL, OvertimeBLL, OrganizationBLL, PenaltyBLL, ScheduleBLL, UserNames | Employees.View (دخول) + مفاتيح AnyOf لكل تبويب حسب Wireframe 03 |
 | FrmEmployeeFiles | مرفقات الموظف:  | [د] |  | EmployeeFileBLL | Employees.Edit, Employees.Files, FrmEmployeeFiles.OnAddClick, FrmEmployeeFiles.OnDeleteClick, FrmEmployeeFiles.OnOpenClick, FrmEmployeeFiles.Reload |
 | FrmEmployeeHistory | سجل تاريخ الموظف — كل تغييرات الحالة والحقول المُتتبَّعة مع القيم قبل وبعد | [م] | `emphistory` | EmployeeHistoryBLL | FrmEmployeeHistory.Reload |
 | FrmEmployeeSchedule | تعديل جدول موظف واحد لأيام محددة — مثال: تصحيح وردية يوم الإجازة. الحفظ يمر بقواعد الجداول وقفل الشهر وسجل العمليات | [م] | `empschedule` | EmployeeBLL, PublicHolidayBLL, ScheduleBLL | FrmEmployeeSchedule.OnSaveClick, FrmEmployeeSchedule.Reload, FrmEmployeeSchedule.Reload.Holidays, Schedule.Edit |
@@ -40,6 +43,8 @@
 |---|---|---|---|---|---|
 | FrmMonthLocks | أقفال الأشهر — الشهر المقفل لا يمكن الإضافة أو التعديل عليه في أي بيانات | [م] | `monthlocks` | MonthLockBLL | FrmMonthLocks.OnLockClick, FrmMonthLocks.OnUnlockClick, FrmMonthLocks.Reload, Schedule.Approve, Schedule.Unlock, System.MonthLock |
 | FrmMonthlySchedule | الجدول الشهري للورديات | [م] | `monthly` | OrganizationBLL, PublicHolidayBLL, ScheduleBLL, SettingsBLL | FrmMonthlySchedule.LoadMonthData.Holidays, FrmMonthlySchedule.OnLoadClick, Schedule.Approve, Schedule.Edit, Schedule.Unlock |
+| FrmRotationTemplates | قوالب أنظمة العمل الثابتة — تعريف قالب دوران (مثال: DEF:2,REST:1) وتطبيقه من الجدول الشهري | [م] | `rottemplates` | RotationTemplateBLL | Schedule.RotationManage |
+| FrmRotationTemplateEdit | اسم القالب *: | [د] |  | RotationTemplateBLL | FrmRotationTemplateEdit.OnSaveClick |
 | FrmMonthlySchedule\.Approval | خريطة التغطية اليومية —  | [ب] | `monthly` | ScheduleBLL, SettingsBLL, ShiftBLL | FrmMonthlySchedule.OnApproveFinalClick, FrmMonthlySchedule.OnCoverageClick, FrmMonthlySchedule.OnCsvClick, FrmMonthlySchedule.OnPrintClick, FrmMonthlySchedule.OnPrintClick.Status, FrmMonthlySchedule.OnRejectFinalClick … |
 | FrmMonthlySchedule\.Editing |  | [ب] | `monthly` | ScheduleBLL | FrmMonthlySchedule.OnCopyDayClick, FrmMonthlySchedule.OnCopyPrevMonthClick, FrmMonthlySchedule.OnCopyRowClick, FrmMonthlySchedule.OnCopyWeekClick, FrmMonthlySchedule.OnFillClick, FrmMonthlySchedule.OnLockClick … |
 | FrmMonthlySchedule\.Grid |  | [ب] | `monthly` | SettingsBLL, ShiftBLL | Sch.TargetMonthlyHours |
@@ -87,6 +92,7 @@
 | FrmPartTime | فترات العمل بعض الوقت — كل فترة بنسبها المستقلة (وقت العمل / الأجر / استحقاق الاعتيادية / استحقاق العارضة) | [م] | `parttime` | LeaveBLL, PartTimeBLL | FrmPartTime.LoadPeriods, FrmPartTime.OnPreviewClick, Leaves.Approve, Leaves.PartTime |
 | FrmPartTimeEdit | الموظف: | [د] |  | PartTimeBLL | FrmPartTimeEdit.OnSaveClick |
 | FrmPolicyVersionEdit | رمز الإصدار: | [د] |  | — | Leaves.Policy |
+| FrmSickCycles | الدورات المرضية — نافذة 360 يومًا من تاريخ أول عمل + شرائح كل طلب مُرحَّل | [م] | `sickcycles` | EmployeeBLL, LeavePolicy, SickCycleBLL | Leaves.Approve, Leaves.Balances |
 
 ## المعاملات والإضافي والجزاءات
 
@@ -104,7 +110,7 @@
 |---|---|---|---|---|---|
 | FrmPreviewHost | اختر النافذة ثم اضغط عرض: | [ب] |  | — | FrmPreviewHost.OnShowClick |
 | FrmPrintSettings | \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0637\u0628\u0627\u0639\u0629 \u2014 \u062a\u0646\u0637\u0628\u0642 \u0639\u0644\u0649 \u062c\u0645\u064a\u0639 \u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631 \u0648\u0627\u0644\u0642\u0648\u0627\u0626\u0645 \u0627\u0644\u0645\u0637\u0628\u0648\u0639\u0629 | [م] | `printsettings` | SettingsBLL | FrmPrintSettings.OnSaveClick, Settings.Manage |
-| FrmReports | التقارير — معاينة على الشاشة وتصدير إلى Excel (UTF-8 / RTL) | [م] | `reports` | DeviceBLL, LeaveBLL, OrganizationBLL | FrmReports.FilterDeviceId, FrmReports.LoadDepartments, FrmReports.OnExportClick, FrmReports.Reload, FrmReports.UpdateFilterItems, Settings.Manage … |
+| FrmReports | التقارير — معاينة على الشاشة وتصدير إلى Excel وCSV (UTF-8 / RTL)، مُقسَّمة إلى 7 وحدات | [م] | `reports` | DeviceBLL, LeaveBLL, OrganizationBLL, CsvWriter | FrmReports.FilterDeviceId, FrmReports.OnExportCsvClick, FrmReports.RepopulateReports, FrmReports.LoadDepartments, FrmReports.OnExportClick, FrmReports.Reload, FrmReports.UpdateFilterItems, Settings.Manage … |
 
 ## المستخدمون والأمان
 
@@ -133,7 +139,7 @@
 | FrmDbStructure | الأعمدة: | [د] |  | DatabaseBLL | FrmDbStructure.Reload |
 | FrmDbTableData | أول  | [د] |  | DatabaseBLL | FrmDbTableData.ApplyFilter, FrmDbTableData.OnExportClick, FrmDbTableData.Reload |
 | FrmDbTables | جداول النظام — الهيكل والبيانات (قراءة فقط، التعديل من نوافذ الإدارة المخصصة) | [م] | `dbtables` | DatabaseBLL | FrmDbTables.Reload, Settings.Manage |
-| FrmDemoData | \u062a\u0648\u0644\u064a\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0644\u0644\u0645\u0634\u0631\u0648\u0639 \u0643\u0627\u0645\u0644\u0627\u064b \u2014 \u0644\u0644\u062a\u062f\u0631\u064a\u0628 \u0648\u0627\u0644\u062a\u0642\u064a\u064a\u0645 \u0641\u0642\u0637 | [م] | `demo` | DemoDataBLL | FrmDemoData.OnGenerateClick, Settings.Manage |
+| FrmDemoData | \u062a\u0648\u0644\u064a\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0644\u0644\u0645\u0634\u0631\u0648\u0639 \u0643\u0627\u0645\u0644\u0627\u064b \u2014 \u0644\u0644\u062a\u062f\u0631\u064a\u0628 \u0648\u0627\u0644\u062a\u0642\u064a\u064a\u0645 \u0641\u0642\u0637 | [م] | `demo` | DemoDataBLL | FrmDemoData.OnGenerateClick (تأكيد مزدوج), Settings.Manage |
 | FrmLicense | الترخيص والتفعيل — النظام يعمل بملف ترخيص موقَّع رقميًا من المطوّر | [م] | `license` | LicenseBLL | Settings.Manage |
 | FrmSettingEdit | المفتاح (حتى 50 حرفًا): | [د] |  | — | — |
 | FrmSettings | إعدادات النظام — جميع القواعد قابلة للتعديل من هنا | [م] | `settings` | SettingsBLL | FrmSettings.OnAddClick, FrmSettings.OnSaveClick, FrmSettings.Reload, Settings.Manage |
@@ -144,3 +150,12 @@
 |---|---|---|---|---|---|
 | FrmEarlyReturn | الموظف:  | [د] |  | EarlyReturnBLL | FrmEarlyReturn.OnSaveClick |
 | FrmRejectReason | سبب الرفض (اختياري): | [د] |  | — | — |
+
+## قدرات خلفية بلا واجهة أو نائمة (Backend without UI / Dormant)
+
+| القدرة | الكلاس المسؤول | قاعدة البيانات | الحالة المُثبَتة بالأدلة | التوصية |
+|---|---|---|---|---|
+| سجلات دورات الإجازة المرضية | SickCycleBLL, SickCycleDAL, SickCycleCalculator | SickCycles, SickConsumptions | **حالة أخيرة:** محرك + تسجيل تلقائي عند الترحيل (8b3cf6f) + عكس عند إلغاء الترحيل (G3b — c21eb0a: SickConsumptions تُحذف بـ LeaveId بتدقيق Leave.SickConsumption.Reversed والفشل معزول، الديفتر لا يُلمس) + **شاشة عرض FrmSickCycles** (G3c — 8a5f8c9+c23cb83: عرض-فقط، NavItem `sickcycles` في «الأرصدة والسياسات» بمفاتيح {Leaves.Approve, Leaves.Balances} الموجودة، غلافا قراءة CyclesFor/ConsumptionsFor في BLL) | مكتملة — تسجيل وعكس وعرض |
+| استوديو إصدار التراخيص | LicenseStudio (FrmIssueLicence, Signing, LicenceFile, CompanyStore, SubscriptionPlan) | ملفات ترخيص موقعة | مشروع مستقل بـ csproj خاص **خارج ModernTime.sln** — يبنيه CI ويرفقه في Release للوسوم؛ ليس جزءًا من تطبيق HR | لا تغيير — أداة مطوّر؛ موثقة في LICENSE_STUDIO.md |
+| حزمة اختبارات المنطق | HR.Tests (20 ملفًا، 154 اختبارًا) | — | مشروع خارج ModernTime.sln، يُنفَّذ كخطوة CI إلزامية بعد البناء | لا تغيير |
+| التنبيهات الجزئية | AlertsBLL.Collect | — | **مُنفَّذ (U1، كومِت `9a8a935` على `vibe/moderntime2-phase1-audit-5a98c5`):** Collect يغطي الآن 8 مصادر — الإجازات، المأموريات، الأجهزة الخاملة، طلبات تعديل الورديات، **+** الإضافي المعلَّق (`overtime`)، تصحيحات الحضور المعلَّقة (`adjustments`)، الأذونات بالساعات المعلَّقة (`leavepermissions`)، طلبات العودة المبكرة غير المعتمدة (`leaves`) — كلها قراءة فقط فوق BLL موجود، بلا قواعد عمل أو مفاتيح صلاحية جديدة | مُغلق — التفصيل في CHANGELOG_REFACTORING.md قسم U1 وFEATURE_UTILIZATION_AND_GAPS.md |

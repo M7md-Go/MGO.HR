@@ -17,22 +17,24 @@
 تُبقيت جميعها: حذفها يغيّر الواجهة العامة للطبقات، والقاعدة 4 تمنع الحذف على مجرد عدم الاستخدام الظاهري.
 القرار فيها (حذف/إبقاء) قرار وظيفي يخص مالك المنتج.
 
+**قرار المالك (جلسة التدقيق المؤسسي): إبقاء كامل** — لا يُحذف شيء من القائمة؛ حدّثت المسارات إلى مواقعها الحالية (some BLL/DAL files moved into subfolders since this report was written)، وأُكّد عدم وجود أي مستدعٍ بـ grep على BLL/Services/UI/Tests بعد أخر إعادة ترتيب.
+
 | # | الموقع | الدالة | ملاحظة |
 |---|---|---|---|
-| 1 | HR.BLL/EmployeeBLL.cs:138 | `HardDelete` | حذف صارم لموظف — مرشّح طبيعي لصلاحية إدارية مستقبلية |
-| 2 | HR.BLL/LeaveBLL.cs:347 | `SaveTypeQuota` | رصيد نوع الإجازة |
+| 1 | HR.BLL/Employees/EmployeeBLL.cs:140 | `HardDelete` | حذف صارم لموظف — مرشّح طبيعي لصلاحية إدارية مستقبلية |
+| 2 | HR.BLL/Leaves/LeaveBLL.cs:429 | `SaveTypeQuota` | رصيد نوع الإجازة |
 | 3 | HR.DAL/BackupDAL.cs:26 | `MarkRestored` | تسجيل استعادة نسخة |
 | 4 | HR.DAL/DeviceDAL.cs:55 | `SerialExists` | تحقق تفرد الجهاز |
-| 5 | HR.DAL/EmployeeDAL.cs:262 | `CountAttendanceLinks` | حماية من الحذف (فحص روابط حضور) |
-| 6 | HR.DAL/EmployeeFileDAL.cs:45 | `CountByEmployee` | عدّ ملفات موظف |
-| 7 | HR.DAL/LongLeaveDAL.cs:24 | `GetAllTypes` | أنواع الإجازات الطويلة |
+| 5 | HR.DAL/EmployeeDAL.cs:275 | `CountAttendanceLinks` | حماية من الحذف (فحص روابط حضور) |
+| 6 | HR.DAL/EmployeeFileDAL.cs:46 | `CountByEmployee` | عدّ ملفات موظف |
+| 7 | HR.DAL/LongLeaveDAL.cs:25 | `GetAllTypes` | أنواع الإجازات الطويلة |
 | 8 | ~~HR.DAL/LookupDAL.cs~~ | `GetShifts` | **حُلَّت (R-05):** النسخة المكررة حُذفت — `ShiftDAL.GetAll` هو المصدر الوحيد |
 | 9 | ~~HR.DAL/LookupDAL.cs~~ | `GetShiftByCode` | **حُلَّت (R-05):** النسخة المكررة حُذفت — `ShiftDAL.GetByCode` هو المصدر الوحيد |
-| 10 | HR.DAL/ScheduleDAL.cs:218 | `GetApprovals` | اعتمادات الجدول |
-| 11 | HR.DAL/UserDAL.cs:248 | `GetPermissionByKey` | صلاحية بمفتاح |
+| 10 | HR.DAL/ScheduleDAL.cs:227 | `GetApprovals` | اعتمادات الجدول |
+| 11 | HR.DAL/UserDAL.cs:249 | `GetPermissionByKey` | صلاحية بمفتاح |
 | 12 | HR.Helpers/TimeHelper.cs:37 | `MinutesToText` | مساعد تنسيق |
 | 13 | HR.Helpers/TimeHelper.cs:67 | `IsCrossDay` | مساعد تقاطع اليوم |
-| 14 | HR.Services/ZkGateway.cs:98 | `RefreshData` | غلاف late-binding لعقد SDK — عقد COM خارجي، يُبقى |
+| 14 | HR.Services/Fingerprint/ZkGateway.cs:99 | `RefreshData` | غلاف late-binding لعقد SDK — عقد COM خارجي، يُبقى |
 
 ## 3. نظافة المستودع (فحص فعلي)
 
