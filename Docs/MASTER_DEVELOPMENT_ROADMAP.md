@@ -277,6 +277,36 @@
 | 11-ب | رفع صف 11 في الجدول العام (من الصف المُقسَّم «11–12») إلى مكتملة وإغلاق §1-ك بعد إنجاز 11-أ | توثيقي — PR #4 | **مكتملة (هذا الكومِيت)** — الصف مُقسوم و§1-ك مُغلقة |
 | — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح: بوابات النسخ/الاستعادة/الإعداد كلها خلف صلاحيات BLL مع تدقيق؛ إن ظهر شيء أثناء توثيق 11-أ يُعرض على المالك قبل أي تنفيذ | — | — |
 
+## 1-ل. المرحلة الثانيعشر — الاختبارات والتسليم (المسح الموثّق — بانتظار الموافقة)
+
+**المصدر الموثق:** أمر «تابع» (2026-12-17) بعد إغلاق المرحلة الحادية عشرة. هذا القسم = مسح قرائي موثّق بلا تعديل كود — لا تنفيذ لأي بند أدناه دون موافقة صريحة. المصدر المرجعي = فرع الكود `vibe/moderntime2-phase1-audit-5a98c5` برأسه `7cfc11b` — كل الأرقام أدناه عبر `git show` على فرع الكود لا الشجرة العاملة (درس 7-أ).
+
+**نطاق المرحلة (محدَّد بالدليل) — منظومة الاختبارات وخط التسليم (4797 سطرًا):** HR.Tests = 20 ملف .cs بمجموع 4575 سطرًا + HR.Tests.csproj (69) = 4644؛ و`.github/workflows/build.yml` (153). **ملاحظة النطاق:** المثِّت ModernTimeSetup.iss وُثّق سلفًا في BACKUP_INSTALL.md §3 (المرحلة 11) — خارج الإعادة؛ لا شاشات UI في هذه المرحلة أصلًا — النطاق طبقة الاختبار وخط CI/الإصدار فقط.
+
+**الواقع المُثبَت من الكود:**
+
+| # | الحقيقة | الدليل |
+|---|---------|--------|
+| 1 | مؤطرة QA مبنية بلا إطار اختبارات خارجي (ملاحظة الملف: «CI لا يملك VS test runner»): Check.True/Check.Equal ترميان TestFailureException؛ TestRunner يعدّ PASS/FAIL ويطبع «Passed: X, Failed: Y, Total: Z» ويعيد exit code 1 عند أي فشل — البوابة هي رمز الخروج | TestHarness.cs:7-65 |
+| 2 | المشغّل: مناداة RunAll() لـ17 حزمة اختبارية وترجيع TestRunner.Finish()؛ السطر المفتوح يقول «pure logic, no database» — الأسئلة منطقية صرفة ولا قاعدة بيانات | HR.Tests/Program.cs:7-27 |
+| 3 | الأسئلة تستخدم تثبيتات in-memory: EngineFixtures يبني EngineRules افتراضيًا بقيم معلنة (سماح 30 دقيقة تأخير، سقف 60 للحادثة، رصيد شهري 360، اضراب 1.5×، عطلة 2.0×، راحة الجمعة، RestCrossMidnightHours=4) وورديًا/ليليًا | EngineFixtures.cs:9-38 |
+| 4 | الحزم السبع عشر بأحجامها: AttendanceEngine 709، LeaveEngine 446، LeaveWorkflow 432، DatabaseConfig 395، LicenseStudio 378، ScheduleRules 313، PostgreSqlSchemaUpgrades 222، DataTransfer 198، DatabaseSetupBll 198، License 183، PostgreSqlSqlTranslator 161، PasswordHasher 155، SecurityGuard 147، DalSignature 140، ArabicData 100، LeaveOps 97، MonthLock 58 — يغطي المحركات والأمن والإعداد وترجمة SQL وترقيات المخطط وتوقيع البيانات العربية | git show 7cfc11b:HR.Tests (wc -l) |
+| 5 | csproj: OutputType=Exe على v4.8 بـ Compile Include="**\*.cs" (تجميع glob لا قوائم)؛ مراجع إطار ثلاثة فقط (System/System.Core/System.Data) ومراجع مشروعية للستة: Entities/Helpers/Services/DAL/BLL/LicenseStudio — لا مرجع HR.UI (الاختبار تحت الواجهة) | HR.Tests.csproj:9-65 |
+| 6 | CI build.yml: مشغلات push master + وسوم v* + كل PR؛ windows-latest؛ حزم التجميع المرجعية net48 من NuGet مررة لـMSBuild عبر FrameworkPathOverride (تعليق الترويسة: عملاؤ Windows لا يشملون إلا targeting pack) | .github/workflows/build.yml:1-33 |
+| 7 | ختم الإصدار: على الوسم vMAJOR.MINOR.PATCH فقط يُختم AssemblyVersion/AssemblyFileVersion من الوسم بregex على HR.UI\Properties\AssemblyInfo.cs ويتخطى أي وسم غير منطبق | build.yml:31-44 |
+| 8 | بوابة الاختبار في CI: تشغيل HR.Tests.exe بعد البناء (Release/x86) وفشل الخطوة إذا صدر exit code غير صفر — لا دمج بلا اختبار | build.yml:47-51 |
+| 9 | التغليف: Npgsql 4.1.14 + ستة تبعيات معدّة (Channels 4.7.1/Memory 4.5.5/Unsafe 4.7.1/Buffers 4.5.1/Numerics.Vectors 4.5.0/CodePages 4.7.1) باختيار TFM متساقٍ (net461→net46→net451→netstandard2.0) وخطأ قاسٍ عند غياب Npgsql.dll؛ Collect output: HR.UI\bin\Release\* + مخططا SQL إلى output\Database؛ فحص تسرّب LicenseStudio.exe إلى حزمة العميل = خطأ فادح (أداة مطوّر تشحن في LicenseStudio.zip مع .config إلزامية)؛ ModernTime.zip؛ Inno Setup عبر choco — غياب ISCC يتخطى تجميع المثِّت بلا فشل؛ ثلاثة artifacts | build.yml:53-137 |
+| 10 | الإصدار: «Create release (tags only)» بـgh release create --verify-tag --generate-notes بأصول الثلاثة (ModernTime.zip + MGO.HR-Setup.exe + LicenseStudio.zip) | build.yml:139-152 |
+| 11 | الحالة المرجعية: CI أخضر عند رأس فرع الكود `7cfc11b` (run 50087310207؛ آخر عدّ موثّق في رسائل الوحدات: Passed 155, Failed 0)؛ الوسوم على origin حتى v2.3.11 منشورة بإصدارات | gh run view + git ls-remote --tags |
+
+**البنود المقترحة للمرحلة الثانيعشر (لا تنفيذ دون موافقة):**
+
+| الوحدة | النطاق | النوع | الحالة |
+|---|---|---|---|
+| 12-أ | إنشاء `Docs/TESTS_DELIVERY.md` (بلا BOM) — قسمان: (1) منظومة الاختبارات QA (HR.Tests — المؤطرة والحزم السبع عشر والتثبيات)؛ (2) خط CI والتسليم (البناء والتغليف وختم الإصدار والنشر) بمرجع متبادل لـBACKUP_INSTALL.md §3 — المصدر فرع الكود وكومِيتُه | توثيقي — PR #4 | بانتظار الموافقة |
+| 12-ب | رفع صف 12 في الجدول العام إلى مكتملة وإغلاق §1-ل بعد إنجاز 12-أ — مع هذا تُكمل الخطة المؤسسية ذاتها الاثنتا عشر | توثيقي — PR #4 | بانتظار الموافقة |
+| — | لا فجوة وظيفية ولا قرار صلاحيات معلّق مكتشف في المسح؛ اختبارات البيئة الفعلية (G5) تراكمت عند المالك وهي قرار تشغيل ليس فجوة كود | — | — |
+
 ---
 
 ## 2. آلية التنفيذ الثابتة (من البرومبت §17)
