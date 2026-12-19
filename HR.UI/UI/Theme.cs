@@ -143,6 +143,33 @@ namespace HR.UI.UI
             button.UseVisualStyleBackColor = false;
         }
 
+        /// <summary>Positive action (approve/confirm/save-final): the StatusOk
+        /// green with the same shape as the other action buttons. Part of the
+        /// phase-04 component API; adopted per screen during phases 07/08.</summary>
+        public static void StyleSuccessButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = StatusOk;
+            button.ForeColor = HeaderTextColor;
+            button.FlatAppearance.BorderColor = StatusOk;
+            button.Height = DialogButtonHeight;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>Compact square button (28x28) for a single glyph icon
+        /// (see MenuIcons glyphs). Secondary-styled: light surface, calm border.
+        /// The caller sets the glyph text; the component keeps the small
+        /// footprint so toolbars stay dense.</summary>
+        public static void StyleIconButton(Button button)
+        {
+            button.FlatStyle = FlatStyle.Flat;
+            button.BackColor = SurfaceColor;
+            button.ForeColor = BodyTextColor;
+            button.FlatAppearance.BorderColor = BorderColor;
+            button.Size = new Size(28, 28);
+            button.UseVisualStyleBackColor = false;
+        }
+
         /// <summary>White card surface with a one-pixel calm border — the
         /// container for dashboard summary cards and grouped sections.</summary>
         public static void StyleCard(Panel card)
@@ -246,6 +273,25 @@ namespace HR.UI.UI
         {
             input.Font = BodyFont();
             input.ForeColor = BodyTextColor;
+        }
+
+        /// <summary>Search field styling: body input look at the toolbar width
+        /// used by list screens (FrmEmployees pattern). Composite search
+        /// behaviour (debounce + Enter) lives in UiComponents.CreateSearchBox.</summary>
+        public static void StyleSearchInput(TextBox input)
+        {
+            StyleInput(input);
+            input.Width = 160;
+        }
+
+        /// <summary>Multiline input styling: body input look plus the multiline
+        /// switches. The caller sets Height (multiline boxes are content-sized).</summary>
+        public static void StyleMultilineInput(TextBox input)
+        {
+            StyleInput(input);
+            input.Multiline = true;
+            input.ScrollBars = ScrollBars.Vertical;
+            input.AcceptsReturn = true;
         }
 
         private static Icon _appIcon;
