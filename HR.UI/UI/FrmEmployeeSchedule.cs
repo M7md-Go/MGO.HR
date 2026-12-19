@@ -238,12 +238,12 @@ namespace HR.UI.UI
                 if (_month.IsLocked)
                 {
                     _lblLockState.Text = "الشهر مقفل — التعديل متاح لمسؤول النظام فقط (يتسجل في سجل العمليات).";
-                    _lblLockState.ForeColor = Color.FromArgb(160, 60, 20);
+                    _lblLockState.ForeColor = Theme.StateLockedText;
                 }
                 else
                 {
                     _lblLockState.Text = "الشهر مفتوح للتعديل.";
-                    _lblLockState.ForeColor = Color.FromArgb(20, 110, 60);
+                    _lblLockState.ForeColor = Theme.StateUnlockedText;
                 }
 
                 Dictionary<int, int> employeeCells;

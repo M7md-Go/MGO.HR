@@ -53,6 +53,55 @@ namespace HR.UI.UI
         /// <summary>Informational accent (the brand blue) for info pills and links.</summary>
         public static Color StatusInfo { get { return HeaderColor; } }
 
+        // ---- Derived palette tokens (UI phase 02): every literal Color.FromArgb
+        // ---- that used to live in a screen now resolves here. Values are
+        // ---- byte-identical to the literals they replaced; Dark Theme is
+        // ---- deferred by owner decision - these stay static tokens so a
+        // ---- future palette layer can swap them without touching screens.
+
+        /// <summary>Muted text sitting on HeaderColor surfaces (splash subtitle, about).</summary>
+        public static Color HeaderTextMuted { get { return Color.FromArgb(214, 226, 244); } }
+        /// <summary>Secondary text on HeaderColor surfaces (splash backup/license lines).</summary>
+        public static Color HeaderTextSubtle { get { return Color.FromArgb(178, 198, 226); } }
+        /// <summary>Darker header band (splash version strip).</summary>
+        public static Color HeaderBandDark { get { return Color.FromArgb(33, 68, 122); } }
+
+        /// <summary>Bad-state row highlight background.</summary>
+        public static Color RowBadBackground { get { return Color.FromArgb(250, 235, 235); } }
+        /// <summary>Warn-state row highlight background.</summary>
+        public static Color RowWarnBackground { get { return Color.FromArgb(253, 246, 230); } }
+
+        /// <summary>Dark figure text (chart values, db-size caption).</summary>
+        public static Color ChartTextColor { get { return Color.FromArgb(60, 72, 90); } }
+        /// <summary>Chart axis hint text.</summary>
+        public static Color ChartAxisLabelColor { get { return Color.FromArgb(150, 158, 170); } }
+        /// <summary>Chart label / print footer text.</summary>
+        public static Color ChartLabelText { get { return Color.FromArgb(110, 120, 135); } }
+        /// <summary>Chart axes and print grid rules.</summary>
+        public static Color RuleLineColor { get { return Color.FromArgb(210, 218, 228); } }
+        public static Color ChartBarOk { get { return Color.FromArgb(43, 140, 100); } }
+        public static Color ChartBarBad { get { return Color.FromArgb(178, 60, 60); } }
+        public static Color ChartBarInfo { get { return Color.FromArgb(90, 120, 170); } }
+
+        /// <summary>Demo-data status text.</summary>
+        public static Color StatusDemoText { get { return Color.FromArgb(150, 90, 30); } }
+        /// <summary>Employee photo placeholder surface.</summary>
+        public static Color PhotoPlaceholderBack { get { return Color.FromArgb(244, 246, 250); } }
+        /// <summary>Locked / late emphasis text.</summary>
+        public static Color StateLockedText { get { return Color.FromArgb(160, 60, 20); } }
+        /// <summary>Unlocked / on-time emphasis text.</summary>
+        public static Color StateUnlockedText { get { return Color.FromArgb(20, 110, 60); } }
+        /// <summary>License value text (about/license screens).</summary>
+        public static Color LicenseValueText { get { return Color.FromArgb(40, 52, 70); } }
+        /// <summary>Unselected navigation outline.</summary>
+        public static Color NavOutlineColor { get { return Color.FromArgb(120, 120, 120); } }
+        /// <summary>Unselected navigation text.</summary>
+        public static Color NavIdleText { get { return Color.FromArgb(55, 65, 80); } }
+        /// <summary>Print footer box text.</summary>
+        public static Color PrintBoxText { get { return Color.FromArgb(60, 70, 85); } }
+        /// <summary>Print sub-header (report title) text.</summary>
+        public static Color PrintSubHeaderText { get { return Color.FromArgb(90, 100, 115); } }
+
         public static Font TitleFont() { return Font(SizePageTitle); }
         public static Font SectionFont() { return Font(SizeSectionTitle); }
         public static Font BodyFont() { return Font(SizeBody); }
@@ -243,6 +292,13 @@ namespace HR.UI.UI
                 // Font enumeration failure is non-fatal; fall through to Segoe UI.
             }
             return new Font("Segoe UI", size, FontStyle.Regular);
+        }
+
+        /// <summary>Bold weight of the same family/scale (phase 02: the two
+        /// former inline new Font deviations resolve here).</summary>
+        public static Font FontBold(float size)
+        {
+            return new Font(Font(size), FontStyle.Bold);
         }
 
         /// <summary>Applies RTL + Arabic font to a TOP-LEVEL dialog form, where Windows

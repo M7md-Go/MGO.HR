@@ -137,7 +137,7 @@ namespace HR.UI.UI
                 {
                     return;
                 }
-                args.CellStyle.BackColor = Color.FromArgb(253, 246, 230);
+                args.CellStyle.BackColor = Theme.RowWarnBackground;
                 args.CellStyle.ForeColor = Theme.StatusWarn;
             };
             _grid.CellDoubleClick += delegate { OpenTarget(); };

@@ -39,7 +39,7 @@ namespace HR.UI.UI
             subtitle.Dock = DockStyle.Bottom;
             subtitle.Height = 26;
             subtitle.TextAlign = ContentAlignment.MiddleCenter;
-            subtitle.ForeColor = Color.FromArgb(214, 226, 244);
+            subtitle.ForeColor = Theme.HeaderTextMuted;
             subtitle.Font = Theme.Font(9.5f);
             header.Controls.Add(subtitle);
 

@@ -777,7 +777,7 @@ namespace HR.UI.UI
                 int rowIndex = _grid.Rows.Add();
                 DataGridViewRow row = _grid.Rows[rowIndex];
                 DataGridViewCellStyle bold = new DataGridViewCellStyle();
-                bold.Font = new Font(Theme.Font(10f), FontStyle.Bold);
+                bold.Font = Theme.FontBold(10f);
                 row.DefaultCellStyle = bold;
                 for (int i = 0; i < _report.TotalsRow.Count && i < _report.Columns.Count; i++)
                 {

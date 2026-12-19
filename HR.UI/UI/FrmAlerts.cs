@@ -90,12 +90,12 @@ namespace HR.UI.UI
                 }
                 if (string.Equals(_rows[args.RowIndex].Severity, "bad", StringComparison.Ordinal))
                 {
-                    args.CellStyle.BackColor = Color.FromArgb(250, 235, 235);
+                    args.CellStyle.BackColor = Theme.RowBadBackground;
                     args.CellStyle.ForeColor = Theme.StatusBad;
                 }
                 else
                 {
-                    args.CellStyle.BackColor = Color.FromArgb(253, 246, 230);
+                    args.CellStyle.BackColor = Theme.RowWarnBackground;
                     args.CellStyle.ForeColor = Theme.StatusWarn;
                 }
             };

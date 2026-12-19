@@ -56,7 +56,7 @@ namespace HR.UI.UI
             Label subtitle = new Label();
             subtitle.Text = "نظام إدارة الموارد البشرية والحضور والانصراف";
             subtitle.Font = Theme.Font(11f);
-            subtitle.ForeColor = Color.FromArgb(214, 226, 244);
+            subtitle.ForeColor = Theme.HeaderTextMuted;
             subtitle.Height = 34;
             subtitle.Dock = DockStyle.Bottom;
             subtitle.TextAlign = ContentAlignment.MiddleCenter;
@@ -64,7 +64,7 @@ namespace HR.UI.UI
             Label lastBackup = new Label();
             lastBackup.Text = "آخر نسخة احتياطية: " + DescribeLastBackup();
             lastBackup.Font = Theme.Font(8.75f);
-            lastBackup.ForeColor = Color.FromArgb(178, 198, 226);
+            lastBackup.ForeColor = Theme.HeaderTextSubtle;
             lastBackup.Height = 24;
             lastBackup.Dock = DockStyle.Bottom;
             lastBackup.TextAlign = ContentAlignment.MiddleCenter;
@@ -72,13 +72,13 @@ namespace HR.UI.UI
             Label license = new Label();
             license.Text = DescribeLicense();
             license.Font = Theme.Font(8.75f);
-            license.ForeColor = Color.FromArgb(178, 198, 226);
+            license.ForeColor = Theme.HeaderTextSubtle;
             license.Height = 22;
             license.Dock = DockStyle.Bottom;
             license.TextAlign = ContentAlignment.MiddleCenter;
 
             _loadingLabel.Font = Theme.Font(9.75f);
-            _loadingLabel.ForeColor = Color.FromArgb(214, 226, 244);
+            _loadingLabel.ForeColor = Theme.HeaderTextMuted;
             _loadingLabel.Height = 26;
             _loadingLabel.Dock = DockStyle.Bottom;
             _loadingLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -105,7 +105,7 @@ namespace HR.UI.UI
             Panel versionBand = new Panel();
             versionBand.Height = 30;
             versionBand.Dock = DockStyle.Bottom;
-            versionBand.BackColor = Color.FromArgb(33, 68, 122);
+            versionBand.BackColor = Theme.HeaderBandDark;
             Label version = new Label();
             version.Dock = DockStyle.Fill;
             version.TextAlign = ContentAlignment.MiddleCenter;
@@ -168,11 +168,11 @@ namespace HR.UI.UI
             g.DrawIcon(Theme.AppIcon, new Rectangle(cx - iconSize / 2, 6, iconSize, iconSize));
             // rotating arc segment beneath it: the loading ring
             Rectangle bounds = new Rectangle(cx - 19, iconSize + 12, 30, 30);
-            using (Pen track = new Pen(Color.FromArgb(70, 214, 226, 244), 4f))
+            using (Pen track = new Pen(Color.FromArgb(70, Theme.HeaderTextMuted), 4f))
             {
                 g.DrawArc(track, bounds, 0f, 360f);
             }
-            using (Pen spinner = new Pen(Color.FromArgb(214, 226, 244), 4f))
+            using (Pen spinner = new Pen(Theme.HeaderTextMuted, 4f))
             {
                 spinner.StartCap = LineCap.Round;
                 spinner.EndCap = LineCap.Round;

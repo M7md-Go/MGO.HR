@@ -289,7 +289,7 @@ namespace HR.UI.UI
             _photoBox.Size = new Size(110, 140);
             _photoBox.BorderStyle = BorderStyle.FixedSingle;
             _photoBox.SizeMode = PictureBoxSizeMode.Zoom;
-            _photoBox.BackColor = Color.FromArgb(244, 246, 250);
+            _photoBox.BackColor = Theme.PhotoPlaceholderBack;
             Controls.Add(FieldLabel("صورة الموظف:", labelX, 530));
             Controls.Add(_photoBox);
 

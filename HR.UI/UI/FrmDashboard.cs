@@ -244,12 +244,12 @@ namespace HR.UI.UI
             // and the data grids.
             _chartPresent = new BarChartPanel();
             _chartPresent.ChartTitle = "أيام الحضور حسب القسم";
-            _chartPresent.BarColor = Color.FromArgb(43, 140, 100);
+            _chartPresent.BarColor = Theme.ChartBarOk;
             _chartPresent.BorderStyle = BorderStyle.FixedSingle;
 
             _chartAbsent = new BarChartPanel();
             _chartAbsent.ChartTitle = "أيام الغياب حسب القسم";
-            _chartAbsent.BarColor = Color.FromArgb(178, 60, 60);
+            _chartAbsent.BarColor = Theme.ChartBarBad;
             _chartAbsent.BorderStyle = BorderStyle.FixedSingle;
 
             _chartStatus = new BarChartPanel();
@@ -259,7 +259,7 @@ namespace HR.UI.UI
 
             _chartDaily = new BarChartPanel();
             _chartDaily.ChartTitle = "أيام الحضور حسب اليوم";
-            _chartDaily.BarColor = Color.FromArgb(90, 120, 170);
+            _chartDaily.BarColor = Theme.ChartBarInfo;
             _chartDaily.BorderStyle = BorderStyle.FixedSingle;
 
             TableLayoutPanel chartRow = new TableLayoutPanel();
@@ -446,7 +446,7 @@ namespace HR.UI.UI
             lblValue.Text = "0";
             lblValue.Dock = DockStyle.Fill;
             lblValue.TextAlign = ContentAlignment.MiddleCenter;
-            lblValue.Font = new Font(Theme.Font(15f), FontStyle.Bold);
+            lblValue.Font = Theme.FontBold(15f);
             lblValue.ForeColor = color;
 
             Label lblCaption = new Label();
@@ -735,12 +735,12 @@ namespace HR.UI.UI
                 }
                 if (string.Equals(_alertRows[args.RowIndex].Severity, "bad", StringComparison.Ordinal))
                 {
-                    args.CellStyle.BackColor = Color.FromArgb(250, 235, 235);
+                    args.CellStyle.BackColor = Theme.RowBadBackground;
                     args.CellStyle.ForeColor = Theme.StatusBad;
                 }
                 else
                 {
-                    args.CellStyle.BackColor = Color.FromArgb(253, 246, 230);
+                    args.CellStyle.BackColor = Theme.RowWarnBackground;
                     args.CellStyle.ForeColor = Theme.StatusWarn;
                 }
             };

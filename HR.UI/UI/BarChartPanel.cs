@@ -20,7 +20,7 @@ namespace HR.UI.UI
 
         public BarChartPanel()
         {
-            _barColor = Color.FromArgb(43, 87, 154);
+            _barColor = Theme.HeaderColor;
             DoubleBuffered = true;
             ResizeRedraw = true;
             BackColor = Color.White;
@@ -77,7 +77,7 @@ namespace HR.UI.UI
                     {
                         center.Alignment = StringAlignment.Center;
                         center.FormatFlags = StringFormatFlags.DirectionRightToLeft;
-                        using (SolidBrush brush = new SolidBrush(Color.FromArgb(60, 72, 90)))
+                        using (SolidBrush brush = new SolidBrush(Theme.ChartTextColor))
                         {
                             graphics.DrawString(_title, titleFont, brush, new RectangleF(0f, top, Width, 22f), center);
                         }
@@ -97,7 +97,7 @@ namespace HR.UI.UI
                             center.Alignment = StringAlignment.Center;
                             center.LineAlignment = StringAlignment.Center;
                             center.FormatFlags = StringFormatFlags.DirectionRightToLeft;
-                            using (SolidBrush hint = new SolidBrush(Color.FromArgb(150, 158, 170)))
+                            using (SolidBrush hint = new SolidBrush(Theme.ChartAxisLabelColor))
                             {
                                 graphics.DrawString(string.IsNullOrEmpty(_emptyText) ? "لا توجد بيانات" : _emptyText,
                                     labelFont, hint, ClientRectangle, center);
@@ -124,8 +124,8 @@ namespace HR.UI.UI
                 float slotWidth = (float)Width / _categories.Count;
                 float barWidth = Math.Min(38f, slotWidth * 0.6f);
                 using (SolidBrush bar = new SolidBrush(_barColor))
-                using (SolidBrush valueText = new SolidBrush(Color.FromArgb(60, 72, 90)))
-                using (SolidBrush labelText = new SolidBrush(Color.FromArgb(110, 120, 135)))
+                using (SolidBrush valueText = new SolidBrush(Theme.ChartTextColor))
+                using (SolidBrush labelText = new SolidBrush(Theme.ChartLabelText))
                 {
                     for (int i = 0; i < _categories.Count; i++)
                     {
@@ -154,7 +154,7 @@ namespace HR.UI.UI
                     }
                 }
 
-                using (Pen axis = new Pen(Color.FromArgb(210, 218, 228)))
+                using (Pen axis = new Pen(Theme.RuleLineColor))
                 {
                     graphics.DrawLine(axis, 2f, plotBottom, Width - 2f, plotBottom);
                 }

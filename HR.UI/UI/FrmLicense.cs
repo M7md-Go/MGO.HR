@@ -168,7 +168,7 @@ namespace HR.UI.UI
 
             Label value = new Label();
             value.Font = Theme.Font(9.75f);
-            value.ForeColor = Color.FromArgb(40, 52, 70);
+            value.ForeColor = Theme.LicenseValueText;
             value.TextAlign = ContentAlignment.TopLeft;
             value.Dock = DockStyle.Fill;
             value.Margin = new Padding(2, 10, 2, 2);

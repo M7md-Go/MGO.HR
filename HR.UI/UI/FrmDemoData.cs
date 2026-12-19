@@ -57,7 +57,7 @@ namespace HR.UI.UI
 
             _lblStatus = new Label();
             _lblStatus.AutoSize = true;
-            _lblStatus.ForeColor = Color.FromArgb(150, 90, 30);
+            _lblStatus.ForeColor = Theme.StatusDemoText;
             _lblStatus.Font = Theme.Font(9f);
             _lblStatus.Margin = new Padding(12, 10, 6, 0);
             toolbar.Controls.Add(_lblStatus);

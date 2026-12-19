@@ -754,13 +754,13 @@ namespace HR.UI.UI
                 e.Graphics.FillRectangle(back, bounds);
             }
             Rectangle box = new Rectangle(bounds.Left + 5, bounds.Top + (bounds.Height - 13) / 2, 13, 13);
-            using (Pen pen = new Pen(selected ? Color.White : Color.FromArgb(120, 120, 120), 1.5f))
+            using (Pen pen = new Pen(selected ? Color.White : Theme.NavOutlineColor, 1.5f))
             {
                 e.Graphics.DrawLine(pen, box.Left + 3, box.Top + 3, box.Right - 3, box.Bottom - 3);
                 e.Graphics.DrawLine(pen, box.Right - 3, box.Top + 3, box.Left + 3, box.Bottom - 3);
             }
             Rectangle textRect = new Rectangle(bounds.Left + 22, bounds.Top, bounds.Width - 26, bounds.Height);
-            Color foreColor = selected ? Theme.HeaderTextColor : Color.FromArgb(55, 65, 80);
+            Color foreColor = selected ? Theme.HeaderTextColor : Theme.NavIdleText;
             using (SolidBrush fore = new SolidBrush(foreColor))
             {
                 StringFormat format = new StringFormat();

@@ -803,7 +803,7 @@ namespace HR.UI.UI
                 MonthData monthData = ScheduleBLL.LoadMonth(year, month, null, null);
                 _lblScheduleLock.Text = monthData.IsLocked ? "الشهر مقفل" : "الشهر مفتوح";
                 _lblScheduleLock.ForeColor = monthData.IsLocked ?
-                    Color.FromArgb(160, 60, 20) : Color.FromArgb(20, 110, 60);
+                    Theme.StateLockedText : Theme.StateUnlockedText;
 
                 Dictionary<int, int> employeeCells;
                 if (monthData.Cells == null || !monthData.Cells.TryGetValue(_employeeId, out employeeCells))

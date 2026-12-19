@@ -84,7 +84,7 @@ namespace HR.UI.UI
 
             Label lblDbSize = new Label();
             lblDbSize.AutoSize = true;
-            lblDbSize.ForeColor = Color.FromArgb(60, 72, 90);
+            lblDbSize.ForeColor = Theme.ChartTextColor;
             lblDbSize.Margin = new Padding(12, 10, 12, 0);
             lblDbSize.Text = "حجم قاعدة البيانات: " + (BackupBLL.DatabaseSizeBytes() / 1024.0 / 1024.0).ToString("0.0") + " م.ب";
 
