@@ -29,6 +29,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(520, 430);
+            Theme.ApplyMinimumSize(this);
 
             Label lblTitle = new Label();
             lblTitle.Text = "حذف سجلات العمليات التشغيلية القديمة (بصمات خام / عمليات / دخول)";

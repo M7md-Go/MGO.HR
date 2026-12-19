@@ -61,6 +61,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "الهيكل التنظيمي";
             ClientSize = new Size(900, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -451,6 +452,7 @@ namespace HR.UI.UI
                 MaximizeBox = false;
                 StartPosition = FormStartPosition.CenterParent;
                 ClientSize = new Size(420, 190);
+                Theme.ApplyMinimumSize(this);
 
                 Label lblCode = new Label();
                 lblCode.Text = "الكود *:";

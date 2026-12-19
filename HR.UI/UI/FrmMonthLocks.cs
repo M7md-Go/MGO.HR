@@ -33,6 +33,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied - RTL flow comes from the containers
             Text = "أقفال الأشهر";
             ClientSize = new Size(860, 540);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             _canUnlock = AppContext.HasAnyPermission(new string[] { "System.MonthLock", "Schedule.Unlock" });

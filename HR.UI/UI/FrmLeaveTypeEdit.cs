@@ -23,6 +23,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = leaveTypeId == null ? "نوع إجازة جديد" : "تعديل نوع إجازة";
             ClientSize = new Size(440, 260);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

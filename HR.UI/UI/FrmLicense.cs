@@ -38,6 +38,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied - RTL flow comes from the containers
             Text = "الترخيص والتفعيل";
             ClientSize = new Size(720, 480);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

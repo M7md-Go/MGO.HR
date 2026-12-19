@@ -27,6 +27,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "مستخدمو جهاز البصمة";
             ClientSize = new Size(760, 500);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

@@ -28,6 +28,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "نقل البيانات من Access إلى PostgreSQL";
             ClientSize = new Size(640, 480);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

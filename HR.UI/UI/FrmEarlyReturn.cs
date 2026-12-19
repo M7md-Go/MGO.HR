@@ -36,6 +36,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(490, 400);
+            Theme.ApplyMinimumSize(this);
 
             Label lblInfo = new Label();
             lblInfo.Text = "الموظف: " + (request.EmployeeName ?? "") +

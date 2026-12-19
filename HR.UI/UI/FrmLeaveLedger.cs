@@ -42,6 +42,7 @@ namespace HR.UI.UI
             _employeeName = employeeName;
             Text = "دفتر حركات أرصدة الإجازات";
             ClientSize = new Size(1000, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

@@ -49,6 +49,7 @@ namespace HR.UI.UI
             StartPosition = FormStartPosition.CenterParent;
             int workingHeight = Screen.PrimaryScreen.WorkingArea.Height;
             ClientSize = new Size(720, Math.Min(620, workingHeight - 80));
+            Theme.ApplyMinimumSize(this);
 
             Label lblEmployee = new Label();
             lblEmployee.Text = "الموظف:";

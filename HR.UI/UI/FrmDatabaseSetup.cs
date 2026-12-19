@@ -27,6 +27,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "إعداد قاعدة البيانات — التشغيل الأول";
             ClientSize = new Size(580, 540);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

@@ -44,6 +44,7 @@ namespace HR.UI.UI
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = false;
             ClientSize = new Size(560, 360);
+            Theme.ApplyMinimumSize(this);
             BackColor = Theme.HeaderColor;
 
             Label title = new Label();

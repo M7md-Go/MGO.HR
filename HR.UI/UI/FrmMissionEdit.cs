@@ -40,6 +40,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(470, 470);
+            Theme.ApplyMinimumSize(this);
 
             Label lblEmployee = new Label();
             Theme.StyleFieldLabel(lblEmployee);

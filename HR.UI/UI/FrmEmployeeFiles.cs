@@ -35,6 +35,7 @@ namespace HR.UI.UI
             Theme.Apply(this); // dialog under an MDI shell: mirrored RTL layout works here
             Text = "مرفقات الموظف: " + employeeName;
             ClientSize = new Size(640, 500);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

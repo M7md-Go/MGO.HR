@@ -11,6 +11,7 @@
     <RootNamespace>HR.UI</RootNamespace>
     <AssemblyName>ModernTime</AssemblyName>
     <ApplicationIcon>Properties\ModernTime.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
   </PropertyGroup>

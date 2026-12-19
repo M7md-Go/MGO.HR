@@ -29,6 +29,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "إدخال بصمة يدويًا";
             ClientSize = new Size(440, 270);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

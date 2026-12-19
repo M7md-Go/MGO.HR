@@ -41,6 +41,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "الإجازات طويلة المدة";
             ClientSize = new Size(1050, 600);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -446,6 +447,7 @@ namespace HR.UI.UI
                 Theme.Apply(this);
                 Text = "تحديد تاريخ نهاية الإجازة";
                 ClientSize = new Size(360, 150);
+                Theme.ApplyMinimumSize(this);
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MinimizeBox = false;
                 MaximizeBox = false;

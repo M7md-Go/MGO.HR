@@ -23,6 +23,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "إصدار نسخة سياسة";
             ClientSize = new Size(460, 300);
+            Theme.ApplyMinimumSize(this);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;

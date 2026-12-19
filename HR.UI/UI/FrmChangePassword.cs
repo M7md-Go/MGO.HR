@@ -30,6 +30,7 @@ namespace HR.UI.UI
             MinimizeBox = false;
             MaximizeBox = false;
             ClientSize = new Size(420, 190);
+            Theme.ApplyMinimumSize(this);
 
             _txtCurrent = AddField("كلمة المرور الحالية:", 25, 30);
             _txtNew = AddField("كلمة المرور الجديدة:", 25, 75);

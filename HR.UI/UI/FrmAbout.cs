@@ -20,6 +20,7 @@ namespace HR.UI.UI
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(520, 430);
+            Theme.ApplyMinimumSize(this);
 
             Panel header = new Panel();
             header.Dock = DockStyle.Top;

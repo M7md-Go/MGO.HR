@@ -29,6 +29,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
             ShowInTaskbar = false;
             ClientSize = new Size(400, 230);
+            Theme.ApplyMinimumSize(this);
 
             _header = new Panel();
             Label lblBrand = new Label();

@@ -24,6 +24,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = typeId == null ? "نوع إجازة طويلة جديد" : "تعديل نوع الإجازة الطويلة";
             ClientSize = new Size(460, 330);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

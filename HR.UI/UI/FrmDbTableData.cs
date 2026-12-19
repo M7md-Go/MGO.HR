@@ -34,6 +34,7 @@ namespace HR.UI.UI
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(900, 560);
+            Theme.ApplyMinimumSize(this);
 
             Panel header = new Panel();
             Label lblTitle = new Label();

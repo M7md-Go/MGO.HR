@@ -34,6 +34,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "مصفوفة الصلاحيات";
             ClientSize = new Size(760, 700);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

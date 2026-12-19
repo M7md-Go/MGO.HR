@@ -101,6 +101,7 @@ namespace HR.UI.UI
             Theme.Apply(this); // dialog under an MDI shell: mirrored RTL layout works here
             Text = "ملف الموظف";
             ClientSize = new Size(1150, 720);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             // ---- Header: identity + status pill + the gated edit button. ----

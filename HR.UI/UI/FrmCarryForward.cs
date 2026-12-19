@@ -41,6 +41,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false);
             Text = "إدارة الترحيل";
             ClientSize = new Size(920, 620);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

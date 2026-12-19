@@ -29,6 +29,7 @@ namespace HR.UI.UI
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(760, 560);
+            Theme.ApplyMinimumSize(this);
             MinimizeBox = false;
 
             Label lblColumns = new Label();

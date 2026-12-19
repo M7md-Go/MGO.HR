@@ -60,6 +60,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false);
             Text = "سياسات الإجازات";
             ClientSize = new Size(980, 600);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

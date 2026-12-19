@@ -40,6 +40,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false);
             Text = "استيراد بصمات من ملف Excel";
             ClientSize = new Size(1050, 640);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

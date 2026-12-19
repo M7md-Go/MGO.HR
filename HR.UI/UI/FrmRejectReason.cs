@@ -15,6 +15,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = title;
             ClientSize = new Size(420, 150);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

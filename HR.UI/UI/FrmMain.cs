@@ -51,6 +51,7 @@ namespace HR.UI.UI
             IsMdiContainer = true;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(1200, 720);
+            Theme.ApplyMinimumSize(this);
             WindowState = FormWindowState.Maximized;
 
             FormClosing += OnFormClosingUserCheck;

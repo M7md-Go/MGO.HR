@@ -32,6 +32,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied - RTL flow comes from the containers
             Text = "\u0642\u0648\u0627\u0644\u0628 \u0623\u0646\u0638\u0645\u0629 \u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u062b\u0627\u0628\u062a\u0629";
             ClientSize = new Size(940, 540);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

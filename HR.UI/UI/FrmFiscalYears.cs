@@ -34,6 +34,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false);
             Text = "السنوات المالية";
             ClientSize = new Size(860, 480);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();

@@ -21,6 +21,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = holidayId == null ? "عطلة رسمية جديدة" : "تعديل عطلة رسمية";
             ClientSize = new Size(440, 210);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

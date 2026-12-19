@@ -23,6 +23,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "السبب إلزامي";
             ClientSize = new Size(440, 155);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

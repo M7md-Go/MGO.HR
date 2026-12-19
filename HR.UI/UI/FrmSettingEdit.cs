@@ -17,6 +17,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "إضافة إعداد جديد";
             ClientSize = new Size(440, 216);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

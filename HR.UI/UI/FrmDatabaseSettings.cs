@@ -25,6 +25,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = "إعدادات قاعدة البيانات";
             ClientSize = new Size(580, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

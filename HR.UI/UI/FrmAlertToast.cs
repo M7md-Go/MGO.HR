@@ -25,6 +25,7 @@ namespace HR.UI.UI
             RightToLeft = RightToLeft.Yes;
             BackColor = Theme.HeaderColor;
             ClientSize = new Size(340, 54);
+            Theme.ApplyMinimumSize(this);
 
             Label label = new Label();
             label.Text = message;

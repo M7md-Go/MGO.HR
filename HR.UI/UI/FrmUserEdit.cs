@@ -32,6 +32,7 @@ namespace HR.UI.UI
             Theme.Apply(this);
             Text = user == null ? "مستخدم جديد" : "تعديل مستخدم";
             ClientSize = new Size(470, user == null ? 330 : 240);
+            Theme.ApplyMinimumSize(this);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;
             MaximizeBox = false;

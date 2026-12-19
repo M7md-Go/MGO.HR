@@ -301,6 +301,75 @@ namespace HR.UI.UI
             return new Font(Font(size), FontStyle.Bold);
         }
 
+        // ------------------------------------------------------------------
+        // Layout engine (UI phase 03). Small helpers that give every form a
+        // predictable minimum footprint and per-monitor DPI behaviour without
+        // touching business logic. See Docs/UI/LAYOUT_ENGINE.md.
+        // ------------------------------------------------------------------
+
+        /// <summary>System DPI scale (96 DPI = 1.0), read once from the screen
+        /// device context and cached. Under the app.manifest System-aware
+        /// setting every monitor reports the primary system DPI, so one value
+        /// is valid for the whole session. Falls back to 1.0 if GDI+ reports
+        /// nothing usable.</summary>
+        private static float dpiScale = -1f;
+        public static float DpiScale
+        {
+            get
+            {
+                if (dpiScale < 0f)
+                {
+                    dpiScale = 1f;
+                    try
+                    {
+                        using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                        {
+                            if (g.DpiX > 0f)
+                            {
+                                dpiScale = g.DpiX / 96f;
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        dpiScale = 1f;
+                    }
+                }
+                return dpiScale;
+            }
+        }
+
+        /// <summary>Scales a design-time pixel measurement by the system DPI.
+        /// Use for new layout code that must keep its physical size across
+        /// 96/120/144 DPI machines.</summary>
+        public static int Scale(int px)
+        {
+            return (int)Math.Round(px * DpiScale);
+        }
+
+        /// <summary>Locks the form's CURRENT size as its minimum: the layout is
+        /// built for the design size set right before this call, so shrinking
+        /// below it would truncate controls. MUST be called AFTER the form's
+        /// ClientSize/Size is set (Theme.Apply runs before sizing, so it cannot
+        /// capture the right value). A screen that legitimately needs to shrink
+        /// below its design size must clear MinimumSize explicitly — that is a
+        /// documented, deliberate decision, not the default.</summary>
+        public static void ApplyMinimumSize(Form form)
+        {
+            form.MinimumSize = form.Size;
+        }
+
+        /// <summary>Turns on container-level overflow scrolling for a form whose
+        /// content may exceed the available client area. Opt-in per screen (not
+        /// applied in bulk): each screen must be visually checked with scroll
+        /// bars enabled. AutoScaleMode is deliberately NOT set anywhere — the
+        /// code-built forms have no AutoScaleDimensions base, so enabling it
+        /// would either do nothing or divide by zero (see LAYOUT_ENGINE.md).</summary>
+        public static void EnableOverflowScroll(Form form)
+        {
+            form.AutoScroll = true;
+        }
+
         /// <summary>Applies RTL + Arabic font to a TOP-LEVEL dialog form, where Windows
         /// full-layout mirroring (RightToLeftLayout) works correctly.</summary>
         public static void Apply(Form form)

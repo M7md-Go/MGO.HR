@@ -43,6 +43,7 @@ namespace HR.UI.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(430, 160);
+            Theme.ApplyMinimumSize(this);
 
             Label caption = new Label();
             caption.Text = "اختر النافذة ثم اضغط عرض:";

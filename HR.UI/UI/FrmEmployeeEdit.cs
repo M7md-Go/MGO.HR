@@ -80,6 +80,7 @@ namespace HR.UI.UI
             AutoScroll = true;
             int workingHeight = Screen.PrimaryScreen.WorkingArea.Height;
             ClientSize = new Size(760, Math.Min(760, workingHeight - 90));
+            Theme.ApplyMinimumSize(this);
             MinimumSize = new Size(800, 540);
 
             BuildControls();
