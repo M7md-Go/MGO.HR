@@ -467,5 +467,17 @@
   لا تغيير سلوكي: المكررتان لم تكن تُستدعيان، والحذف لا يُسقط أي قدرة فريدة (القاعدة 4 في CLEANUP_REPORT
   لا تنطبق — القدرة نفسها حيّة في `ShiftDAL`).
 
+### إصلاح P0 عاجل بعد v2.4.0 — عمود EmployeeId غامض في LeavePermissionDAL.List (منفَّذة — 2026-12-19)
+- **البلاغ (تشغيلي من المالك):** `OleDbException` «The specified field 'EmployeeId' could refer to more than one table»
+  عند حفظ/تعديل إجازة (`FrmLeaveEdit.OnSaveClick` ← `LeaveConflictBLL.Check` ← `CheckPermissions` ←
+  `LeavePermissionDAL.List`)، وبنفس الأثر على شاشة الأذونات وفحص الحد الشهري (`List`/`ListByMonth`).
+- **الجذر (موضع واحد):** الاستعلام `FROM (LeavePermissions p LEFT JOIN Employees e ...) `بني بفلتر موظف
+  **غير مؤهل** `AND EmployeeId = ?` والعمود موجود في الجدولين — أُقيِّد إلى `AND p.EmployeeId = ?` (سطر واحد،
+  بلا تغيير منطق، C# 5).
+- **جوب التمرد:** كل استعلامات JOIN الـ12 في HR.DAL مفحوصة واحدًا واحدًا — المؤهلة كلها؛ `AuditDAL` (أسماء غير
+  مؤهلة لا توجد إلا في AuditLogs) و`LeaveLedgerDAL` (بلا JOIN) و`ScheduleDAL:107` (DELETE من جدول واحد) سليمة.
+- **غير مختبر محليًا:** تنفيذ OleDb حي على قاعدة Access (لا بيئة .NET Framework هنا) — إعادة اختبار المالك
+  لحفظ الإجازة وشاشة الأذونات بعد CI أخضر.
+
 ### بنود لم تُنفَّذ بعد (بشفافية)
 - اختبارات التكامل مع Jet/WinForms/ZKTeco وسيناريوهات ScheduleBLL 13–15 وقياسات الأداء على جهاز فعلي — أداة القياس جاهزة في `Tools/RealMachineVerification.ps1`؛ قرار الوسم/النشر للإصدار 2.0 (مالك المستودع — CI ينشئ Release تلقائيًا عند الوسم).
