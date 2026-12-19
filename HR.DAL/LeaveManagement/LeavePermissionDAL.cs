@@ -24,7 +24,7 @@ namespace HR.DAL
             List<DbParameter> parameters = new List<DbParameter>();
             if (employeeId != null)
             {
-                sql += " AND EmployeeId = ?";
+                sql += " AND p.EmployeeId = ?";
                 parameters.Add(Db.PNullableId(employeeId));
             }
             if (from != null)
