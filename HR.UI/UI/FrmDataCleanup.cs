@@ -22,7 +22,7 @@ namespace HR.UI.UI
 
         public FrmDataCleanup()
         {
-            Theme.Apply(this);
+            Theme.Apply(this, false); // MDI child (FrmMain.OpenModule "dbcleanup"): mirrored layout is not applied — RTL flow comes from the containers (fix: screen rendered invisible inside the MDI parent)
             Text = "تنظيف بيانات السجلات القديمة";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;

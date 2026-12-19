@@ -726,6 +726,7 @@ namespace HR.BLL
                 }
             }
             int year = BalanceYearFor(request.StartDate ?? DateTime.Now);
+            RequireEnteredBalance(request.EmployeeId ?? 0, year, type.LeaveTypeId);
             LeaveBalance balance = MaterializeBalance(request.EmployeeId ?? 0, year, type.LeaveTypeId);
             // quota types may draw from the previous-years carry-over pool;
             // special types keep the plain per-year quota check.
@@ -740,6 +741,8 @@ namespace HR.BLL
 
         private static void CheckBalanceForUpdate(LeaveRequestView stored, LeaveRequest request, LeaveType type)
         {
+            RequireEnteredBalance(stored.EmployeeId ?? 0,
+                BalanceYearFor(request.StartDate ?? DateTime.Now), type.LeaveTypeId);
             if (stored.Status != StatusApproved)
             {
                 CheckBalance(request, type, stored.LeaveId);
@@ -759,13 +762,46 @@ namespace HR.BLL
             }
         }
 
-        /// <summary>Rebuilds the balance row from the approved-request SUM (W3 pipeline, no drift).</summary>
+        /// <summary>Owner rule (2026-12-19): quota-managed (balance) types NEVER
+        /// get an auto-assumed quota. Entry into a leave of these types is
+        /// refused unless an explicit balance row was entered through the
+        /// balance screens (see RequireEnteredBalance). This read-only gate
+        /// also stops the display paths (FrmLeaveEdit.RefreshBalance,
+        /// BalanceGrid, FrmPartTime) from materializing and persisting an
+        /// assumed row as a side effect of merely opening a screen.</summary>
+        public static void RequireEnteredBalance(int employeeId, int year, int leaveTypeId)
+        {
+            RequireEnteredBalance(employeeId, year, LeaveDAL.GetTypeById(leaveTypeId));
+        }
+
+        private static void RequireEnteredBalance(int employeeId, int year, LeaveType type)
+        {
+            if (!IsBalanceType(type))
+            {
+                return;
+            }
+            if (LeaveDAL.GetBalance(employeeId, year, type.LeaveTypeId) == null)
+            {
+                throw new BusinessException("لا يوجد رصيد مُدخل لهذا الموظف لنوع الإجازة (" + type.TypeName +
+                    ") للسنة المالية " + year + " — لا يُفترَض أي رصيد تلقائيًا. " +
+                    "إن كنت تملك صلاحية «Leaves.Approve» أو «Leaves.Balances» فأدخل الرصيد أولًا من شاشة " +
+                    "«أرصدة الإجازات» أو «إدخال أرصدة الموظفين»، وإلا فارجع إلى الموظف المختص بإدخال الأرصدة.");
+            }
+        }
+
+        /// <summary>Rebuilds the balance row from the approved-request SUM (W3 pipeline, no drift).
+        /// Owner rule (2026-12-19): for quota-managed types the quota comes ONLY from an
+        /// explicitly entered row (never from the type's indicative AnnualDays), and nothing is
+        /// persisted when no explicit row exists — display paths stay read-only. Special types
+        /// keep the indicative cap and their derived rows (tracked by actual usage).</summary>
         private static LeaveBalance MaterializeBalance(int employeeId, int year, int leaveTypeId)
         {
             LeaveType type = LeaveDAL.GetTypeById(leaveTypeId);
             LeaveBalance existing = LeaveDAL.GetBalance(employeeId, year, leaveTypeId);
+            bool balanceType = IsBalanceType(type);
             decimal quota = existing != null && existing.QuotaDays != null ?
-                existing.QuotaDays.Value : (type != null && type.AnnualDays != null ? (decimal)type.AnnualDays.Value : 0m);
+                existing.QuotaDays.Value :
+                (!balanceType && type != null && type.AnnualDays != null ? (decimal)type.AnnualDays.Value : 0m);
             decimal used = LeaveDAL.UsedDaysInWindow(employeeId, leaveTypeId,
                 FiscalStart(year).Date, FiscalStart(year + 1).Date);
             LeaveBalance balance = new LeaveBalance();
@@ -775,7 +811,10 @@ namespace HR.BLL
             balance.QuotaDays = quota;
             balance.UsedDays = used;
             balance.Remaining = quota - used;
-            LeaveDAL.UpsertBalance(balance);
+            if (existing != null || !balanceType)
+            {
+                LeaveDAL.UpsertBalance(balance);
+            }
             return balance;
         }
 

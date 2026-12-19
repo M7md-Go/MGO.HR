@@ -44,7 +44,7 @@ namespace HR.UI.UI
         public FrmLeaveBalances(int? employeeId)
         {
             _employeeId = employeeId ?? 0;
-            Theme.Apply(this);
+            Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers (fix: screen rendered invisible inside the MDI parent)
             Text = "أرصدة الإجازات";
             StartPosition = FormStartPosition.CenterParent;
             int workingHeight = Screen.PrimaryScreen.WorkingArea.Height;

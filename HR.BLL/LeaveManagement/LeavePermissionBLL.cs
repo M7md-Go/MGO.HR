@@ -99,6 +99,11 @@ namespace HR.BLL.LeaveManagement
                 if (annualTypeId > 0)
                 {
                     int year = LeaveBLL.BalanceYearFor(permission.PermissionDate ?? DateTime.Now);
+                    // Owner rule (2026-12-19): same no-auto-balance gate as leave entry —
+                    // a deduction from a quota-managed type is refused unless the balance
+                    // was explicitly entered (otherwise the ledger would move against an
+                    // assumed quota).
+                    LeaveBLL.RequireEnteredBalance(permission.EmployeeId ?? 0, year, annualTypeId);
                     LeaveBalance balance = LeaveBLL.GetOrInitBalance(permission.EmployeeId ?? 0, year, annualTypeId);
                     LeaveLedgerEntry entry = new LeaveLedgerEntry();
                     entry.EmployeeId = permission.EmployeeId;
