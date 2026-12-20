@@ -191,42 +191,48 @@ namespace HR.UI.UI
 
         private void BuildItems()
         {
-            List<PreviewItem> items = new List<PreviewItem>();
-            items.Add(new PreviewItem("dashboard", "لوحة التحكم"));
-            items.Add(new PreviewItem("employees", "الموظفون"));
-            items.Add(new PreviewItem("employeeEdit", "نافذة إدخال موظف (إضافة)"));
-            items.Add(new PreviewItem("org", "الهيكل التنظيمي"));
-            items.Add(new PreviewItem("shifts", "الورديات"));
-            items.Add(new PreviewItem("shiftEdit", "نافذة إدخال وردية (إضافة)"));
-            items.Add(new PreviewItem("monthly", "الجدول الشهري"));
-            items.Add(new PreviewItem("attengine", "محرك الحضور"));
-            items.Add(new PreviewItem("devices", "البصمة والحضور"));
-            items.Add(new PreviewItem("deviceEdit", "نافذة إدخال جهاز (إضافة)"));
-            items.Add(new PreviewItem("fingerprintLogs", "سجل البصمات الخام"));
-            items.Add(new PreviewItem("leaves", "الإجازات"));
-            items.Add(new PreviewItem("leaveEdit", "نافذة إدخال إجازة (إضافة)"));
-            items.Add(new PreviewItem("leaveBalances", "أرصدة الإجازات"));
-            items.Add(new PreviewItem("missions", "المأموريات"));
-            items.Add(new PreviewItem("missionEdit", "نافذة إدخال مأمورية (إضافة)"));
-            items.Add(new PreviewItem("penalties", "الجزاءات"));
-            items.Add(new PreviewItem("penaltyEdit", "نافذة إدخال جزاء (إضافة)"));
-            items.Add(new PreviewItem("reports", "التقارير"));
-            items.Add(new PreviewItem("users", "المستخدمون والصلاحيات"));
-            items.Add(new PreviewItem("permissions", "تفويض الصلاحيات"));
-            items.Add(new PreviewItem("audit", "سجل العمليات"));
-            items.Add(new PreviewItem("logins", "سجل الدخول"));
-            items.Add(new PreviewItem("backup", "النسخ الاحتياطي"));
-            items.Add(new PreviewItem("archive", "الأرشفة"));
-            items.Add(new PreviewItem("settings", "الإعدادات"));
-
-            foreach (PreviewItem item in items)
+            foreach (KeyValuePair<string, string> pair in ScreenList())
             {
-                _combo.Items.Add(item);
+                _combo.Items.Add(new PreviewItem(pair.Key, pair.Value));
             }
             if (_combo.Items.Count > 0)
             {
                 _combo.SelectedIndex = 0;
             }
+        }
+
+        /// <summary>Previewable screens (id, Arabic label). Shared with the
+        /// DEBUG-only VisualTestRunner so both tools stay in sync.</summary>
+        internal static List<KeyValuePair<string, string>> ScreenList()
+        {
+            List<KeyValuePair<string, string>> items = new List<KeyValuePair<string, string>>();
+            items.Add(new KeyValuePair<string, string>("dashboard", "لوحة التحكم"));
+            items.Add(new KeyValuePair<string, string>("employees", "الموظفون"));
+            items.Add(new KeyValuePair<string, string>("employeeEdit", "نافذة إدخال موظف (إضافة)"));
+            items.Add(new KeyValuePair<string, string>("org", "الهيكل التنظيمي"));
+            items.Add(new KeyValuePair<string, string>("shifts", "الورديات"));
+            items.Add(new KeyValuePair<string, string>("shiftEdit", "نافذة إدخال وردية (إضافة)"));
+            items.Add(new KeyValuePair<string, string>("monthly", "الجدول الشهري"));
+            items.Add(new KeyValuePair<string, string>("attengine", "محرك الحضور"));
+            items.Add(new KeyValuePair<string, string>("devices", "البصمة والحضور"));
+            items.Add(new KeyValuePair<string, string>("deviceEdit", "نافذة إدخال جهاز (إضافة)"));
+            items.Add(new KeyValuePair<string, string>("fingerprintLogs", "سجل البصمات الخام"));
+            items.Add(new KeyValuePair<string, string>("leaves", "الإجازات"));
+            items.Add(new KeyValuePair<string, string>("leaveEdit", "نافذة إدخال إجازة (إضافة)"));
+            items.Add(new KeyValuePair<string, string>("leaveBalances", "أرصدة الإجازات"));
+            items.Add(new KeyValuePair<string, string>("missions", "المأموريات"));
+            items.Add(new KeyValuePair<string, string>("missionEdit", "نافذة إدخال مأمورية (إضافة)"));
+            items.Add(new KeyValuePair<string, string>("penalties", "الجزاءات"));
+            items.Add(new KeyValuePair<string, string>("penaltyEdit", "نافذة إدخال جزاء (إضافة)"));
+            items.Add(new KeyValuePair<string, string>("reports", "التقارير"));
+            items.Add(new KeyValuePair<string, string>("users", "المستخدمون والصلاحيات"));
+            items.Add(new KeyValuePair<string, string>("permissions", "تفويض الصلاحيات"));
+            items.Add(new KeyValuePair<string, string>("audit", "سجل العمليات"));
+            items.Add(new KeyValuePair<string, string>("logins", "سجل الدخول"));
+            items.Add(new KeyValuePair<string, string>("backup", "النسخ الاحتياطي"));
+            items.Add(new KeyValuePair<string, string>("archive", "الأرشفة"));
+            items.Add(new KeyValuePair<string, string>("settings", "الإعدادات"));
+            return items;
         }
 
         private void OnShowClick(object sender, EventArgs args)
@@ -294,7 +300,9 @@ namespace HR.UI.UI
             }
         }
 
-        private Form CreateForm(string id)
+        /// <summary>Builds a fresh instance of a previewable screen. Static so
+        /// the DEBUG-only VisualTestRunner can reuse the same factory.</summary>
+        internal static Form CreateForm(string id)
         {
             switch (id)
             {

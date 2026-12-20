@@ -42,6 +42,22 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
+  <ItemGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <!-- UI phase 06: FlaUI (owner-approved) for the DEBUG-only visual test
+         runner (/uitest). Debug-only references: Release builds and CI
+         (Release) never resolve or ship these assemblies. Vendored DLLs from
+         nuget.org - exact versions documented in Docs/UI/VISUAL_TESTING.md. -->
+    <Reference Include="FlaUI.Core">
+      <HintPath>Libs\FlaUI\FlaUI.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="FlaUI.UIA3">
+      <HintPath>Libs\FlaUI\FlaUI.UIA3.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.UIAutomationClient">
+      <HintPath>Libs\FlaUI\Interop.UIAutomationClient.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Management" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="**\*.cs" />
   </ItemGroup>
