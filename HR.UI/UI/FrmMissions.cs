@@ -99,8 +99,8 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter)
@@ -113,23 +113,23 @@ namespace HR.UI.UI
 
             _btnAdd = new Button();
             _btnAdd.Text = "مأمورية جديدة";
-            _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnApprove = new Button();
             _btnApprove.Text = "اعتماد";
-            _btnApprove.Height = 30;
             _btnApprove.Click += delegate { OnApproveClick(); };
+            Theme.StyleSecondaryButton(_btnApprove);
 
             _btnReject = new Button();
             _btnReject.Text = "رفض";
-            _btnReject.Height = 30;
             _btnReject.Click += delegate { OnRejectClick(); };
+            Theme.StyleSecondaryButton(_btnReject);
 
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(lblEmployee);
