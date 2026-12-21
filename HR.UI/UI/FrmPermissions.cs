@@ -54,7 +54,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel roleBar = new FlowLayoutPanel();
             roleBar.Dock = DockStyle.Top;
-            roleBar.Height = 46;
+            roleBar.Height = 52;
             roleBar.FlowDirection = FlowDirection.RightToLeft;
             roleBar.WrapContents = false;
             roleBar.Padding = new Padding(6, 8, 6, 4);
@@ -72,8 +72,8 @@ namespace HR.UI.UI
 
             Button btnApplyRole = new Button();
             btnApplyRole.Text = "تطبيق على الدور";
-            btnApplyRole.Height = 30;
             btnApplyRole.Click += delegate { ApplyRoleChanges(); };
+            Theme.StyleSecondaryButton(btnApplyRole);
 
             roleBar.Controls.Add(lblRole);
             roleBar.Controls.Add(_cboRole);
@@ -88,7 +88,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel userBar = new FlowLayoutPanel();
             userBar.Dock = DockStyle.Top;
-            userBar.Height = 46;
+            userBar.Height = 52;
             userBar.FlowDirection = FlowDirection.RightToLeft;
             userBar.WrapContents = false;
             userBar.Padding = new Padding(6, 8, 6, 4);
@@ -106,8 +106,8 @@ namespace HR.UI.UI
 
             Button btnApplyUser = new Button();
             btnApplyUser.Text = "تطبيق التجاوزات";
-            btnApplyUser.Height = 30;
             btnApplyUser.Click += delegate { ApplyUserChanges(); };
+            Theme.StyleSecondaryButton(btnApplyUser);
 
             userBar.Controls.Add(lblUser);
             userBar.Controls.Add(_cboUser);
