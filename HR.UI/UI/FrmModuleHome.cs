@@ -120,13 +120,14 @@ namespace HR.UI.UI
             foreach (KeyValuePair<string, string> link in links)
             {
                 _moduleIds.Add(link.Key);
-                LinkLabel item = new LinkLabel();
+                // approved 7-d (option 1): task links render as secondary
+                // Theme buttons instead of LinkLabels; the walk through
+                // CollectNavLinks and the OpenModule targets are unchanged.
+                Button item = new Button();
                 item.Text = link.Value;
                 item.AutoSize = true;
-                item.LinkBehavior = LinkBehavior.HoverUnderline;
-                item.LinkColor = Theme.HeaderColor;
-                item.ActiveLinkColor = Theme.StatusWarn;
-                item.Margin = new Padding(6, 6, 6, 6);
+                Theme.StyleSecondaryButton(item);
+                item.Margin = new Padding(3, 6, 3, 6);
                 string target = link.Key;
                 item.Click += delegate { _main.OpenModule(target); };
                 _pnlTasks.Controls.Add(item);
