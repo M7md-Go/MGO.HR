@@ -938,9 +938,23 @@ namespace HR.UI.UI
 
         // ---------------- status bar ----------------
 
+        /// <summary>Fixed-width gap between the status-bar fields (approved 7-a
+        /// design: replaces the previous wide text spacers; visual only - the
+        /// field set, its order and its identities are unchanged).</summary>
+        private static ToolStripStatusLabel CreateStatusSpacer()
+        {
+            ToolStripStatusLabel spacer = new ToolStripStatusLabel();
+            spacer.AutoSize = false;
+            spacer.Width = Theme.Scale(24);
+            return spacer;
+        }
+
         private void BuildStatusBar()
         {
             StatusStrip status = new StatusStrip();
+            // approved 7-a unification: same surface as the info bar and the
+            // idle tabs so the three strips read as one visual band.
+            status.BackColor = Theme.ToolbarColor;
             ToolStripStatusLabel statusUser = new ToolStripStatusLabel();
             ToolStripStatusLabel statusDate = new ToolStripStatusLabel();
             statusUser.Text = "المستخدم: " + (AppContext.CurrentUser != null ?
@@ -958,11 +972,11 @@ namespace HR.UI.UI
             _statusAlerts.Click += delegate { OpenModule("alerts"); };
 
             status.Items.Add(statusUser);
-            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(CreateStatusSpacer());
             status.Items.Add(statusDate);
-            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(CreateStatusSpacer());
             status.Items.Add(_statusBackup);
-            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(CreateStatusSpacer());
             status.Items.Add(_statusAlerts);
 
             // 6.3 status bar: the active engine (read-only, fixed per session), the
@@ -973,11 +987,11 @@ namespace HR.UI.UI
             _statusConnection.Text = "الاتصال: -";
             _statusClock = new ToolStripStatusLabel();
             RefreshClock();
-            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(CreateStatusSpacer());
             status.Items.Add(statusEngine);
-            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(CreateStatusSpacer());
             status.Items.Add(_statusConnection);
-            status.Items.Add(new ToolStripStatusLabel("            "));
+            status.Items.Add(CreateStatusSpacer());
             status.Items.Add(_statusClock);
 
             Controls.Add(status);
