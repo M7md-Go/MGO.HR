@@ -301,25 +301,25 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "عرض";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnPrint = new Button();
             _btnPrint.Text = "طباعة";
-            _btnPrint.Height = 30;
             _btnPrint.Click += delegate { OnPrintClick(); };
+            Theme.StyleSecondaryButton(_btnPrint);
 
             _btnExport = new Button();
             _btnExport.Text = "تصدير إلى Excel";
-            _btnExport.Height = 30;
             _btnExport.Enabled = false;
-            _btnExport.Click += delegate { OnExportClick(); };
+            OnExportClick.Click += delegate { _btnExport(); };
+            Theme.StyleSecondaryButton(_btnExport);
 
             _btnExportCsv = new Button();
             _btnExportCsv.Text = "تصدير CSV";
-            _btnExportCsv.Height = 30;
             _btnExportCsv.Enabled = false;
-            _btnExportCsv.Click += delegate { OnExportCsvClick(); };
+            OnExportCsvClick.Click += delegate { _btnExportCsv(); };
+            Theme.StyleSecondaryButton(_btnExportCsv);
 
             toolbar.Controls.Add(lblCategory);
             toolbar.Controls.Add(_cboCategory);
