@@ -86,18 +86,22 @@ namespace HR.UI.UI
             _btnSave.Text = "حفظ السياسة";
             _btnSave.Width = 120;
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StyleSecondaryButton(_btnSave);
             _btnVersion = new Button();
             _btnVersion.Text = "إصدار نسخة سياسة";
             _btnVersion.Width = 140;
             _btnVersion.Click += delegate { OnVersionClick(); };
+            Theme.StyleSecondaryButton(_btnVersion);
             _btnView = new Button();
             _btnView.Text = "عرض نص النسخة";
             _btnView.Width = 130;
             _btnView.Click += delegate { OnViewClick(); };
+            Theme.StyleSecondaryButton(_btnView);
             _btnReload = new Button();
             _btnReload.Text = "تحديث";
             _btnReload.Width = 90;
             _btnReload.Click += delegate { LoadPolicy(); LoadVersions(); };
+            Theme.StyleSecondaryButton(_btnReload);
 
             toolbar.Controls.Add(_btnSave);
             toolbar.Controls.Add(_btnVersion);
@@ -162,88 +166,107 @@ namespace HR.UI.UI
             editor.Height = 250;
             editor.BackColor = Theme.ToolbarColor;
 
-            int right = 520; // RTL: captions on the right, inputs to their left
-            int row = 14;
+            // phase 08 layout: the hand-measured right-aligned coordinates
+            // (right / row / preferred-width measuring) are replaced by a
+            // two-column table (caption auto-size / control stretch), same
+            // pattern as FrmLeaveEdit. Same visual order as before in the
+            // mirrored form: captions render on the right edge, inputs to
+            // their left. All policy keys and the save/snapshot logic are
+            // untouched.
+            TableLayoutPanel grid = new TableLayoutPanel();
+            grid.Dock = DockStyle.Fill;
+            grid.ColumnCount = 2;
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            grid.RowCount = 7;
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            grid.Padding = new Padding(16, 8, 16, 6);
 
-            Label lblCasual = MakeCaption("الحد الأقصى للإجازة العارضة في المرة الواحدة (يوم):", right, row);
+            Label lblCasual = MakeCaption("الحد الأقصى للإجازة العارضة في المرة الواحدة (يوم):");
+            grid.Controls.Add(lblCasual, 0, 0);
             _numCasualMax = new NumericUpDown();
             _numCasualMax.DecimalPlaces = 1;
             _numCasualMax.Increment = 0.5m;
             _numCasualMax.Minimum = 0m;
             _numCasualMax.Maximum = 30m;
-            _numCasualMax.Location = new Point(right - 186, row - 3);
             _numCasualMax.Width = 80;
+            grid.Controls.Add(_numCasualMax, 1, 0);
 
-            row += 34;
-            _chkHolidayExcluded = MakeCheck("عطلة رسمية بدون وردية تُستثنى من الخصم (الاعتيادية)", right, row);
-            row += 26;
-            _chkRejectShiftedRest = MakeCheck("رفض الطلب كليًا إذا احتوت فترة الاعتيادية راحة/عطلة عليها وردية", right, row);
-            row += 26;
-            _chkCarryOver = MakeCheck("السماح بترحيل الأرصدة بين السنوات المالية", right, row);
+            _chkHolidayExcluded = MakeCheck("عطلة رسمية بدون وردية تُستثنى من الخصم (الاعتيادية)");
+            grid.Controls.Add(_chkHolidayExcluded, 0, 1);
+            grid.SetColumnSpan(_chkHolidayExcluded, 2);
+            _chkRejectShiftedRest = MakeCheck("رفض الطلب كليًا إذا احتوت فترة الاعتيادية راحة/عطلة عليها وردية");
+            grid.Controls.Add(_chkRejectShiftedRest, 0, 2);
+            grid.SetColumnSpan(_chkRejectShiftedRest, 2);
+            _chkCarryOver = MakeCheck("السماح بترحيل الأرصدة بين السنوات المالية");
+            grid.Controls.Add(_chkCarryOver, 0, 3);
+            grid.SetColumnSpan(_chkCarryOver, 2);
 
-            row += 34;
-            Label lblFiscal = MakeCaption("بداية السنة المالية (شهر / يوم):", right, row);
+            Label lblFiscal = MakeCaption("بداية السنة المالية (شهر / يوم):");
+            grid.Controls.Add(lblFiscal, 0, 4);
+            FlowLayoutPanel fiscal = new FlowLayoutPanel();
+            fiscal.AutoSize = true;
+            fiscal.WrapContents = false;
+            fiscal.Margin = new Padding(0);
             _numFiscalMonth = new NumericUpDown();
             _numFiscalMonth.Minimum = 1m;
             _numFiscalMonth.Maximum = 12m;
-            _numFiscalMonth.Location = new Point(right - 186, row - 3);
             _numFiscalMonth.Width = 60;
+            fiscal.Controls.Add(_numFiscalMonth);
             _numFiscalDay = new NumericUpDown();
             _numFiscalDay.Minimum = 1m;
             _numFiscalDay.Maximum = 28m;
-            _numFiscalDay.Location = new Point(right - 186 - 56, row - 3);
             _numFiscalDay.Width = 60;
+            fiscal.Controls.Add(_numFiscalDay);
+            grid.Controls.Add(fiscal, 1, 4);
 
-            row += 34;
-            Label lblBalanceTypes = MakeCaption("أنواع الأرصدة السنوية (أكواد مفصولة بفاصلة):", right, row);
+            Label lblBalanceTypes = MakeCaption("أنواع الأرصدة السنوية (أكواد مفصولة بفاصلة):");
+            grid.Controls.Add(lblBalanceTypes, 0, 5);
             _txtBalanceTypes = new TextBox();
-            _txtBalanceTypes.Location = new Point(right - 186, row - 3);
             _txtBalanceTypes.Width = 200;
+            grid.Controls.Add(_txtBalanceTypes, 1, 5);
 
-            row += 34;
-            Label lblRest = MakeCaption("أيام الراحة الأسبوعية:", right, row);
+            Label lblRest = MakeCaption("أيام الراحة الأسبوعية:");
+            grid.Controls.Add(lblRest, 0, 6);
+            FlowLayoutPanel restDays = new FlowLayoutPanel();
+            restDays.AutoSize = true;
+            restDays.WrapContents = false;
+            restDays.Margin = new Padding(0);
             _chkRestDays = new CheckBox[7];
             for (int i = 0; i < 7; i++)
             {
                 CheckBox check = new CheckBox();
                 check.Text = RestDayArabic[i];
                 check.AutoSize = true;
-                check.Location = new Point(right - 186 - i * 66, row - 3);
-                editor.Controls.Add(check);
+                check.Margin = new Padding(0, 3, 12, 0);
+                restDays.Controls.Add(check);
                 _chkRestDays[i] = check;
             }
+            grid.Controls.Add(restDays, 1, 6);
 
-            editor.Controls.Add(lblCasual);
-            editor.Controls.Add(lblFiscal);
-            editor.Controls.Add(lblBalanceTypes);
-            editor.Controls.Add(lblRest);
-            editor.Controls.Add(_numCasualMax);
-            editor.Controls.Add(_chkHolidayExcluded);
-            editor.Controls.Add(_chkRejectShiftedRest);
-            editor.Controls.Add(_chkCarryOver);
-            editor.Controls.Add(_numFiscalMonth);
-            editor.Controls.Add(_numFiscalDay);
-            editor.Controls.Add(_txtBalanceTypes);
+            editor.Controls.Add(grid);
             return editor;
         }
 
-        private static Label MakeCaption(string text, int right, int row)
+        private static Label MakeCaption(string text)
         {
             Label label = new Label();
             label.Text = text;
             label.AutoSize = true;
-            label.Location = new Point(right - label.PreferredWidth, row);
             return label;
         }
 
-        private CheckBox MakeCheck(string text, int right, int row)
+        private CheckBox MakeCheck(string text)
         {
             CheckBox check = new CheckBox();
             check.Text = text;
             check.AutoSize = true;
-            // CheckBox has no PreferredWidth - measure through the generic path
-            int width = check.GetPreferredSize(Size.Empty).Width;
-            check.Location = new Point(right - width, row);
             return check;
         }
 
@@ -485,6 +508,7 @@ namespace HR.UI.UI
             close.Width = 100;
             close.Dock = DockStyle.Bottom;
             close.Click += delegate { viewer.Close(); };
+            Theme.StyleSecondaryButton(close);
             viewer.Controls.Add(text);
             viewer.Controls.Add(close);
             viewer.ShowDialog(this);
