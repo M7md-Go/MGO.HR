@@ -121,7 +121,7 @@ namespace HR.UI.UI
             _btnEdit.Text = "تعديل البيانات…";
             _btnEdit.Dock = DockStyle.Left;
             _btnEdit.Width = 120;
-            _btnEdit.Height = 30;
+            Theme.StyleSecondaryButton(_btnEdit);
             _btnEdit.Enabled = AppContext.HasPermission("Employees.Edit");
             _btnEdit.Click += OnEditClick;
 
@@ -708,7 +708,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel bar = new FlowLayoutPanel();
             bar.Dock = DockStyle.Top;
-            bar.Height = 40;
+            bar.Height = 52;
             bar.BackColor = Theme.ToolbarColor;
             bar.WrapContents = false;
             bar.Padding = new Padding(6, 8, 6, 4);
@@ -878,7 +878,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel bar = new FlowLayoutPanel();
             bar.Dock = DockStyle.Top;
-            bar.Height = 40;
+            bar.Height = 52;
             bar.BackColor = Theme.ToolbarColor;
             // FlowLayoutPanel: RTL=Yes (inherited) already reverses the flow.
             bar.FlowDirection = FlowDirection.LeftToRight;
@@ -911,7 +911,7 @@ namespace HR.UI.UI
 
             Button btnShow = new Button();
             btnShow.Text = "عرض";
-            btnShow.Height = 28;
+            Theme.StyleSecondaryButton(btnShow);
             btnShow.Click += delegate { RunTabLoad("FrmEmployeeFile.BindAttendance", _errAttendance, BindAttendance); };
 
             bar.Controls.Add(lblYear);
@@ -1280,14 +1280,14 @@ namespace HR.UI.UI
 
             FlowLayoutPanel bar = new FlowLayoutPanel();
             bar.Dock = DockStyle.Top;
-            bar.Height = 40;
+            bar.Height = 52;
             bar.BackColor = Theme.ToolbarColor;
             bar.FlowDirection = FlowDirection.LeftToRight;
             bar.Padding = new Padding(6, 6, 6, 2);
 
             Button btnManage = new Button();
             btnManage.Text = "إدارة المرفقات…";
-            btnManage.Height = 28;
+            Theme.StyleSecondaryButton(btnManage);
             // Same gate as FrmEmployeeFiles itself (dialog-level HasAnyPermission).
             btnManage.Enabled = AppContext.HasAnyPermission(new string[] { "Employees.Edit", "Employees.Files" });
             btnManage.Click += OnManageFilesClick;
