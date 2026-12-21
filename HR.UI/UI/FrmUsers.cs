@@ -60,33 +60,33 @@ namespace HR.UI.UI
 
             _btnAdd = new Button();
             _btnAdd.Text = "مستخدم جديد";
-            _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnToggle = new Button();
             _btnToggle.Text = "إيقاف / تفعيل";
-            _btnToggle.Height = 30;
             _btnToggle.Click += delegate { OnToggleClick(); };
+            Theme.StyleSecondaryButton(_btnToggle);
 
             _btnUnlock = new Button();
             _btnUnlock.Text = "فتح الحساب";
-            _btnUnlock.Height = 30;
             _btnUnlock.Click += delegate { OnUnlockClick(); };
+            Theme.StyleSecondaryButton(_btnUnlock);
 
             _btnResetPassword = new Button();
             _btnResetPassword.Text = "إعادة تعيين كلمة المرور";
-            _btnResetPassword.Height = 30;
             _btnResetPassword.Click += delegate { OnResetPasswordClick(); };
+            Theme.StyleSecondaryButton(_btnResetPassword);
 
             _btnPermissions = new Button();
             _btnPermissions.Text = "مصفوفة الصلاحيات";
-            _btnPermissions.Height = 30;
             _btnPermissions.Click += delegate { ShowForm(new FrmPermissions()); };
+            Theme.StyleSecondaryButton(_btnPermissions);
 
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
@@ -317,29 +317,51 @@ namespace HR.UI.UI
 
             Label lbl = new Label();
             lbl.Text = "كلمة المرور الجديدة (8 أحرف على الأقل، حروف وأرقام):";
-            lbl.Location = new Point(15, 15);
             lbl.AutoSize = true;
 
             TextBox txt = new TextBox();
-            txt.Location = new Point(15, 45);
             txt.Width = 320;
 
             Button ok = new Button();
             ok.Text = "تعيين";
             ok.DialogResult = DialogResult.OK;
-            ok.Location = new Point(205, 95);
             ok.Width = 130;
+            Theme.StylePrimaryButton(ok);
 
             Button cancel = new Button();
             cancel.Text = "إلغاء";
             cancel.DialogResult = DialogResult.Cancel;
-            cancel.Location = new Point(15, 95);
             cancel.Width = 130;
+            Theme.StyleSecondaryButton(cancel);
 
-            prompt.Controls.Add(lbl);
-            prompt.Controls.Add(txt);
-            prompt.Controls.Add(ok);
-            prompt.Controls.Add(cancel);
+            // phase 08 layout: absolute coordinates replaced by a
+            // single-column table, same pattern as FrmLeaveEdit. Same
+            // visual order as the old coordinates in the mirrored dialog:
+            // the assign button stays at the right and cancel at the left,
+            // exactly as before. The BLL-side password policy validation is
+            // untouched.
+            TableLayoutPanel grid = new TableLayoutPanel();
+            grid.Dock = DockStyle.Fill;
+            grid.ColumnCount = 1;
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            grid.RowCount = 3;
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            grid.Padding = new Padding(15, 12, 15, 10);
+
+            grid.Controls.Add(lbl, 0, 0);
+            txt.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            grid.Controls.Add(txt, 0, 1);
+
+            FlowLayoutPanel buttons = new FlowLayoutPanel();
+            buttons.AutoSize = true;
+            buttons.Margin = new Padding(0, 6, 0, 0);
+            buttons.Controls.Add(ok);
+            buttons.Controls.Add(cancel);
+            grid.Controls.Add(buttons, 0, 2);
+
+            prompt.Controls.Add(grid);
             prompt.AcceptButton = ok;
             prompt.CancelButton = cancel;
 
