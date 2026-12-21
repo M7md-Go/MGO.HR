@@ -150,48 +150,48 @@ namespace HR.UI.UI
 
             _btnSearch = new Button();
             _btnSearch.Text = "بحث";
-            _btnSearch.Height = 30;
+            Theme.StyleSecondaryButton(_btnSearch); // phase 08: themed toolbar buttons
             _btnSearch.Click += delegate { Search(null); };
 
             _btnMore = new Button();
             _btnMore.Text = "تحميل المزيد";
-            _btnMore.Height = 30;
+            Theme.StyleSecondaryButton(_btnMore); // phase 08: themed toolbar buttons
             _btnMore.Visible = false;
             _btnMore.Click += delegate { Search(LastRowCode()); };
 
             _btnAdd = new Button();
             _btnAdd.Text = "إضافة موظف";
-            _btnAdd.Height = 30;
+            Theme.StyleSecondaryButton(_btnAdd); // phase 08: themed toolbar buttons
             _btnAdd.Click += OnAddClick;
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
+            Theme.StyleSecondaryButton(_btnEdit); // phase 08: themed toolbar buttons
             _btnEdit.Click += OnEditClick;
 
             _btnSuspend = new Button();
             _btnSuspend.Text = "إيقاف";
-            _btnSuspend.Height = 30;
+            Theme.StyleSecondaryButton(_btnSuspend); // phase 08: themed toolbar buttons
             _btnSuspend.Click += OnSuspendClick;
 
             _btnActivate = new Button();
             _btnActivate.Text = "إعادة تفعيل";
-            _btnActivate.Height = 30;
+            Theme.StyleSecondaryButton(_btnActivate); // phase 08: themed toolbar buttons
             _btnActivate.Click += OnActivateClick;
 
             _btnArchive = new Button();
             _btnArchive.Text = "أرشفة";
-            _btnArchive.Height = 30;
+            Theme.StyleSecondaryButton(_btnArchive); // phase 08: themed toolbar buttons
             _btnArchive.Click += OnArchiveClick;
 
             _btnFiles = new Button();
             _btnFiles.Text = "المرفقات";
-            _btnFiles.Height = 30;
+            Theme.StyleSecondaryButton(_btnFiles); // phase 08: themed toolbar buttons
             _btnFiles.Click += OnFilesClick;
 
             _btnFile = new Button();
             _btnFile.Text = "الملف";
-            _btnFile.Height = 30;
+            Theme.StyleSecondaryButton(_btnFile); // phase 08: themed toolbar buttons
             _btnFile.Click += OnFileClick;
 
             toolbar.Controls.Add(_txtSearch);
