@@ -126,68 +126,68 @@ namespace HR.UI.UI
 
             _btnLoad = new Button();
             _btnLoad.Text = "تحميل";
-            _btnLoad.Height = 30;
             _btnLoad.Click += delegate { OnLoadClick(); };
+            Theme.StyleSecondaryButton(_btnLoad);
 
             _btnSave = new Button();
             _btnSave.Text = "حفظ";
-            _btnSave.Height = 30;
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StyleSecondaryButton(_btnSave);
 
             _btnFill = new Button();
             _btnFill.Text = "ملء تلقائي";
-            _btnFill.Height = 30;
             _btnFill.Click += delegate { OnFillClick(); };
+            Theme.StyleSecondaryButton(_btnFill);
 
             _btnCopyRow = new Button();
             _btnCopyRow.Text = "نسخ صف";
-            _btnCopyRow.Height = 30;
             _btnCopyRow.Click += delegate { OnCopyRowClick(); };
+            Theme.StyleSecondaryButton(_btnCopyRow);
 
             _btnPasteRow = new Button();
             _btnPasteRow.Text = "لصق صف";
-            _btnPasteRow.Height = 30;
             _btnPasteRow.Click += delegate { OnPasteRowClick(); };
+            Theme.StyleSecondaryButton(_btnPasteRow);
 
             _btnCopyDay = new Button();
             _btnCopyDay.Text = "نسخ يوم";
-            _btnCopyDay.Height = 30;
             _btnCopyDay.Click += delegate { OnCopyDayClick(); };
+            Theme.StyleSecondaryButton(_btnCopyDay);
 
             _btnPasteDay = new Button();
             _btnPasteDay.Text = "لصق يوم";
-            _btnPasteDay.Height = 30;
             _btnPasteDay.Click += delegate { OnPasteDayClick(); };
+            Theme.StyleSecondaryButton(_btnPasteDay);
 
             _btnCopyWeek = new Button();
             _btnCopyWeek.Text = "نسخ أسبوع";
-            _btnCopyWeek.Height = 30;
             _btnCopyWeek.Click += delegate { OnCopyWeekClick(); };
+            Theme.StyleSecondaryButton(_btnCopyWeek);
 
             _btnPasteWeek = new Button();
             _btnPasteWeek.Text = "لصق أسبوع";
-            _btnPasteWeek.Height = 30;
             _btnPasteWeek.Click += delegate { OnPasteWeekClick(); };
+            Theme.StyleSecondaryButton(_btnPasteWeek);
 
             _btnCopyPrevMonth = new Button();
             _btnCopyPrevMonth.Text = "نسخ الشهر السابق";
-            _btnCopyPrevMonth.Height = 30;
             _btnCopyPrevMonth.Click += delegate { OnCopyPrevMonthClick(); };
+            Theme.StyleSecondaryButton(_btnCopyPrevMonth);
 
             _btnUndo = new Button();
             _btnUndo.Text = "تراجع";
-            _btnUndo.Height = 30;
             _btnUndo.Click += delegate { OnUndoClick(); };
+            Theme.StyleSecondaryButton(_btnUndo);
 
             _btnLock = new Button();
             _btnLock.Text = "قفل الشهر";
-            _btnLock.Height = 30;
             _btnLock.Click += delegate { OnLockClick(); };
+            Theme.StyleSecondaryButton(_btnLock);
 
             _btnUnlock = new Button();
             _btnUnlock.Text = "فتح الشهر";
-            _btnUnlock.Height = 30;
             _btnUnlock.Click += delegate { OnUnlockClick(); };
+            Theme.StyleSecondaryButton(_btnUnlock);
 
             _cboTemplate = new ComboBox();
             _cboTemplate.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -203,34 +203,34 @@ namespace HR.UI.UI
 
             _btnRotate = new Button();
             _btnRotate.Text = "تطبيق نمط دوري";
-            _btnRotate.Height = 30;
             _btnRotate.Click += delegate { OnRotateClick(); };
+            Theme.StyleSecondaryButton(_btnRotate);
 
             _btnCoverage = new Button();
             _btnCoverage.Text = "خريطة التغطية";
-            _btnCoverage.Height = 30;
             _btnCoverage.Click += delegate { OnCoverageClick(); };
+            Theme.StyleSecondaryButton(_btnCoverage);
 
 
             _btnSubmit = new Button();
             _btnSubmit.Text = "إرسال للاعتماد";
-            _btnSubmit.Height = 30;
             _btnSubmit.Click += delegate { OnSubmitClick(); };
+            Theme.StyleSecondaryButton(_btnSubmit);
 
             _btnApprove = new Button();
             _btnApprove.Text = "اعتماد نهائي";
-            _btnApprove.Height = 30;
             _btnApprove.Click += delegate { OnApproveFinalClick(); };
+            Theme.StyleSecondaryButton(_btnApprove);
 
             _btnReject = new Button();
             _btnReject.Text = "رفض";
-            _btnReject.Height = 30;
             _btnReject.Click += delegate { OnRejectFinalClick(); };
+            Theme.StyleSecondaryButton(_btnReject);
 
             _btnPrint = new Button();
             _btnPrint.Text = "طباعة A3 مع خانات الاعتماد";
-            _btnPrint.Height = 30;
             _btnPrint.Click += delegate { OnPrintClick(); };
+            Theme.StyleSecondaryButton(_btnPrint);
 
             _lblApproval = new Label();
             _lblApproval.AutoSize = true;
