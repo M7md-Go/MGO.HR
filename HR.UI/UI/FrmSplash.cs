@@ -165,15 +165,15 @@ namespace HR.UI.UI
             int cx = _logoPanel.Width / 2;
             // the app icon (the "logo") centred in the upper half
             // (DrawIcon(Icon, Rectangle) is the overload that scales the icon to the box)
-            int iconSize = 44;
-            g.DrawIcon(Theme.AppIcon, new Rectangle(cx - iconSize / 2, 6, iconSize, iconSize));
+            int iconSize = Theme.Scale(44); // approved 7-c: logo drawing values follow the DPI scale
+            g.DrawIcon(Theme.AppIcon, new Rectangle(cx - iconSize / 2, Theme.Scale(6), iconSize, iconSize));
             // rotating arc segment beneath it: the loading ring
-            Rectangle bounds = new Rectangle(cx - 19, iconSize + 12, 30, 30);
-            using (Pen track = new Pen(Color.FromArgb(70, Theme.HeaderTextMuted), 4f))
+            Rectangle bounds = new Rectangle(cx - Theme.Scale(19), iconSize + Theme.Scale(12), Theme.Scale(30), Theme.Scale(30));
+            using (Pen track = new Pen(Color.FromArgb(70, Theme.HeaderTextMuted), Theme.Scale(4)))
             {
                 g.DrawArc(track, bounds, 0f, 360f);
             }
-            using (Pen spinner = new Pen(Theme.HeaderTextMuted, 4f))
+            using (Pen spinner = new Pen(Theme.HeaderTextMuted, Theme.Scale(4)))
             {
                 spinner.StartCap = LineCap.Round;
                 spinner.EndCap = LineCap.Round;
