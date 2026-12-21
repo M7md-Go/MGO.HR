@@ -56,7 +56,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel fileBar = new FlowLayoutPanel();
             fileBar.Dock = DockStyle.Top;
-            fileBar.Height = 44;
+            fileBar.Height = 52;
             fileBar.BackColor = Theme.ToolbarColor;
             fileBar.FlowDirection = FlowDirection.LeftToRight;
             fileBar.WrapContents = false;
@@ -74,15 +74,15 @@ namespace HR.UI.UI
 
             _btnBrowse = new Button();
             _btnBrowse.Text = "استعراض...";
-            _btnBrowse.Height = 28;
             _btnBrowse.Margin = new Padding(8, 5, 3, 0);
             _btnBrowse.Click += delegate { Browse(); };
+            Theme.StyleSecondaryButton(_btnBrowse);
 
             _btnParse = new Button();
             _btnParse.Text = "تحليل الملف";
-            _btnParse.Height = 28;
             _btnParse.Margin = new Padding(8, 5, 3, 0);
             _btnParse.Click += delegate { ParseAndPreview(); };
+            Theme.StyleSecondaryButton(_btnParse);
 
             fileBar.Controls.Add(lblFile);
             fileBar.Controls.Add(_txtFile);
@@ -120,7 +120,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel bottomBar = new FlowLayoutPanel();
             bottomBar.Dock = DockStyle.Bottom;
-            bottomBar.Height = 44;
+            bottomBar.Height = 52;
             bottomBar.BackColor = Theme.ToolbarColor;
             bottomBar.FlowDirection = FlowDirection.LeftToRight;
             bottomBar.WrapContents = false;
@@ -134,16 +134,16 @@ namespace HR.UI.UI
 
             _btnImport = new Button();
             _btnImport.Text = "استيراد السجلات الجديدة";
-            _btnImport.Height = 28;
             _btnImport.Margin = new Padding(18, 5, 3, 0);
             _btnImport.Enabled = false;
             _btnImport.Click += delegate { ImportNew(); };
+            Theme.StyleSecondaryButton(_btnImport);
 
             Button btnClose = new Button();
             btnClose.Text = "إغلاق";
-            btnClose.Height = 28;
             btnClose.Margin = new Padding(8, 5, 3, 0);
             btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnClose);
 
             bottomBar.Controls.Add(_lblSummary);
             bottomBar.Controls.Add(_btnImport);
