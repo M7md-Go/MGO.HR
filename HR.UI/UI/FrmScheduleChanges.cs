@@ -53,7 +53,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel toolbar = new FlowLayoutPanel();
             toolbar.Dock = DockStyle.Top;
-            toolbar.Height = 46;
+            toolbar.Height = 52;
             toolbar.BackColor = Theme.ToolbarColor;
             toolbar.FlowDirection = FlowDirection.LeftToRight;
             toolbar.WrapContents = false;
@@ -77,33 +77,33 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnNew = new Button();
             _btnNew.Text = "طلب جديد";
-            _btnNew.Height = 30;
             _btnNew.Click += delegate { OnNewClick(); };
+            Theme.StyleSecondaryButton(_btnNew);
 
             _btnDecideApprove = new Button();
             _btnDecideApprove.Text = "اعتماد الطلب";
-            _btnDecideApprove.Height = 30;
             _btnDecideApprove.Click += delegate { OnDecideClick(true); };
+            Theme.StyleSecondaryButton(_btnDecideApprove);
 
             _btnDecideReject = new Button();
             _btnDecideReject.Text = "رفض الطلب";
-            _btnDecideReject.Height = 30;
             _btnDecideReject.Click += delegate { OnDecideClick(false); };
+            Theme.StyleSecondaryButton(_btnDecideReject);
 
             _btnExecute = new Button();
             _btnExecute.Text = "تنفيذ";
-            _btnExecute.Height = 30;
             _btnExecute.Click += delegate { OnExecuteClick(); };
+            Theme.StyleSecondaryButton(_btnExecute);
 
             _btnItems = new Button();
             _btnItems.Text = "عرض البنود";
-            _btnItems.Height = 30;
             _btnItems.Click += delegate { OnItemsClick(); };
+            Theme.StyleSecondaryButton(_btnItems);
 
             toolbar.Controls.Add(lblStatus);
             toolbar.Controls.Add(_cboStatus);
@@ -447,8 +447,8 @@ namespace HR.UI.UI
 
                 _btnResolve = new Button();
                 _btnResolve.Text = "تحديد الموظف";
-                _btnResolve.Height = 30;
                 _btnResolve.Click += delegate { ResolveEmployee(); };
+                Theme.StyleSecondaryButton(_btnResolve);
 
                 Label lblDay = MakeLabel("اليوم:");
                 _numDay = new NumericUpDown();
@@ -463,18 +463,18 @@ namespace HR.UI.UI
 
                 _btnAddItem = new Button();
                 _btnAddItem.Text = "إضافة بند";
-                _btnAddItem.Height = 30;
                 _btnAddItem.Click += delegate { OnAddItemClick(); };
+                Theme.StyleSecondaryButton(_btnAddItem);
 
                 _btnRemoveItem = new Button();
                 _btnRemoveItem.Text = "حذف البند المحدد";
-                _btnRemoveItem.Height = 30;
                 _btnRemoveItem.Click += delegate { OnRemoveItemClick(); };
+                Theme.StyleSecondaryButton(_btnRemoveItem);
 
                 _btnOk = new Button();
                 _btnOk.Text = "إرسال الطلب";
-                _btnOk.Height = 30;
                 _btnOk.Click += delegate { OnOkClick(); };
+                Theme.StyleSecondaryButton(_btnOk);
 
                 top.Controls.Add(lblYear);
                 top.Controls.Add(_numYear);
