@@ -49,7 +49,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel runBar = new FlowLayoutPanel();
             runBar.Dock = DockStyle.Top;
-            runBar.Height = 46;
+            runBar.Height = 52; // phase 08: matches the 52px toolbars (34px themed buttons)
             runBar.BackColor = Theme.ToolbarColor;
             // FlowLayoutPanel: RTL=Yes (inherited from the form) already reverses the flow;
             // an explicit RightToLeft cancelled that reversal and rendered the bar left-to-right.
@@ -79,7 +79,7 @@ namespace HR.UI.UI
 
             _btnRun = new Button();
             _btnRun.Text = "إعادة احتساب الفترة";
-            _btnRun.Height = 28;
+            Theme.StyleSecondaryButton(_btnRun); // phase 08: themed toolbar buttons
             _btnRun.Margin = new Padding(10, 5, 3, 0);
             _btnRun.Click += delegate { Theme.RunBusy(_btnRun, OnRunClick); };
 
@@ -98,7 +98,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel browseBar = new FlowLayoutPanel();
             browseBar.Dock = DockStyle.Top;
-            browseBar.Height = 46;
+            browseBar.Height = 52;
             browseBar.BackColor = Theme.ToolbarColor;
             // FlowLayoutPanel: RTL=Yes (inherited from the form) already reverses the flow;
             // an explicit RightToLeft cancelled that reversal and rendered the bar left-to-right.
@@ -108,7 +108,7 @@ namespace HR.UI.UI
 
             _btnBrowse = new Button();
             _btnBrowse.Text = "عرض النتائج";
-            _btnBrowse.Height = 28;
+            Theme.StyleSecondaryButton(_btnBrowse);
             _btnBrowse.Margin = new Padding(3, 5, 3, 0);
             _btnBrowse.Click += delegate { OnBrowseClick(); };
 
