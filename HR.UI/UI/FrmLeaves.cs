@@ -158,7 +158,7 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(_btnRefresh); // phase 08: themed toolbar buttons
             _btnRefresh.Click += delegate { Reload(); };
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
@@ -172,50 +172,50 @@ namespace HR.UI.UI
 
             _btnAdd = new Button();
             _btnAdd.Text = "طلب إجازة";
-            _btnAdd.Height = 30;
+            Theme.StyleSecondaryButton(_btnAdd); // phase 08: themed toolbar buttons
             _btnAdd.Click += delegate { OnAddClick(); };
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
+            Theme.StyleSecondaryButton(_btnEdit); // phase 08: themed toolbar buttons
             _btnEdit.Click += delegate { OnEditClick(); };
 
             _btnApprove = new Button();
             _btnApprove.Text = "اعتماد";
-            _btnApprove.Height = 30;
+            Theme.StyleSecondaryButton(_btnApprove); // phase 08: themed toolbar buttons
             _btnApprove.Click += delegate { OnApproveClick(); };
 
             _btnReject = new Button();
             _btnReject.Text = "رفض";
-            _btnReject.Height = 30;
+            Theme.StyleSecondaryButton(_btnReject); // phase 08: themed toolbar buttons
             _btnReject.Click += delegate { OnRejectClick(); };
 
             _btnLong = new Button();
             _btnLong.Text = "إجازات طويلة";
-            _btnLong.Height = 30;
+            Theme.StyleSecondaryButton(_btnLong); // phase 08: themed toolbar buttons
             _btnLong.Click += delegate { OnLongLeavesClick(); };
 
             // rule 13: posting is the SEPARATE final step after approval -
             // approval records the decision, posting records the balance impact
             _btnPost = new Button();
             _btnPost.Text = "ترحيل";
-            _btnPost.Height = 30;
+            Theme.StyleSecondaryButton(_btnPost); // phase 08: themed toolbar buttons
             _btnPost.Click += delegate { OnPostClick(); };
 
             _btnCancelPost = new Button();
             _btnCancelPost.Text = "إلغاء الترحيل";
-            _btnCancelPost.Height = 30;
+            Theme.StyleSecondaryButton(_btnCancelPost); // phase 08: themed toolbar buttons
             _btnCancelPost.Click += delegate { OnCancelPostClick(); };
 
             _btnLedger = new Button();
             _btnLedger.Text = "دفتر الحركات";
-            _btnLedger.Height = 30;
+            Theme.StyleSecondaryButton(_btnLedger); // phase 08: themed toolbar buttons
             _btnLedger.Click += delegate { OnLedgerClick(); };
 
             // rule 15: early return / cutting a POSTED leave short
             _btnEarlyReturn = new Button();
             _btnEarlyReturn.Text = "عودة مبكرة";
-            _btnEarlyReturn.Height = 30;
+            Theme.StyleSecondaryButton(_btnEarlyReturn); // phase 08: themed toolbar buttons
             _btnEarlyReturn.Click += delegate { OnEarlyReturnClick(); };
 
             toolbar.Controls.Add(_cboStatus);
