@@ -67,14 +67,14 @@ namespace HR.UI.UI
 
             Button btnSave = new Button();
             btnSave.Text = "\u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a";
-            btnSave.Height = 30;
             btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StyleSecondaryButton(btnSave);
             toolbar.Controls.Add(btnSave);
 
             Button btnPreview = new Button();
             btnPreview.Text = "\u0645\u0639\u0627\u064a\u0646\u0629 \u0644\u064a\u0641\u0629 (\u0642\u0628\u0644 \u0627\u0644\u062d\u0641\u0638)";
-            btnPreview.Height = 30;
             btnPreview.Click += delegate { OnPreviewClick(); };
+            Theme.StyleSecondaryButton(btnPreview);
             toolbar.Controls.Add(btnPreview);
 
             _right = new List<string>();
@@ -132,29 +132,29 @@ namespace HR.UI.UI
             Button btnAdd = new Button();
             btnAdd.Text = "\u0625\u0636\u0627\u0641\u0629 \u0634\u0639\u0627\u0631\u2026";
             btnAdd.Width = 100;
-            btnAdd.Height = 28;
             btnAdd.Click += delegate { OnAddLogoClick(rightSide); };
+            Theme.StyleSecondaryButton(btnAdd);
             buttons.Controls.Add(btnAdd);
 
             Button btnRemove = new Button();
             btnRemove.Text = "\u0625\u0632\u0627\u0644\u0629 \u0627\u0644\u0645\u062d\u062f\u062f";
             btnRemove.Width = 100;
-            btnRemove.Height = 28;
             btnRemove.Click += delegate { OnRemoveLogoClick(rightSide); };
+            Theme.StyleSecondaryButton(btnRemove);
             buttons.Controls.Add(btnRemove);
 
             Button btnUp = new Button();
             btnUp.Text = "\u062a\u0642\u062f\u064a\u0645";
             btnUp.Width = 70;
-            btnUp.Height = 28;
             btnUp.Click += delegate { OnMoveClick(rightSide, -1); };
+            Theme.StyleSecondaryButton(btnUp);
             buttons.Controls.Add(btnUp);
 
             Button btnDown = new Button();
             btnDown.Text = "\u062a\u0623\u062e\u064a\u0631";
             btnDown.Width = 70;
-            btnDown.Height = 28;
             btnDown.Click += delegate { OnMoveClick(rightSide, 1); };
+            Theme.StyleSecondaryButton(btnDown);
             buttons.Controls.Add(btnDown);
             layout.Controls.Add(buttons, 0, 1);
 
