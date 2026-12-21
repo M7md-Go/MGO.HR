@@ -312,13 +312,13 @@ namespace HR.UI.UI
             _btnExport = new Button();
             _btnExport.Text = "تصدير إلى Excel";
             _btnExport.Enabled = false;
-            OnExportClick.Click += delegate { _btnExport(); };
+            _btnExport.Click += delegate { OnExportClick(); };
             Theme.StyleSecondaryButton(_btnExport);
 
             _btnExportCsv = new Button();
             _btnExportCsv.Text = "تصدير CSV";
             _btnExportCsv.Enabled = false;
-            OnExportCsvClick.Click += delegate { _btnExportCsv(); };
+            _btnExportCsv.Click += delegate { OnExportCsvClick(); };
             Theme.StyleSecondaryButton(_btnExportCsv);
 
             toolbar.Controls.Add(lblCategory);
