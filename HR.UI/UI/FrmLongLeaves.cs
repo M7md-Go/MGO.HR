@@ -94,8 +94,8 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter)
@@ -108,28 +108,28 @@ namespace HR.UI.UI
 
             _btnAdd = new Button();
             _btnAdd.Text = "طلب إجازة";
-            _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnApprove = new Button();
             _btnApprove.Text = "اعتماد";
-            _btnApprove.Height = 30;
             _btnApprove.Click += delegate { OnApproveClick(); };
+            Theme.StyleSecondaryButton(_btnApprove);
 
             _btnReject = new Button();
             _btnReject.Text = "رفض";
-            _btnReject.Height = 30;
             _btnReject.Click += delegate { OnRejectClick(); };
+            Theme.StyleSecondaryButton(_btnReject);
 
             _btnEnd = new Button();
             _btnEnd.Text = "تحديد النهاية";
-            _btnEnd.Height = 30;
             _btnEnd.Click += delegate { OnEndClick(); };
+            Theme.StyleSecondaryButton(_btnEnd);
 
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(_cboType);
@@ -455,31 +455,51 @@ namespace HR.UI.UI
 
                 Label lbl = new Label();
                 lbl.Text = "تاريخ نهاية إجازة " + (request.EmployeeName ?? string.Empty) + ":";
-                lbl.Location = new Point(20, 20);
                 lbl.AutoSize = true;
 
                 _dtpEnd = new DateTimePicker();
                 _dtpEnd.Format = DateTimePickerFormat.Short;
-                _dtpEnd.Location = new Point(20, 50);
-                _dtpEnd.Size = new Size(300, 26);
                 _dtpEnd.Value = DateTime.Now.Date;
 
                 Button btnOk = new Button();
                 btnOk.Text = "موافق";
-                btnOk.Location = new Point(210, 100);
-                btnOk.Size = new Size(110, 30);
+                btnOk.Width = 110;
                 btnOk.Click += delegate { OnOk(); };
+                Theme.StylePrimaryButton(btnOk);
 
                 Button btnCancel = new Button();
                 btnCancel.Text = "إلغاء";
-                btnCancel.Location = new Point(20, 100);
-                btnCancel.Size = new Size(110, 30);
+                btnCancel.Width = 110;
                 btnCancel.DialogResult = DialogResult.Cancel;
+                Theme.StyleSecondaryButton(btnCancel);
 
-                Controls.Add(lbl);
-                Controls.Add(_dtpEnd);
-                Controls.Add(btnOk);
-                Controls.Add(btnCancel);
+                // phase 08 layout: absolute coordinates replaced by a
+                // single-column table, same pattern as FrmLeaveEdit. Same
+                // visual order as the old coordinates in the mirrored dialog:
+                // the OK button stays at the right and cancel at the left,
+                // exactly as before. SetEndDate/BLL behavior is untouched.
+                TableLayoutPanel grid = new TableLayoutPanel();
+                grid.Dock = DockStyle.Fill;
+                grid.ColumnCount = 1;
+                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                grid.RowCount = 3;
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+                grid.Padding = new Padding(20, 16, 20, 10);
+
+                grid.Controls.Add(lbl, 0, 0);
+                _dtpEnd.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+                grid.Controls.Add(_dtpEnd, 0, 1);
+
+                FlowLayoutPanel buttons = new FlowLayoutPanel();
+                buttons.AutoSize = true;
+                buttons.Margin = new Padding(0, 6, 0, 0);
+                buttons.Controls.Add(btnOk);
+                buttons.Controls.Add(btnCancel);
+                grid.Controls.Add(buttons, 0, 2);
+
+                Controls.Add(grid);
                 CancelButton = btnCancel;
             }
 
