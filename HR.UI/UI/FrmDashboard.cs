@@ -94,7 +94,7 @@ namespace HR.UI.UI
 
             Button btnToday = new Button();
             btnToday.Text = "اليوم";
-            btnToday.Height = 30;
+            Theme.StyleSecondaryButton(btnToday); // approved 7-style unification (phase 08): themed toolbar buttons
             btnToday.Click += delegate
             {
                 _dtpFrom.Value = DateTime.Now.Date;
@@ -106,7 +106,7 @@ namespace HR.UI.UI
 
             Button btnWeek = new Button();
             btnWeek.Text = "هذا الأسبوع";
-            btnWeek.Height = 30;
+            Theme.StyleSecondaryButton(btnWeek);
             btnWeek.Click += delegate
             {
                 _dtpFrom.Value = StartOfWeek(DateTime.Now.Date);
@@ -118,7 +118,7 @@ namespace HR.UI.UI
 
             Button btnMonth = new Button();
             btnMonth.Text = "هذا الشهر";
-            btnMonth.Height = 30;
+            Theme.StyleSecondaryButton(btnMonth);
             btnMonth.Click += delegate
             {
                 _dtpFrom.Value = DateTime.Now.Date.AddDays(-DateTime.Now.Day + 1);
@@ -164,7 +164,7 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(_btnRefresh);
             _btnRefresh.Click += delegate { Reload(); };
 
             _lblPeriod = new Label();
