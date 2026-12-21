@@ -93,40 +93,41 @@ namespace HR.UI.UI
 
         // ---------------- control construction ----------------
 
-        private static Label FieldLabel(string caption, int x, int y)
+        private static Label FieldLabel(string caption)
         {
             Label label = new Label();
             label.Text = caption;
-            label.Location = new Point(x, y + 4);
+            label.AutoSize = false;
             label.Size = new Size(140, 22);
+            label.Margin = new Padding(3, 8, 3, 0);
             Theme.StyleFieldLabel(label);
             return label;
         }
 
-        private static TextBox FieldBox(int x, int y)
+        private static TextBox FieldBox()
         {
             TextBox box = new TextBox();
-            box.Location = new Point(x, y);
-            box.Size = new Size(200, 26);
+            box.Margin = new Padding(3, 4, 3, 0);
+            box.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
             Theme.StyleInput(box);
             return box;
         }
 
-        private static ComboBox FieldCombo(int x, int y)
+        private static ComboBox FieldCombo()
         {
             ComboBox combo = new ComboBox();
-            combo.Location = new Point(x, y);
-            combo.Size = new Size(200, 26);
+            combo.Margin = new Padding(3, 4, 3, 0);
+            combo.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
             combo.DropDownStyle = ComboBoxStyle.DropDownList;
             Theme.StyleInput(combo);
             return combo;
         }
 
-        private static DateTimePicker FieldDate(int x, int y, bool showCheckBox)
+        private static DateTimePicker FieldDate(bool showCheckBox)
         {
             DateTimePicker picker = new DateTimePicker();
-            picker.Location = new Point(x, y);
-            picker.Size = new Size(200, 26);
+            picker.Margin = new Padding(3, 4, 3, 0);
+            picker.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
             picker.Format = DateTimePickerFormat.Short;
             picker.ShowCheckBox = showCheckBox;
             return picker;
@@ -134,179 +135,214 @@ namespace HR.UI.UI
 
         private void BuildControls()
         {
-            int labelX = 20;
-            int fieldX = 165;
-            int col2LabelX = 390;
-            int col2FieldX = 535;
+            // phase 08 layout: the absolute two-column coordinate grid is
+            // replaced by a four-column table (label 140 / field 200, twice)
+            // with explicit row heights mirroring the old 35px rhythm. In the
+            // mirrored dialog column zero renders at the right edge, exactly
+            // like the old labelX/col2LabelX coordinates. The table is sized
+            // (not docked) so AutoScroll still scrolls it on small windows.
+            // Lookup binding, cascading, validation and the save contract
+            // below are untouched.
+            TableLayoutPanel grid = new TableLayoutPanel();
+            grid.AutoSize = true;
+            grid.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            grid.ColumnCount = 4;
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
+            grid.RowCount = 15;
+            for (int i = 0; i < 13; i++)
+            {
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
+            }
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));  // notes row
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 152)); // photo row
+            grid.Padding = new Padding(20, 20, 20, 12);
 
-            _txtCode = FieldBox(fieldX, 20);
+            // column one (rows 0..12), top to bottom exactly as before
+            _txtCode = FieldBox();
             _txtCode.RightToLeft = RightToLeft.No;
             _txtCode.MaxLength = 20;
-            Controls.Add(FieldLabel("كود الموظف *:", labelX, 20));
-            Controls.Add(_txtCode);
+            grid.Controls.Add(FieldLabel("كود الموظف *:"), 0, 0);
+            grid.Controls.Add(_txtCode, 1, 0);
 
-            _txtNationalId = FieldBox(fieldX, 55);
+            _txtNationalId = FieldBox();
             _txtNationalId.RightToLeft = RightToLeft.No;
             _txtNationalId.MaxLength = 20;
-            Controls.Add(FieldLabel("الرقم القومي:", labelX, 55));
-            Controls.Add(_txtNationalId);
+            grid.Controls.Add(FieldLabel("الرقم القومي:"), 0, 1);
+            grid.Controls.Add(_txtNationalId, 1, 1);
 
-            _txtNameAr = FieldBox(fieldX, 90);
-            Controls.Add(FieldLabel("الاسم بالعربية *:", labelX, 90));
-            Controls.Add(_txtNameAr);
+            _txtNameAr = FieldBox();
+            grid.Controls.Add(FieldLabel("الاسم بالعربية *:"), 0, 2);
+            grid.Controls.Add(_txtNameAr, 1, 2);
 
-            _txtNameEn = FieldBox(fieldX, 125);
+            _txtNameEn = FieldBox();
             _txtNameEn.RightToLeft = RightToLeft.No;
-            Controls.Add(FieldLabel("الاسم بالإنجليزية:", labelX, 125));
-            Controls.Add(_txtNameEn);
+            grid.Controls.Add(FieldLabel("الاسم بالإنجليزية:"), 0, 3);
+            grid.Controls.Add(_txtNameEn, 1, 3);
 
-            _cboGender = FieldCombo(fieldX, 160);
+            _cboGender = FieldCombo();
             foreach (string gender in GenderLabels)
             {
                 _cboGender.Items.Add(gender);
             }
-            Controls.Add(FieldLabel("النوع:", labelX, 160));
-            Controls.Add(_cboGender);
+            grid.Controls.Add(FieldLabel("النوع:"), 0, 4);
+            grid.Controls.Add(_cboGender, 1, 4);
 
-            _dtpBirthDate = FieldDate(fieldX, 195, true);
-            Controls.Add(FieldLabel("تاريخ الميلاد:", labelX, 195));
-            Controls.Add(_dtpBirthDate);
+            _dtpBirthDate = FieldDate(true);
+            grid.Controls.Add(FieldLabel("تاريخ الميلاد:"), 0, 5);
+            grid.Controls.Add(_dtpBirthDate, 1, 5);
 
-            _dtpHireDate = FieldDate(fieldX, 230, false);
+            _dtpHireDate = FieldDate(false);
             _dtpHireDate.Value = DateTime.Today;
-            Controls.Add(FieldLabel("تاريخ التعيين *:", labelX, 230));
-            Controls.Add(_dtpHireDate);
+            grid.Controls.Add(FieldLabel("تاريخ التعيين *:"), 0, 6);
+            grid.Controls.Add(_dtpHireDate, 1, 6);
 
-            _cboCompany = FieldCombo(fieldX, 265);
+            _cboCompany = FieldCombo();
             _cboCompany.SelectedIndexChanged += HandleCompanyChanged;
-            Controls.Add(FieldLabel("الشركة *:", labelX, 265));
-            Controls.Add(_cboCompany);
+            grid.Controls.Add(FieldLabel("الشركة *:"), 0, 7);
+            grid.Controls.Add(_cboCompany, 1, 7);
 
-            _cboBranch = FieldCombo(fieldX, 300);
-            Controls.Add(FieldLabel("الفرع:", labelX, 300));
-            Controls.Add(_cboBranch);
+            _cboBranch = FieldCombo();
+            grid.Controls.Add(FieldLabel("الفرع:"), 0, 8);
+            grid.Controls.Add(_cboBranch, 1, 8);
 
-            _cboDepartment = FieldCombo(fieldX, 335);
+            _cboDepartment = FieldCombo();
             _cboDepartment.SelectedIndexChanged += HandleDepartmentChanged;
-            Controls.Add(FieldLabel("القسم *:", labelX, 335));
-            Controls.Add(_cboDepartment);
+            grid.Controls.Add(FieldLabel("القسم *:"), 0, 9);
+            grid.Controls.Add(_cboDepartment, 1, 9);
 
-            _cboSection = FieldCombo(fieldX, 370);
-            Controls.Add(FieldLabel("القطاع:", labelX, 370));
-            Controls.Add(_cboSection);
+            _cboSection = FieldCombo();
+            grid.Controls.Add(FieldLabel("القطاع:"), 0, 10);
+            grid.Controls.Add(_cboSection, 1, 10);
 
-            _cboJobTitle = FieldCombo(fieldX, 405);
-            Controls.Add(FieldLabel("المسمى الوظيفي *:", labelX, 405));
-            Controls.Add(_cboJobTitle);
+            _cboJobTitle = FieldCombo();
+            grid.Controls.Add(FieldLabel("المسمى الوظيفي *:"), 0, 11);
+            grid.Controls.Add(_cboJobTitle, 1, 11);
 
-            _cboActualJob = FieldCombo(fieldX, 440);
-            Controls.Add(FieldLabel("الوظيفة الفعلية:", labelX, 440));
-            Controls.Add(_cboActualJob);
+            _cboActualJob = FieldCombo();
+            grid.Controls.Add(FieldLabel("الوظيفة الفعلية:"), 0, 12);
+            grid.Controls.Add(_cboActualJob, 1, 12);
 
-            _cboStatus = FieldCombo(col2FieldX, 20);
-            Controls.Add(FieldLabel("حالة الموظف *:", col2LabelX, 20));
-            Controls.Add(_cboStatus);
+            // column two (rows 0..12), same pairing as the old col2LabelX rows
+            _cboStatus = FieldCombo();
+            grid.Controls.Add(FieldLabel("حالة الموظف *:"), 2, 0);
+            grid.Controls.Add(_cboStatus, 3, 0);
 
-            _cboQualification = FieldCombo(col2FieldX, 55);
-            Controls.Add(FieldLabel("المؤهل:", col2LabelX, 55));
-            Controls.Add(_cboQualification);
+            _cboQualification = FieldCombo();
+            grid.Controls.Add(FieldLabel("المؤهل:"), 2, 1);
+            grid.Controls.Add(_cboQualification, 3, 1);
 
-            _cboEmploymentType = FieldCombo(col2FieldX, 90);
+            _cboEmploymentType = FieldCombo();
             foreach (string label in EmploymentTypeLabels)
             {
                 _cboEmploymentType.Items.Add(label);
             }
             _cboEmploymentType.SelectedIndex = 0;
-            Controls.Add(FieldLabel("نوع التعيين:", col2LabelX, 90));
-            Controls.Add(_cboEmploymentType);
+            grid.Controls.Add(FieldLabel("نوع التعيين:"), 2, 2);
+            grid.Controls.Add(_cboEmploymentType, 3, 2);
 
-            _txtPhone = FieldBox(col2FieldX, 125);
+            _txtPhone = FieldBox();
             _txtPhone.RightToLeft = RightToLeft.No;
-            Controls.Add(FieldLabel("الهاتف:", col2LabelX, 125));
-            Controls.Add(_txtPhone);
+            grid.Controls.Add(FieldLabel("الهاتف:"), 2, 3);
+            grid.Controls.Add(_txtPhone, 3, 3);
 
-            _txtEmail = FieldBox(col2FieldX, 160);
+            _txtEmail = FieldBox();
             _txtEmail.RightToLeft = RightToLeft.No;
-            Controls.Add(FieldLabel("البريد الإلكتروني:", col2LabelX, 160));
-            Controls.Add(_txtEmail);
+            grid.Controls.Add(FieldLabel("البريد الإلكتروني:"), 2, 4);
+            grid.Controls.Add(_txtEmail, 3, 4);
 
-            _txtAddress = FieldBox(col2FieldX, 195);
-            Controls.Add(FieldLabel("العنوان:", col2LabelX, 195));
-            Controls.Add(_txtAddress);
+            _txtAddress = FieldBox();
+            grid.Controls.Add(FieldLabel("العنوان:"), 2, 5);
+            grid.Controls.Add(_txtAddress, 3, 5);
 
-            _txtEnroll = FieldBox(col2FieldX, 230);
+            _txtEnroll = FieldBox();
             _txtEnroll.RightToLeft = RightToLeft.No;
-            Controls.Add(FieldLabel("رقم البصمة:", col2LabelX, 230));
-            Controls.Add(_txtEnroll);
+            grid.Controls.Add(FieldLabel("رقم البصمة:"), 2, 6);
+            grid.Controls.Add(_txtEnroll, 3, 6);
 
-            _txtShiftGroup = FieldBox(col2FieldX, 265);
+            _txtShiftGroup = FieldBox();
             _txtShiftGroup.RightToLeft = RightToLeft.No;
-            Controls.Add(FieldLabel("مجموعة الورديات:", col2LabelX, 265));
-            Controls.Add(_txtShiftGroup);
+            grid.Controls.Add(FieldLabel("مجموعة الورديات:"), 2, 7);
+            grid.Controls.Add(_txtShiftGroup, 3, 7);
 
             _numContractHours = new NumericUpDown();
-            _numContractHours.Location = new Point(col2FieldX, 300);
-            _numContractHours.Size = new Size(200, 26);
+            _numContractHours.Margin = new Padding(3, 4, 3, 0);
+            _numContractHours.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
             _numContractHours.Minimum = 1;
             _numContractHours.Maximum = 12;
             _numContractHours.Value = 6;
             _numContractHours.DecimalPlaces = 1;
-            Controls.Add(FieldLabel("ساعات العقد *:", col2LabelX, 300));
-            Controls.Add(_numContractHours);
+            grid.Controls.Add(FieldLabel("ساعات العقد *:"), 2, 8);
+            grid.Controls.Add(_numContractHours, 3, 8);
 
             _numSalary = new NumericUpDown();
-            _numSalary.Location = new Point(col2FieldX, 335);
-            _numSalary.Size = new Size(200, 26);
+            _numSalary.Margin = new Padding(3, 4, 3, 0);
+            _numSalary.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
             _numSalary.Minimum = 0;
             _numSalary.Maximum = 999999;
             _numSalary.DecimalPlaces = 2;
-            Controls.Add(FieldLabel("الراتب:", col2LabelX, 335));
-            Controls.Add(_numSalary);
+            grid.Controls.Add(FieldLabel("الراتب:"), 2, 9);
+            grid.Controls.Add(_numSalary, 3, 9);
 
-            _dtpFirstWork = FieldDate(col2FieldX, 370, true);
-            Controls.Add(FieldLabel("تاريخ أول استلام عمل:", col2LabelX, 370));
-            Controls.Add(_dtpFirstWork);
+            _dtpFirstWork = FieldDate(true);
+            grid.Controls.Add(FieldLabel("تاريخ أول استلام عمل:"), 2, 10);
+            grid.Controls.Add(_dtpFirstWork, 3, 10);
 
-            _dtpNominalHire = FieldDate(col2FieldX, 405, true);
-            Controls.Add(FieldLabel("تاريخ التعيين الفرضي:", col2LabelX, 405));
-            Controls.Add(_dtpNominalHire);
+            _dtpNominalHire = FieldDate(true);
+            grid.Controls.Add(FieldLabel("تاريخ التعيين الفرضي:"), 2, 11);
+            grid.Controls.Add(_dtpNominalHire, 3, 11);
 
-            _dtpJobKeep = FieldDate(col2FieldX, 440, true);
-            Controls.Add(FieldLabel("تاريخ حفظ الوظيفة:", col2LabelX, 440));
-            Controls.Add(_dtpJobKeep);
+            _dtpJobKeep = FieldDate(true);
+            grid.Controls.Add(FieldLabel("تاريخ حفظ الوظيفة:"), 2, 12);
+            grid.Controls.Add(_dtpJobKeep, 3, 12);
 
             _txtNotes = new TextBox();
-
             Theme.StyleInput(_txtNotes);
-            _txtNotes.Location = new Point(fieldX, 470);
-            _txtNotes.Size = new Size(515, 50);
             _txtNotes.Multiline = true;
-            Controls.Add(FieldLabel("ملاحظات:", labelX, 470));
-            Controls.Add(_txtNotes);
+            _txtNotes.Height = 50;
+            _txtNotes.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
+            grid.Controls.Add(FieldLabel("ملاحظات:"), 0, 13);
+            grid.Controls.Add(_txtNotes, 1, 13);
+            grid.SetColumnSpan(_txtNotes, 3);
 
             // employee photo: preview + pick + clear (stored as relative app path)
             _photoBox = new PictureBox();
-            _photoBox.Location = new Point(fieldX, 530);
             _photoBox.Size = new Size(110, 140);
+            _photoBox.Margin = new Padding(0, 4, 0, 0);
+            _photoBox.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             _photoBox.BorderStyle = BorderStyle.FixedSingle;
             _photoBox.SizeMode = PictureBoxSizeMode.Zoom;
             _photoBox.BackColor = Theme.PhotoPlaceholderBack;
-            Controls.Add(FieldLabel("صورة الموظف:", labelX, 530));
-            Controls.Add(_photoBox);
+            grid.Controls.Add(FieldLabel("صورة الموظف:"), 0, 14);
+            grid.Controls.Add(_photoBox, 1, 14);
 
             Button btnPickPhoto = new Button();
             btnPickPhoto.Text = "اختيار صورة…";
-            btnPickPhoto.Location = new Point(290, 540);
             btnPickPhoto.Size = new Size(120, 30);
             btnPickPhoto.Click += OnPickPhotoClick;
-            Controls.Add(btnPickPhoto);
+            Theme.StyleSecondaryButton(btnPickPhoto);
 
             Button btnClearPhoto = new Button();
             btnClearPhoto.Text = "إزالة الصورة";
-            btnClearPhoto.Location = new Point(290, 575);
             btnClearPhoto.Size = new Size(120, 30);
-            btnClearPhoto.Click +=delegate { SetPhoto(null); };
-            Controls.Add(btnClearPhoto);
+            btnClearPhoto.Click += delegate { SetPhoto(null); };
+            Theme.StyleSecondaryButton(btnClearPhoto);
+
+            FlowLayoutPanel photoButtons = new FlowLayoutPanel();
+            // the old buttons were stacked vertically at one x; TopDown flow
+            // (reversed horizontally by the inherited RTL) keeps that order.
+            photoButtons.FlowDirection = FlowDirection.TopDown;
+            photoButtons.WrapContents = false;
+            photoButtons.AutoSize = true;
+            photoButtons.Margin = new Padding(0, 8, 0, 0);
+            photoButtons.Controls.Add(btnPickPhoto);
+            photoButtons.Controls.Add(btnClearPhoto);
+            grid.Controls.Add(photoButtons, 2, 14);
+            grid.SetColumnSpan(photoButtons, 2);
+
+            Controls.Add(grid);
 
             // persistent bottom bar: the save/cancel buttons can never scroll
             // away, working at every window size (mirrored RTL: same order as
