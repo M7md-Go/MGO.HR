@@ -2,6 +2,8 @@ using System;
 using HR.DAL;
 using HR.Helpers;
 
+using AppContext = HR.Helpers.AppContext;
+
 namespace HR.BLL
 {
     /// <summary>Composition-root bootstrap: creates the MDB and applies the schema once.</summary>
