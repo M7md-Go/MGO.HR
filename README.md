@@ -21,8 +21,8 @@ HR.UI → HR.BLL → HR.DAL → HR.Entities
 
 1. افتح `ModernTime.sln` في Visual Studio 2012 أو أحدث.
 2. اجعل Configuration = Release / Platform = x86، ثم Build.
-3. شغّل `HR.UI\bin\Release\HR.UI.exe` — تُنشأ قاعدة البيانات تلقائيًا من
-   `Database\ModernTime_Schema.sql` عند أول تشغيل مع مستخدم Admin افتراضي.
+3. شغّل `HR.UI\bin\Release\ModernTime.exe` — تُنشأ قاعدة البيانات تلقائيًا من
+   `Database\ModernTime_Schema.sql`، وعند أول تشغيل تطلب شاشة إعداد حساب المسؤول كلمة مرور يختارها Administrator (لا توجد كلمة مرور افتراضية).
 
 المتطلب على جهاز العميل: .NET Framework 4.0 (Client Profile) — موجود افتراضيًا
 في Windows 7/8/10. محرك Jet 4.0 موجود افتراضيًا في ويندوز 32-بت؛ وعلى ويندوز

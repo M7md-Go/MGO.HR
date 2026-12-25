@@ -3,7 +3,7 @@
 ## منجز
 - **مشروع `HR.UI`** (WinExe, x86, .NET 4.0 Client Profile, VS2012) مع `App.config`
   ومراجع المشاريع الأربعة، وإدراج تلقائي `**\*.cs` في `HR.UI.csproj`.
-- **`Program.cs`**: تهيئة `DbInitializer.EnsureInitialized()` + `UserBLL.InitializeFirstAdmin()`
+- **`Program.cs`**: تهيئة `DbInitializer.EnsureInitialized()` + `FrmFirstRunSetup` + `UserBLL.CreateFirstAdmin()`
   + `SettingsBLL.Refresh()` عند الإقلاع، ومعالج أخطاء مركزي لخيط الواجهة وللخيوط الأخرى
   (رسالة عربية للمستخدم + تفاصيل في السجلات — BR-23، دون إظهار Stack Trace للمستخدم).
 - **`Theme.cs`**: RTL عربي، خط Cairo مع fallback إلى Segoe UI، ألوان هادئة،

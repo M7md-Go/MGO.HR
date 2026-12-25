@@ -31,8 +31,17 @@ namespace HR.UI
             try
             {
                 BootstrapBLL.EnsureDatabase();
-                UserBLL.InitializeFirstAdmin();
                 SettingsBLL.Refresh();
+                if (UserBLL.IsFirstRunRequired())
+                {
+                    using (FrmFirstRunSetup setup = new FrmFirstRunSetup())
+                    {
+                        if (setup.ShowDialog() != DialogResult.OK)
+                        {
+                            return;
+                        }
+                    }
+                }
             }
             catch (Exception initializationError)
             {
@@ -76,7 +85,11 @@ namespace HR.UI
             try
             {
                 BootstrapBLL.EnsureDatabase();
-                UserBLL.InitializeFirstAdmin();
+                if (UserBLL.IsFirstRunRequired())
+                {
+                    string previewPassword = Guid.NewGuid().ToString("N") + "a1";
+                    UserBLL.CreateFirstAdmin("مسؤول المعاينة", previewPassword);
+                }
                 SettingsBLL.Refresh();
             }
             catch (Exception initializationError)
