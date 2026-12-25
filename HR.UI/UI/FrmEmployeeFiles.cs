@@ -203,6 +203,11 @@ namespace HR.UI.UI
             {
                 Theme.ShowError(expected.Message);
             }
+            catch (System.UnauthorizedAccessException accessError)
+            {
+                Logger.LogError(accessError, "FrmEmployeeFiles.OnAddClick");
+                Theme.ShowError("تعذر إضافة المرفق بسبب رفض الصلاحية. تأكد من صلاحية الكتابة في مجلد البيانات.");
+            }
             catch (Exception unexpected)
             {
                 Logger.LogError(unexpected, "FrmEmployeeFiles.OnAddClick");
