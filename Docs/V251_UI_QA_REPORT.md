@@ -22,7 +22,7 @@
 | استخراج جرد الشاشات من الكود | Passed | 63 ملف `Frm*.cs` غير Designer |
 | مطابقة عناصر Preview | Passed | 26 `case` في `FrmPreviewHost.CreateForm` |
 | فحص استخدام `Theme.Apply` | Passed | 63/63 نافذة |
-| البناء CI | Pending | لا تغيير في كود الواجهات |
+| البناء CI | Passed | [run 51781313526](https://github.com/M7md-Go/MGO.HR/actions/runs/51781313526) |
 
 ## Test Results — Visual / Responsive
 
