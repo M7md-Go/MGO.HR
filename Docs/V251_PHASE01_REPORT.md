@@ -83,3 +83,16 @@
 6. على نسخة اختبارية فقط: وجود MDB قديم بجانب البرنامج وتأكد ترحيله إلى المسار الجديد مع بقاء الأصل وفتح البيانات.
 7. فحص `icacls` للمجلدات والتأكد أن المجلد الجذري لا يمنح Users صلاحية Modify وأن Database/Backups لها الصلاحية المبررة.
 8. رفض الكتابة عمدًا والتحقق من الرسالة العربية دون crash أو كشف كلمة مرور/تفاصيل حساسة.
+
+## Verification Script
+
+الملف: `Scripts/Verify-DataDirectories.ps1`.
+
+- افحص ACL بدون `-WriteTest` بعد تشغيل التطبيق مرة:
+  `powershell.exe -File Scripts\Verify-DataDirectories.ps1`
+- لاختبار الكتابة أيضًا، أغلق ModernTime ثم:
+  `powershell.exe -File Scripts\Verify-DataDirectories.ps1 -WriteTest`
+- اختبار Jet يحتاج PowerShell 32-بت:
+  `C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -File Scripts\Verify-DataDirectories.ps1`
+- رموز الخروج: `0` نجاح كامل، `1` فشل، `2` توجد اختبارات Blocked.
+- السكربت لا يغيّر ACL ولا يحذف بيانات الإنتاج؛ عند `-WriteTest` قد تبقى ملفات مؤقتة إذا كانت إزالتها تحتاج Administrator، ويظهر مسارها صراحةً.
