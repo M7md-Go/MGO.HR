@@ -48,17 +48,21 @@ jobs:
           New-Item -ItemType Directory -Force -Path output\Database | Out-Null
           Copy-Item HR.UI\bin\Release\* output\ -Force
           Copy-Item Database\ModernTime_Schema.sql output\Database\ -Force
-          Compress-Archive -Path output\* -Force -DestinationPath ModernTime.zip
+          Get-ChildItem -Path output -Recurse -Filter *.pdb -File | Remove-Item -Force
+          $version = [Version](Get-Item HR.UI\bin\Release\ModernTime.exe).VersionInfo.FileVersion
+          $packageName = "ModernTime-$($version.ToString(3)).zip"
+          Compress-Archive -Path output\* -Force -DestinationPath $packageName
+          "PACKAGE_NAME=$packageName" >> $env:GITHUB_ENV
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: ModernTime-win-x86
-          path: ModernTime.zip
+          path: ${{ env.PACKAGE_NAME }}
 
       - name: Create release (tags only)
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" ModernTime.zip --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
+        run: gh release create "$env:GITHUB_REF_NAME" "${{ env.PACKAGE_NAME }}" --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
