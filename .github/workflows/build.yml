@@ -105,7 +105,11 @@ jobs:
           # LicenseStudio deliberately ships ONLY as its own LicenseStudio.zip -
           # it is a developer tool and must never travel inside the client zip
           if (Test-Path 'output\LicenseStudio.exe') { Write-Host 'ERROR: LicenseStudio.exe leaked into the client output folder'; exit 1 }
-          Compress-Archive -Path output\* -Force -DestinationPath ModernTime.zip
+          Get-ChildItem -Path output -Recurse -Filter *.pdb -File | Remove-Item -Force
+          $version = [Version](Get-Item HR.UI\bin\Release\ModernTime.exe).VersionInfo.FileVersion
+          $packageName = "ModernTime-$($version.ToString(3)).zip"
+          Compress-Archive -Path output\* -Force -DestinationPath $packageName
+          "PACKAGE_NAME=$packageName" >> $env:GITHUB_ENV
 
       - name: Collect LicenseStudio developer tool
         shell: pwsh
@@ -144,7 +148,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ModernTime-win-x86
-          path: ModernTime.zip
+          path: ${{ env.PACKAGE_NAME }}
 
       - name: Upload LicenseStudio tool artifact
         uses: actions/upload-artifact@v4
@@ -159,7 +163,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $assets = @('ModernTime.zip')
+          $assets = @($env:PACKAGE_NAME)
           if (Test-Path 'dist\MGO.HR-Setup.exe') { $assets += 'dist\MGO.HR-Setup.exe' }
           if (Test-Path 'dist\LicenseStudio.zip') { $assets += 'dist\LicenseStudio.zip' }
           gh release create "$env:GITHUB_REF_NAME" @assets --verify-tag --generate-notes --title "$env:GITHUB_REF_NAME"
