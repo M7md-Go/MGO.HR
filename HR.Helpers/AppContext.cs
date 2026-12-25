@@ -58,16 +58,30 @@ namespace HR.Helpers
             }
         }
 
+        public static string ContentFolder
+        {
+            get { return AppDomain.CurrentDomain.BaseDirectory; }
+        }
+
         /// <summary>
-        /// Absolute path of the application data folder.
-        /// Override in production deployment when data lives on a network share.
+        /// Absolute path of the writable application data folder.
+        /// Defaults to the per-machine ProgramData location; override with the DataFolder app setting.
         /// </summary>
         public static string DataFolder
         {
             get
             {
-                string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                return baseDirectory;
+                string configured = System.Configuration.ConfigurationManager.AppSettings["DataFolder"];
+                if (!string.IsNullOrWhiteSpace(configured))
+                {
+                    if (System.IO.Path.IsPathRooted(configured))
+                    {
+                        return configured;
+                    }
+                    return System.IO.Path.Combine(ContentFolder, configured);
+                }
+                return System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MGO.HR");
             }
         }
 
@@ -83,10 +97,15 @@ namespace HR.Helpers
                     {
                         return configured;
                     }
-                    return System.IO.Path.Combine(DataFolder, configured);
+                    return System.IO.Path.Combine(ContentFolder, configured);
                 }
-                return System.IO.Path.Combine(DataFolder, "Database", "ModernTime.mdb");
+                return System.IO.Path.Combine(DatabaseFolder, "ModernTime.mdb");
             }
+        }
+
+        public static string DatabaseFolder
+        {
+            get { return System.IO.Path.Combine(DataFolder, "Database"); }
         }
 
         /// <summary>Full path of the schema DDL used only when creating a new database file.</summary>
@@ -101,24 +120,74 @@ namespace HR.Helpers
                     {
                         return configured;
                     }
-                    return System.IO.Path.Combine(DataFolder, configured);
+                    return System.IO.Path.Combine(ContentFolder, configured);
                 }
-                return System.IO.Path.Combine(DataFolder, "Database", "ModernTime_Schema.sql");
+                return System.IO.Path.Combine(ContentFolder, "Database", "ModernTime_Schema.sql");
             }
         }
 
         /// <summary>Directory where log files are written.</summary>
         public static string LogsFolder
         {
-            get
+            get { return System.IO.Path.Combine(DataFolder, "Logs"); }
+        }
+
+        public static string BackupsFolder
+        {
+            get { return System.IO.Path.Combine(DataFolder, "Backups"); }
+        }
+
+        public static string PhotosFolder
+        {
+            get { return System.IO.Path.Combine(DataFolder, "Photos"); }
+        }
+
+        public static string AttachmentsFolder
+        {
+            get { return System.IO.Path.Combine(DataFolder, "Attachments"); }
+        }
+
+        public static string ArchiveFolder
+        {
+            get { return System.IO.Path.Combine(DataFolder, "Archive"); }
+        }
+
+        public static string EmployeeFilesFolder
+        {
+            get { return System.IO.Path.Combine(DataFolder, "EmployeeFiles"); }
+        }
+
+        public static void EnsureDataFolders()
+        {
+            bool secureDefault = string.IsNullOrWhiteSpace(
+                System.Configuration.ConfigurationManager.AppSettings["DataFolder"]);
+            DataFolderManager.Ensure(DataFolder, secureDefault);
+            if (string.IsNullOrWhiteSpace(System.Configuration.ConfigurationManager.AppSettings["DatabasePath"]))
             {
-                string folder = System.IO.Path.Combine(DataFolder, "Logs");
-                if (!System.IO.Directory.Exists(folder))
-                {
-                    System.IO.Directory.CreateDirectory(folder);
-                }
-                return folder;
+                DataFolderManager.MigrateLegacyDatabase(
+                    System.IO.Path.Combine(ContentFolder, "Database", "ModernTime.mdb"),
+                    System.IO.Path.Combine(DatabaseFolder, "ModernTime.mdb"));
             }
+        }
+
+        public static string ResolveExistingFile(string relativePath)
+        {
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                return null;
+            }
+            string candidate = relativePath.Trim();
+            if (System.IO.Path.IsPathRooted(candidate))
+            {
+                return System.IO.File.Exists(candidate) ? candidate : null;
+            }
+            string current = System.IO.Path.Combine(DataFolder, candidate);
+            if (System.IO.File.Exists(current))
+            {
+                return current;
+            }
+            string legacy = System.IO.Path.Combine(ContentFolder, candidate);
+            return System.IO.File.Exists(legacy) ? legacy : null;
         }
 
         /// <summary>

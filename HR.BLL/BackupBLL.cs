@@ -25,19 +25,12 @@ namespace HR.BLL
         /// <summary>
         /// Backup destination (rule 36 — configurable, not hardcoded): the
         /// "Backup.Folder" AppSettings key overrides the default
-        /// DataFolder\Backups; the folder is created on demand.
+        /// DataFolder\Backups; the folder is created when a backup is written.
         /// </summary>
         public static string DefaultBackupFolder()
         {
             string configured = (SettingsBLL.GetString("Backup.Folder", "") ?? "").Trim();
-            string folder = string.IsNullOrWhiteSpace(configured)
-                ? Path.Combine(AppContext.DataFolder, "Backups")
-                : configured;
-            if (!Directory.Exists(folder))
-            {
-                Directory.CreateDirectory(folder);
-            }
-            return folder;
+            return string.IsNullOrWhiteSpace(configured) ? AppContext.BackupsFolder : configured;
         }
 
         /// <summary>Permission-checked backup entry point.</summary>
@@ -68,14 +61,40 @@ namespace HR.BLL
             {
                 throw new BusinessException("لم يتم العثور على ملف قاعدة البيانات.");
             }
-            string folder = string.IsNullOrWhiteSpace(targetFolder) ? DefaultBackupFolder() : targetFolder.Trim();
+            string defaultFolder = DefaultBackupFolder();
+            bool useDefaultFolder = string.IsNullOrWhiteSpace(targetFolder) ||
+                string.Equals(Path.GetFullPath(targetFolder.Trim()), Path.GetFullPath(defaultFolder),
+                    StringComparison.OrdinalIgnoreCase);
+            string folder = useDefaultFolder ? defaultFolder : targetFolder.Trim();
             if (!Directory.Exists(folder))
             {
-                throw new BusinessException("مجلد النسخ غير موجود: " + folder);
+                if (!useDefaultFolder)
+                {
+                    throw new BusinessException("مجلد النسخ غير موجود: " + folder);
+                }
+                try
+                {
+                    Directory.CreateDirectory(folder);
+                }
+                catch (Exception folderError)
+                {
+                    throw new BusinessException(
+                        "تعذر إنشاء مجلد النسخ الاحتياطي: " + folder +
+                        ". تأكد من صلاحية الكتابة ثم أعد المحاولة.", folderError);
+                }
             }
             string fileName = FilePrefix + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".mdb";
             string targetPath = Path.Combine(folder, fileName);
-            File.Copy(databasePath, targetPath, true);
+            try
+            {
+                File.Copy(databasePath, targetPath, true);
+            }
+            catch (UnauthorizedAccessException accessError)
+            {
+                throw new BusinessException(
+                    "تعذر الوصول إلى مجلد النسخ الاحتياطي بسبب رفض الصلاحية: " + folder +
+                    ". تأكد من صلاحية الكتابة ثم أعد المحاولة.", accessError);
+            }
             FileInfo info = new FileInfo(targetPath);
 
             BackupLog backup = new BackupLog();
@@ -206,7 +225,7 @@ namespace HR.BLL
                 throw new BusinessException("رفض استعادة نسخة غير صالحة: " + invalidReason +
                     "\nبياناتك الحالية لم تُلمس. اختر نسخة صالحة أو أنشئ نسخة جديدة أولًا.");
             }
-            string safetyPath = Backup(DefaultBackupFolder(), TypePreRestore);
+            string safetyPath = Backup(null, TypePreRestore);
             File.Copy(backupPath, AppContext.DatabasePath, true);
 
             BackupLog restore = new BackupLog();
@@ -276,7 +295,7 @@ namespace HR.BLL
                 {
                     return;
                 }
-                Backup(DefaultBackupFolder(), TypeAuto);
+                Backup(null, TypeAuto);
             }
             catch (Exception autoBackupFailure)
             {

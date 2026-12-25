@@ -1,4 +1,6 @@
+using System;
 using HR.DAL;
+using HR.Helpers;
 
 namespace HR.BLL
 {
@@ -8,6 +10,16 @@ namespace HR.BLL
         /// <summary>Creates the database file on first run; safe to call at every start.</summary>
         public static void EnsureDatabase()
         {
+            try
+            {
+                AppContext.EnsureDataFolders();
+            }
+            catch (Exception dataFolderError)
+            {
+                throw new BusinessException(
+                    "تعذر تجهيز مجلدات بيانات التطبيق. تأكد من صلاحية الكتابة في مجلد البيانات المحدد ثم أعد المحاولة.",
+                    dataFolderError);
+            }
             DbInitializer.EnsureInitialized();
         }
     }

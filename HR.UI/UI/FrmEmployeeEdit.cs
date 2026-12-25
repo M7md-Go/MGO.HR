@@ -779,7 +779,7 @@ namespace HR.UI.UI
                     {
                         return;
                     }
-                    string folder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Photos");
+                    string folder = AppContext.PhotosFolder;
                     if (!System.IO.Directory.Exists(folder))
                     {
                         System.IO.Directory.CreateDirectory(folder);
@@ -789,6 +789,11 @@ namespace HR.UI.UI
                     System.IO.File.Copy(dialog.FileName, System.IO.Path.Combine(folder, safeName), true);
                     SetPhoto(System.IO.Path.Combine("Photos", safeName));
                 }
+            }
+            catch (System.UnauthorizedAccessException accessError)
+            {
+                Logger.LogError(accessError, "FrmEmployeeEdit.OnPickPhotoClick");
+                Theme.ShowError("تعذر نسخ الصورة بسبب رفض الصلاحية. تأكد من صلاحية الكتابة في مجلد البيانات.");
             }
             catch (Exception unexpected)
             {
@@ -812,9 +817,8 @@ namespace HR.UI.UI
             }
             try
             {
-                string resolved = System.IO.Path.IsPathRooted(storedPath) ? storedPath :
-                    System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
-                if (System.IO.File.Exists(resolved))
+                string resolved = AppContext.ResolveExistingFile(storedPath);
+                if (resolved != null)
                 {
                     // GDI+ keeps using the stream for the image lifetime: read the bytes
                     // and hand the image a private MemoryStream that is never disposed.

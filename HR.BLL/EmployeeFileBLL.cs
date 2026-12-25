@@ -84,26 +84,16 @@ namespace HR.BLL
             AuditBLL.Log("EmployeeFile.Delete", "EmployeeFiles", employeeId.ToString(), stored.FilePath, null);
         }
 
-        /// <summary>Resolves a stored relative path against the application folder.</summary>
+        /// <summary>Resolves a stored path against the data folder, with legacy fallback.</summary>
         public static string ResolvePath(string storedPath)
         {
-            if (string.IsNullOrWhiteSpace(storedPath))
-            {
-                return null;
-            }
-            string candidate = storedPath.Trim();
-            if (Path.IsPathRooted(candidate))
-            {
-                return File.Exists(candidate) ? candidate : null;
-            }
-            string combined = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, candidate);
-            return File.Exists(combined) ? combined : null;
+            return AppContext.ResolveExistingFile(storedPath);
         }
 
-        /// <summary>Target folder under the application directory (relative "Attachments").</summary>
+        /// <summary>Target folder under the writable data directory.</summary>
         public static string AttachmentsFolder()
         {
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Attachments");
+            return AppContext.AttachmentsFolder;
         }
     }
 }
