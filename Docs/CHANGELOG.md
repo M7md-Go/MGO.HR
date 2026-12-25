@@ -5,6 +5,12 @@
 
 ## [2.0.0] — قيد التجهيز (Unreleased)
 
+### UI Phase 08 — إعادة تصميم جميع الشاشات (مكتملة 2026-12-25)
+- توحيد أزرار شريط الأدوات في **34 شاشة MDI + 13 حوار + جميع نماذج التعديل** عبر
+  `Theme.StyleSecondaryButton` / `StylePrimaryButton` / `StyleSuccessButton` / `StyleDangerButton`.
+- لا تغيير في أي منطق أو صلاحيات أو قواعد عمل — تغييرات تجميلية بحتة.
+- تحديث `Docs/UI/UI_REDESIGN_ROADMAP.md` (المراحل 01–08 مكتملة) و`Docs/UI/PHASE09_TEST_PLAN.md` (خطة الانحدار).
+
 ### Phase 1 — الفحص الشامل (تقرير فني)
 - `Docs/TECHNICAL_AUDIT.md`: خريطة كاملة للمشروع (39k سطر/6 مشاريع)، مشكلات مصنَّفة
   P0/P1/P2/P3 بدليل من الكود، وخطة تنفيذ مرتبطة بالملفات الفعلية.

@@ -1,6 +1,22 @@
-# UI_REDESIGN_ROADMAP — ModernTime UI (PHASE 01)
+# UI_REDESIGN_ROADMAP — ModernTime UI
 
-> **المصدر:** خارطة الطريق المقترحة لتحويل الواجهات، مبنية على أرقام المسح الفعلي (SCREEN_INVENTORY.md). **هذه خطة مقترحة بانتظار موافقة المالك بعد PHASE 01 — لا يُنفَّذ منها شيء قبل اعتماد المرحلة وقراراتها المعمارية الثلاثة.** الأولوية الحاكمة: Architecture Integrity → Functionality → Responsiveness → Visual Quality → Maintainability.
+> **الحالة:** المراحل 01–08 **مكتملة** (آخر تحديث: 2026-12-25). المتبقي: المرحلة 09 (اختبارات الانحدار) والمرحلة 10 (التوثيق والإصدار).
+> **المصدر:** خارطة الطريق الأصلية مبنية على أرقام المسح الفعلي (SCREEN_INVENTORY.md). الأولوية الحاكمة: Architecture Integrity → Functionality → Responsiveness → Visual Quality → Maintainability.
+>
+> ## ملخص الإنجاز
+>
+> | المرحلة | الحالة | ملاحظات |
+> |---|---|---|
+> | 01 — Full Project & UI Audit | ✅ مكتملة | 7 وثائق في Docs/UI |
+> | 02 — UI Architecture & Design System | ✅ مكتملة | توحيد Theme tokens |
+> | 03 — Responsive Layout Engine | ✅ مكتملة | DPI-aware + MinimumSize |
+> | 04 — Reusable UI Components | ✅ مكتملة | Theme API gaps + composite components |
+> | 05 — Visual Preview Studio | ✅ مكتملة | DEBUG-only `/preview` |
+> | 06 — Visual Testing & Diagnostics | ✅ مكتملة | FlaUI-based `/uitest` runner |
+> | 07 — Main Application Redesign | ✅ مكتملة | FrmMain, FrmLogin, FrmSplash, FrmModuleHome |
+> | 08 — Redesign All Modules and Screens | ✅ مكتملة | 34 MDI + 13 Dialog + جميع Edit forms — أزرار موحّدة عبر Theme.Style*Button |
+> | 09 — Full Regression & Compatibility Testing | ⏳ قادمة | تحتاج Windows + Jet/PostgreSQL |
+> | 10 — Final Documentation & Release | ⏳ قادمة | توثيق + وسم v* بأمر صريح |
 
 ---
 
