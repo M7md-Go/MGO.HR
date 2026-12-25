@@ -124,8 +124,8 @@ namespace HR.DAL
                             "ApprovedBy = ?, ApprovedAt = Now() WHERE EmployeeId = ? AND AttDate = ?",
                             connection, transaction))
                         {
-                            Db.Add(update, startTime == null ? Db.P(null) : Db.PDate(startTime));
-                            Db.Add(update, endTime == null ? Db.P(null) : Db.PDate(endTime));
+                            Db.Add(update, Db.PDate(startTime));
+                            Db.Add(update, Db.PDate(endTime));
                             Db.Add(update, Db.P(newStatus));
                             Db.Add(update, Db.PNullableId(approvedBy));
                             Db.Add(update, Db.P(employeeId));
@@ -140,8 +140,8 @@ namespace HR.DAL
                     "VALUES (?, ?, ?, True, ?, Now(), ?, ?, Now())",
                     connection, transaction))
                 {
-                    Db.Add(insert, startTime == null ? Db.P(null) : Db.PDate(startTime));
-                    Db.Add(insert, endTime == null ? Db.P(null) : Db.PDate(endTime));
+                    Db.Add(insert, Db.PDate(startTime));
+                    Db.Add(insert, Db.PDate(endTime));
                     Db.Add(insert, Db.P(newStatus));
                     Db.Add(insert, Db.PNullableId(approvedBy));
                     Db.Add(insert, Db.P(employeeId));

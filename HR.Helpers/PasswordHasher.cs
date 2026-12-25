@@ -1,38 +1,30 @@
 using System;
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace HR.Helpers
 {
     /// <summary>
-    /// Password hashing per design decision D6 / rule 21 (S-02 upgrade):
-    /// - v2 (current): PBKDF2 via Rfc2898DeriveBytes (available in .NET 4.0),
-    ///   per-password random 32-byte salt, iteration count embedded in the
-    ///   stored hash so it can evolve without a schema migration.
-    ///   Stored format: "PBKDF2$&lt;iterations&gt;$&lt;hash-hex&gt;" in Users.PwdHash.
-    /// - v1 (legacy): hex(SHA-256(utf8(salt_hex + password))) — still verified
-    ///   transparently; UserBLL upgrades the row to PBKDF2 after the first
-    ///   successful login so no forced password reset is ever required.
-    /// Plaintext is never stored; comparison is constant-time.
+    /// Password hashing with a versioned stored format. New hashes use
+    /// PBKDF2-HMAC-SHA256; legacy SHA-256 and the earlier PBKDF2-SHA1 format
+    /// remain verifiable so existing accounts can upgrade after login.
+    /// Plaintext is never stored and comparisons are constant-time.
     /// </summary>
     public static class PasswordHasher
     {
-        private const string V2Prefix = "PBKDF2$";
-        private const int HashBytes = 32;
-
-        /// <summary>Default iteration count; overridable via Sec.Pbkdf2Iterations.</summary>
-        public const int DefaultIterations = 10000;
-
+        public const string Algorithm = "PBKDF2-SHA256";
+        public const int DefaultIterations = 120000;
+        public const int DerivedKeyLength = 32;
+        private const string LegacyPbkdf2Prefix = "PBKDF2$";
+        private const int MinConfiguredIterations = 10000;
         private const int MinIterations = 1000;
-        private const int MaxIterations = 10000000;
-
+        private const int MaxIterations = 1000000;
+        private const int MaxLegacyIterations = 10000000;
+        private const int SaltLength = 32;
         private static int _iterations = DefaultIterations;
 
-        /// <summary>
-        /// Iterations used for NEW hashes. Set from AppSettings at login /
-        /// settings refresh (SettingsBLL.Refresh); out-of-range values keep
-        /// the previous value so a corrupted setting can never weaken hashing.
-        /// </summary>
+        /// <summary>Iteration count used for new hashes when no app-setting override exists.</summary>
         public static int Iterations
         {
             get { return _iterations; }
@@ -45,10 +37,10 @@ namespace HR.Helpers
             }
         }
 
-        /// <summary>Generates a 32-byte random salt as 64 uppercase hex characters.</summary>
+        /// <summary>Generates a 32-byte random salt as 64 hexadecimal characters.</summary>
         public static string NewSalt()
         {
-            byte[] salt = new byte[32];
+            byte[] salt = new byte[SaltLength];
             using (RNGCryptoServiceProvider generator = new RNGCryptoServiceProvider())
             {
                 generator.GetBytes(salt);
@@ -56,122 +48,286 @@ namespace HR.Helpers
             return BytesToHex(salt);
         }
 
-        /// <summary>Computes the v2 (PBKDF2) hash string stored in Users.PwdHash.</summary>
+        /// <summary>Returns the configured iteration count, preferring the app setting.</summary>
+        public static int GetConfiguredIterations()
+        {
+            string configured = System.Configuration.ConfigurationManager.AppSettings["Security.Pbkdf2Iterations"];
+            int iterations;
+            if (int.TryParse(configured, NumberStyles.None, CultureInfo.InvariantCulture, out iterations) &&
+                iterations >= MinConfiguredIterations && iterations <= MaxIterations)
+            {
+                return iterations;
+            }
+            return _iterations >= MinIterations && _iterations <= MaxIterations
+                ? _iterations
+                : DefaultIterations;
+        }
+
         public static string Hash(string password, string saltHex)
+        {
+            return Hash(password, saltHex, GetConfiguredIterations());
+        }
+
+        public static string Hash(string password, string saltHex, int iterations)
         {
             if (password == null)
             {
                 throw new ArgumentNullException("password");
             }
-            if (string.IsNullOrWhiteSpace(saltHex))
+            if (iterations < 1 || iterations > MaxIterations)
             {
-                throw new ArgumentNullException("saltHex");
+                throw new ArgumentOutOfRangeException("iterations");
             }
-            return V2Prefix + Iterations.ToString(CultureInfo.InvariantCulture) + "$"
-                + BytesToHex(DeriveKey(password, saltHex, Iterations));
+            byte[] salt = HexToBytes(saltHex, SaltLength);
+            byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
+            byte[] derived = DeriveKey(passwordBytes, salt, iterations, DerivedKeyLength);
+            return Algorithm + "$" + iterations.ToString(CultureInfo.InvariantCulture) + "$" +
+                DerivedKeyLength.ToString(CultureInfo.InvariantCulture) + "$" + BytesToHex(derived);
         }
 
-        /// <summary>True when the stored hash uses the legacy SHA-256 v1 format.</summary>
+        /// <summary>True only for the original single-hex SHA-256 format.</summary>
         public static bool IsLegacyHash(string storedHash)
         {
             return !string.IsNullOrEmpty(storedHash)
-                && !storedHash.StartsWith(V2Prefix, StringComparison.Ordinal);
+                && !storedHash.StartsWith(Algorithm + "$", StringComparison.Ordinal)
+                && !storedHash.StartsWith(LegacyPbkdf2Prefix, StringComparison.Ordinal);
         }
 
-        /// <summary>True when the password matches the stored hash (v1 or v2, constant-time compare).</summary>
+        /// <summary>Verifies current and legacy hashes without throwing on corrupt input.</summary>
         public static bool Verify(string password, string saltHex, string storedHash)
+        {
+            if (password == null || string.IsNullOrEmpty(saltHex) || string.IsNullOrEmpty(storedHash))
+            {
+                return false;
+            }
+            try
+            {
+                byte[] salt = HexToBytes(saltHex, SaltLength);
+                string[] parts = storedHash.Split('$');
+                if (parts.Length == 1)
+                {
+                    if (!IsHex(storedHash, DerivedKeyLength * 2))
+                    {
+                        return false;
+                    }
+                    byte[] expected = HexToBytes(storedHash, DerivedKeyLength);
+                    byte[] actual = ComputeLegacyHash(password, salt);
+                    return CompareConstantTime(actual, expected);
+                }
+                if (parts.Length == 4 && parts[0] == Algorithm)
+                {
+                    int iterations;
+                    int keyLength;
+                    byte[] expectedPbkdf2;
+                    if (!TryParsePbkdf2Hash(storedHash, out iterations, out keyLength, out expectedPbkdf2))
+                    {
+                        return false;
+                    }
+                    byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
+                    byte[] actualPbkdf2 = DeriveKey(passwordBytes, salt, iterations, keyLength);
+                    return CompareConstantTime(actualPbkdf2, expectedPbkdf2);
+                }
+                if (parts.Length == 3 && parts[0] == "PBKDF2")
+                {
+                    int legacyIterations;
+                    byte[] expectedLegacy;
+                    if (!TryParseLegacyPbkdf2Hash(storedHash, out legacyIterations, out expectedLegacy))
+                    {
+                        return false;
+                    }
+                    byte[] actualLegacy;
+                    using (Rfc2898DeriveBytes derive = new Rfc2898DeriveBytes(password, salt, legacyIterations))
+                    {
+                        actualLegacy = derive.GetBytes(DerivedKeyLength);
+                    }
+                    return CompareConstantTime(actualLegacy, expectedLegacy);
+                }
+                return false;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>True when a successful login should migrate the stored hash.</summary>
+        public static bool RequiresUpgrade(string storedHash)
         {
             if (string.IsNullOrEmpty(storedHash))
             {
                 return false;
             }
-            if (IsLegacyHash(storedHash))
-            {
-                return CompareConstantTime(ComputeLegacyHash(password, saltHex), storedHash);
-            }
-            string[] parts = storedHash.Split('$');
-            int iterations;
-            if (parts.Length != 3 ||
-                !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out iterations) ||
-                iterations < MinIterations || iterations > MaxIterations)
-            {
-                return false;
-            }
-            string computed;
             try
             {
-                computed = BytesToHex(DeriveKey(password, saltHex, iterations));
+                string[] parts = storedHash.Split('$');
+                if (parts.Length == 1)
+                {
+                    return IsHex(storedHash, DerivedKeyLength * 2);
+                }
+                int iterations;
+                int keyLength;
+                byte[] ignored;
+                if (TryParsePbkdf2Hash(storedHash, out iterations, out keyLength, out ignored))
+                {
+                    return iterations < GetConfiguredIterations() || keyLength != DerivedKeyLength;
+                }
+                if (TryParseLegacyPbkdf2Hash(storedHash, out iterations, out ignored))
+                {
+                    return true;
+                }
+                return false;
             }
-            catch (ArgumentException)
+            catch (Exception)
             {
                 return false;
             }
-            return CompareConstantTime(computed, parts[2]);
         }
 
-        /// <summary>Legacy v1 algorithm, kept for verification and gradual upgrade only.</summary>
-        private static string ComputeLegacyHash(string password, string saltHex)
+        private static bool TryParsePbkdf2Hash(string storedHash, out int iterations, out int keyLength, out byte[] hash)
         {
-            if (password == null)
+            iterations = 0;
+            keyLength = 0;
+            hash = null;
+            string[] parts = storedHash.Split('$');
+            if (parts.Length != 4 || parts[0] != Algorithm)
             {
-                throw new ArgumentNullException("password");
+                return false;
             }
-            if (string.IsNullOrWhiteSpace(saltHex))
+            if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out iterations) ||
+                !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out keyLength))
             {
-                throw new ArgumentNullException("saltHex");
+                return false;
             }
-            byte[] salt = HexToBytes(saltHex);
-            byte[] passwordBytes = System.Text.Encoding.UTF8.GetBytes(password);
-            byte[] input = new byte[salt.Length + passwordBytes.Length];
-            Array.Copy(salt, input, salt.Length);
-            Array.Copy(passwordBytes, 0, input, salt.Length, passwordBytes.Length);
+            if (iterations < 1 || iterations > MaxIterations || keyLength < 16 || keyLength > 64)
+            {
+                return false;
+            }
+            if (!IsHex(parts[3], keyLength * 2))
+            {
+                return false;
+            }
+            hash = HexToBytes(parts[3], keyLength);
+            return true;
+        }
 
+        private static bool TryParseLegacyPbkdf2Hash(string storedHash, out int iterations, out byte[] hash)
+        {
+            iterations = 0;
+            hash = null;
+            string[] parts = storedHash.Split('$');
+            if (parts.Length != 3 || parts[0] != "PBKDF2" ||
+                !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out iterations) ||
+                iterations < MinIterations || iterations > MaxLegacyIterations ||
+                !IsHex(parts[2], DerivedKeyLength * 2))
+            {
+                return false;
+            }
+            hash = HexToBytes(parts[2], DerivedKeyLength);
+            return true;
+        }
+
+        private static byte[] ComputeLegacyHash(string password, byte[] salt)
+        {
+            byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
+            byte[] input = new byte[salt.Length + passwordBytes.Length];
+            Buffer.BlockCopy(salt, 0, input, 0, salt.Length);
+            Buffer.BlockCopy(passwordBytes, 0, input, salt.Length, passwordBytes.Length);
             using (SHA256 sha = SHA256.Create())
             {
-                return BytesToHex(sha.ComputeHash(input));
+                return sha.ComputeHash(input);
             }
         }
 
-        private static byte[] DeriveKey(string password, string saltHex, int iterations)
+        private static byte[] DeriveKey(byte[] password, byte[] salt, int iterations, int keyLength)
         {
-            using (Rfc2898DeriveBytes derive = new Rfc2898DeriveBytes(password, HexToBytes(saltHex), iterations))
+            using (HMACSHA256 hmac = new HMACSHA256(password))
             {
-                return derive.GetBytes(HashBytes);
+                byte[] result = new byte[keyLength];
+                int offset = 0;
+                uint blockIndex = 1;
+                while (offset < keyLength)
+                {
+                    byte[] saltBlock = new byte[salt.Length + 4];
+                    Buffer.BlockCopy(salt, 0, saltBlock, 0, salt.Length);
+                    saltBlock[salt.Length] = (byte)(blockIndex >> 24);
+                    saltBlock[salt.Length + 1] = (byte)(blockIndex >> 16);
+                    saltBlock[salt.Length + 2] = (byte)(blockIndex >> 8);
+                    saltBlock[salt.Length + 3] = (byte)blockIndex;
+                    byte[] u = hmac.ComputeHash(saltBlock);
+                    byte[] t = (byte[])u.Clone();
+                    for (int round = 1; round < iterations; round++)
+                    {
+                        u = hmac.ComputeHash(u);
+                        for (int index = 0; index < t.Length; index++)
+                        {
+                            t[index] ^= u[index];
+                        }
+                    }
+                    int copyLength = Math.Min(t.Length, keyLength - offset);
+                    Buffer.BlockCopy(t, 0, result, offset, copyLength);
+                    offset += copyLength;
+                    blockIndex++;
+                }
+                return result;
             }
         }
 
-        private static bool CompareConstantTime(string left, string right)
+        private static bool CompareConstantTime(byte[] left, byte[] right)
         {
             if (left == null || right == null || left.Length != right.Length)
             {
                 return false;
             }
-            int diff = 0;
+            int difference = 0;
             for (int index = 0; index < left.Length; index++)
             {
-                diff |= left[index] ^ right[index];
+                difference |= left[index] ^ right[index];
             }
-            return diff == 0;
+            return difference == 0;
         }
 
         private static string BytesToHex(byte[] bytes)
         {
-            System.Text.StringBuilder text = new System.Text.StringBuilder(bytes.Length * 2);
+            StringBuilder text = new StringBuilder(bytes.Length * 2);
             foreach (byte value in bytes)
             {
-                text.Append(value.ToString("X2"));
+                text.Append(value.ToString("X2", CultureInfo.InvariantCulture));
             }
             return text.ToString();
         }
 
-        private static byte[] HexToBytes(string hex)
+        private static byte[] HexToBytes(string hex, int expectedLength)
         {
-            byte[] bytes = new byte[hex.Length / 2];
+            if (!IsHex(hex, expectedLength * 2))
+            {
+                throw new FormatException("Invalid hexadecimal value.");
+            }
+            byte[] bytes = new byte[expectedLength];
             for (int index = 0; index < bytes.Length; index++)
             {
                 bytes[index] = Convert.ToByte(hex.Substring(index * 2, 2), 16);
             }
             return bytes;
+        }
+
+        private static bool IsHex(string value, int expectedLength)
+        {
+            if (value == null || value.Length != expectedLength)
+            {
+                return false;
+            }
+            for (int index = 0; index < value.Length; index++)
+            {
+                char character = value[index];
+                bool valid = (character >= '0' && character <= '9') ||
+                    (character >= 'A' && character <= 'F') ||
+                    (character >= 'a' && character <= 'f');
+                if (!valid)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 }

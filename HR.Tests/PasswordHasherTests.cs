@@ -16,7 +16,7 @@ namespace HR.Tests
         internal static void RunAll()
         {
             TestRunner.Run("P01 hash/verify roundtrip and wrong password rejection", P01Roundtrip);
-            TestRunner.Run("P02 versioned PBKDF2$<iterations>$ format", P02VersionedFormat);
+            TestRunner.Run("P02 versioned PBKDF2-HMAC-SHA256 format", P02VersionedFormat);
             TestRunner.Run("P03 iteration clamping keeps previous value", P03IterationsClamp);
             TestRunner.Run("P04 IsLegacyHash detection", P04IsLegacyHash);
             TestRunner.Run("P05 legacy SHA-256 v1 verification", P05LegacyVerify);
@@ -44,9 +44,9 @@ namespace HR.Tests
                 string salt = PasswordHasher.NewSalt();
                 string hash = PasswordHasher.Hash("password", salt);
 
-                Check.True(hash.StartsWith("PBKDF2$", StringComparison.Ordinal), "v2 prefix");
-                Check.True(hash.Contains("PBKDF2$5000$"), "iteration count embedded");
-                Check.True(hash.Length > "PBKDF2$5000$".Length, "hash body present");
+                Check.True(hash.StartsWith("PBKDF2-SHA256$", StringComparison.Ordinal), "current algorithm prefix");
+                Check.True(hash.Contains("PBKDF2-SHA256$5000$32$"), "iteration count and key length embedded");
+                Check.True(hash.Length > "PBKDF2-SHA256$5000$32$".Length, "hash body present");
                 Check.True(PasswordHasher.Verify("password", salt, hash), "verifies with embedded iterations");
             }
             finally

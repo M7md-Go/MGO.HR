@@ -18,18 +18,28 @@ namespace HR.DAL
         {
             get
             {
-                string legacyPath = Path.Combine(HR.Helpers.AppContext.DataFolder, FileName);
-                if (File.Exists(legacyPath))
+                string dataLegacyPath = Path.Combine(HR.Helpers.AppContext.DataFolder, FileName);
+                if (File.Exists(dataLegacyPath))
                 {
-                    return legacyPath;
+                    return dataLegacyPath;
                 }
                 return Path.Combine(HR.Helpers.AppContext.DataFolder, "Configuration", FileName);
             }
         }
 
+        private static string GetLoadPath()
+        {
+            if (File.Exists(DefaultFilePath))
+            {
+                return DefaultFilePath;
+            }
+            string programLegacyPath = Path.Combine(HR.Helpers.AppContext.ProgramFolder, FileName);
+            return File.Exists(programLegacyPath) ? programLegacyPath : DefaultFilePath;
+        }
+
         public static bool HasSavedConfiguration()
         {
-            return File.Exists(DefaultFilePath);
+            return File.Exists(GetLoadPath());
         }
 
         public static void Save(DatabaseConfiguration configuration)
@@ -62,11 +72,12 @@ namespace HR.DAL
         /// <summary>Loads the saved configuration, or null when none was saved yet.</summary>
         public static DatabaseConfiguration Load()
         {
-            if (!File.Exists(DefaultFilePath))
+            string loadPath = GetLoadPath();
+            if (!File.Exists(loadPath))
             {
                 return null;
             }
-            return Load(DefaultFilePath);
+            return Load(loadPath);
         }
 
         public static DatabaseConfiguration Load(string filePath)

@@ -843,7 +843,7 @@ namespace HR.BLL
                 // ---- demo employee files (small text files under the data folder) ----
                 try
                 {
-                    string demoFolder = Path.Combine(AppContext.DataFolder, "EmployeeFiles");
+                    string demoFolder = AppContext.EmployeeFilesFolder;
                     if (!Directory.Exists(demoFolder))
                     {
                         Directory.CreateDirectory(demoFolder);

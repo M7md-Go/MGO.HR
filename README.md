@@ -14,15 +14,15 @@
 
 ```
 HR.UI → HR.BLL → HR.DAL → HR.Entities
-                 + HR.Helpers + HR.Services + HR.Reports
+                 + HR.Helpers + HR.Services
 ```
 
 ## البناء والتشغيل
 
 1. افتح `ModernTime.sln` في Visual Studio 2012 أو أحدث.
 2. اجعل Configuration = Release / Platform = x86، ثم Build.
-3. شغّل `HR.UI\bin\Release\HR.UI.exe` — تُنشأ قاعدة البيانات تلقائيًا من
-   `Database\ModernTime_Schema.sql` عند أول تشغيل مع مستخدم Admin افتراضي.
+3. شغّل `HR.UI\bin\Release\ModernTime.exe` — تُنشأ قاعدة البيانات تلقائيًا من
+   `Database\ModernTime_Schema.sql`، وعند أول تشغيل تطلب شاشة إعداد حساب المسؤول كلمة مرور يختارها Administrator (لا توجد كلمة مرور افتراضية).
 
 المتطلب على جهاز العميل: .NET Framework 4.0 (Client Profile) — موجود افتراضيًا
 في Windows 7/8/10. محرك Jet 4.0 موجود افتراضيًا في ويندوز 32-بت؛ وعلى ويندوز
@@ -36,7 +36,7 @@ HR.UI → HR.BLL → HR.DAL → HR.Entities
 ## الوثائق
 
 - `Docs/` — حالة المراحل 1–13 وقرارات التصميم
-- `Docs/TEST_SCENARIOS.md` — سيناريوهات اختبار قواعد العمل الـ 15
-- `Database/ModernTime_Schema.sql` — مخطط قاعدة البيانات الكامل (36 جدولًا)
+- `Docs/TEST_SCENARIOS.md` — 15 سيناريو موثّقًا لقواعد العمل (ليست اختبارات آلية منفذة)
+- `Database/ModernTime_Schema.sql` — مخطط قاعدة البيانات الكامل (42 جدولًا)
 - `Docs/UI/FINAL_DOCUMENTATION.md` — التوثيق النهائي لنظام الواجهة
 - `Docs/UI/RELEASE_NOTES_UI.md` — ملاحظات إصدار إعادة تصميم الواجهة

@@ -249,7 +249,7 @@ namespace HR.DAL
             {
                 return configured;
             }
-            return Path.Combine(HR.Helpers.AppContext.DataFolder, configured);
+            return Path.Combine(HR.Helpers.AppContext.ContentFolder, configured);
         }
 
         private static DbProviderFactory GetFactory()

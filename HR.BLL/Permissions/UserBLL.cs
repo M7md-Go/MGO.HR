@@ -10,13 +10,13 @@ namespace HR.BLL
 {
     /// <summary>
     /// Authentication and user management (Phase 1 W4 / rule 21, decision D6):
-    /// SHA-256 + salt, failed-attempt lockout from AppSettings, effective
-    /// permissions Default-Deny (BR-19) loaded into AppContext at login.
+    /// PBKDF2-HMAC-SHA256 with legacy SHA-256 verification and automatic upgrade,
+    /// failed-attempt lockout from AppSettings, effective permissions Default-Deny
+    /// (BR-19) loaded into AppContext at login.
     /// </summary>
     public static class UserBLL
     {
         private const string DefaultAdminUsername = "admin";
-        private const string DefaultAdminPassword = "Admin@123";
 
         /// <summary>Login flow: verification, lockout, permission load, session, audit.</summary>
         public static User Login(string username, string password)
@@ -60,28 +60,28 @@ namespace HR.BLL
             // nobody can log in (renewal is a new developer-signed licence file).
             LicenseBLL.EnsureLoginAllowed();
 
+            if (PasswordHasher.RequiresUpgrade(user.PwdHash))
+            {
+                try
+                {
+                    string upgradedSalt = PasswordHasher.NewSalt();
+                    string upgradedHash = PasswordHasher.Hash(password, upgradedSalt);
+                    UserDAL.ChangePassword(user.UserId, upgradedHash, upgradedSalt);
+                    user.PwdHash = upgradedHash;
+                    user.Salt = upgradedSalt;
+                    Logger.LogInfo("UserBLL.Login", "password hash upgraded user=" + username);
+                }
+                catch (Exception upgradeError)
+                {
+                    Logger.LogError(upgradeError, "UserBLL.Login password hash upgrade");
+                }
+            }
+
             UserDAL.RecordSuccessfulLogin(user.UserId);
             RecordLogin(user.UserId, true);
 
-            // S-02 gradual upgrade: legacy SHA-256 (v1) hashes are re-hashed
-            // with PBKDF2 right after a successful login — same password, new
-            // salt-preserving format, no forced reset, no audit noise (this
-            // is a hash-format migration, not a password change).
-            if (PasswordHasher.IsLegacyHash(user.PwdHash))
-            {
-                string upgradedHash = PasswordHasher.Hash(password, user.Salt);
-                UserDAL.ChangePassword(user.UserId, upgradedHash, user.Salt);
-                user.PwdHash = upgradedHash;
-                Logger.LogInfo("UserBLL.Login", "PBKDF2 hash upgrade for user=" + username);
-            }
-
-            // S-01: forced password change — either the stored flag is set
-            // (bootstrap admin / admin reset) or the login password still is
-            // the known bootstrap default (covers databases upgraded before
-            // the MustChangePassword column existed). No default password may
-            // reach the application shell.
-            bool mustChange = user.MustChangePassword == true ||
-                PasswordHasher.Verify(DefaultAdminPassword, user.Salt, user.PwdHash);
+            // S-01: a stored flag requires a password change before the shell opens.
+            bool mustChange = user.MustChangePassword == true;
             user.MustChangePassword = mustChange;
             if (mustChange)
             {
@@ -143,16 +143,24 @@ namespace HR.BLL
 
         // ---------------- first admin bootstrap ----------------
 
-        /// <summary>
-        /// Creates the initial admin account only when the Users table is empty.
-        /// Initial credentials: admin / Admin@123 — must be changed at first login.
-        /// </summary>
-        public static bool InitializeFirstAdmin()
+        /// <summary>Returns true when no user exists and first-run setup is required.</summary>
+        public static bool IsFirstRunRequired()
         {
-            if (UserDAL.CountUsers() > 0)
+            return UserDAL.CountUsers() == 0;
+        }
+
+        /// <summary>Creates the first admin only when the Users table is empty, using caller-supplied credentials.</summary>
+        public static int CreateFirstAdmin(string fullName, string password)
+        {
+            if (!IsFirstRunRequired())
             {
-                return false;
+                throw new BusinessException("يوجد مستخدمون بالفعل. لا يمكن إنشاء مسؤول أول تشغيلي.");
             }
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                throw new BusinessException("الاسم الكامل للمسؤول إلزامي.");
+            }
+            ValidatePassword(password);
             Role adminRole = UserDAL.GetRoleByRoleName("Admin");
             if (adminRole == null)
             {
@@ -161,17 +169,16 @@ namespace HR.BLL
             string salt = PasswordHasher.NewSalt();
             User admin = new User();
             admin.Username = DefaultAdminUsername;
-            admin.PwdHash = PasswordHasher.Hash(DefaultAdminPassword, salt);
+            admin.PwdHash = PasswordHasher.Hash(password, salt);
             admin.Salt = salt;
-            admin.FullName = "مسؤول النظام";
+            admin.FullName = fullName.Trim();
             admin.RoleId = adminRole.RoleId;
             admin.IsDisabled = false;
             admin.IsLocked = false;
-            admin.MustChangePassword = true;
             admin.CreatedAt = DateTime.Now;
             int userId = UserDAL.Insert(admin);
-            Logger.LogInfo("UserBLL.InitializeFirstAdmin", "bootstrap admin created id=" + userId);
-            return true;
+            Logger.LogInfo("UserBLL.CreateFirstAdmin", "first-run admin created id=" + userId);
+            return userId;
         }
 
         // ---------------- user management ----------------
@@ -538,15 +545,6 @@ namespace HR.BLL
         }
 
         /// <summary>
-        /// S-01: the known bootstrap default can never be (re)chosen as a
-        /// password — first-login change must lead away from it permanently.
-        /// </summary>
-        private static bool IsDefaultPassword(string password)
-        {
-            return string.Equals(password, DefaultAdminPassword, StringComparison.Ordinal);
-        }
-
-        /// <summary>
         /// S-01 post-check for the forced-change dialog: fresh read of the
         /// current session user (self-check only — no permission needed) to
         /// confirm the flag was actually cleared by a successful change.
@@ -564,10 +562,6 @@ namespace HR.BLL
         /// <summary>Password policy: at least 8 characters, letters and digits (rule 21).</summary>
         private static void ValidatePassword(string password)
         {
-            if (IsDefaultPassword(password))
-            {
-                throw new BusinessException("لا يجوز استخدام كلمة المرور الافتراضية — اختر كلمة مرور جديدة خاصة بك.");
-            }
             if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
             {
                 throw new BusinessException("كلمة المرور يجب أن تكون 8 أحرف على الأقل.");

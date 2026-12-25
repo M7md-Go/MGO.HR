@@ -823,10 +823,10 @@ namespace HR.UI.UI
                     {
                         return;
                     }
-                    string legacyPhotos = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Photos");
+                    string legacyPhotos = System.IO.Path.Combine(AppContext.ProgramFolder, "Photos");
                     string folder = System.IO.Directory.Exists(legacyPhotos)
                         ? legacyPhotos
-                        : System.IO.Path.Combine(HR.Helpers.AppContext.DataFolder, "Photos");
+                        : AppContext.PhotosFolder;
                     if (!System.IO.Directory.Exists(folder))
                     {
                         System.IO.Directory.CreateDirectory(folder);
@@ -836,6 +836,11 @@ namespace HR.UI.UI
                     System.IO.File.Copy(dialog.FileName, System.IO.Path.Combine(folder, safeName), true);
                     SetPhoto(System.IO.Path.Combine("Photos", safeName));
                 }
+            }
+            catch (System.UnauthorizedAccessException accessError)
+            {
+                Logger.LogError(accessError, "FrmEmployeeEdit.OnPickPhotoClick");
+                Theme.ShowError("تعذر نسخ الصورة بسبب رفض الصلاحية. تأكد من صلاحية الكتابة في مجلد البيانات.");
             }
             catch (Exception unexpected)
             {
@@ -859,9 +864,8 @@ namespace HR.UI.UI
             }
             try
             {
-                string resolved = System.IO.Path.IsPathRooted(storedPath) ? storedPath :
-                    ResolveStoredPhoto(storedPath);
-                if (System.IO.File.Exists(resolved))
+                string resolved = AppContext.ResolveExistingFile(storedPath);
+                if (resolved != null)
                 {
                     // GDI+ keeps using the stream for the image lifetime: read the bytes
                     // and hand the image a private MemoryStream that is never disposed.
@@ -874,18 +878,6 @@ namespace HR.UI.UI
             {
                 Logger.LogError(unexpected, "FrmEmployeeEdit.SetPhoto");
             }
-        }
-
-        /// <summary>Resolves a stored relative photo path against the data folder first,
-        /// then the legacy program folder, so pre-2.3.12 photos keep loading.</summary>
-        private static string ResolveStoredPhoto(string storedPath)
-        {
-            string dataRelative = System.IO.Path.Combine(HR.Helpers.AppContext.DataFolder, storedPath);
-            if (System.IO.File.Exists(dataRelative))
-            {
-                return dataRelative;
-            }
-            return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, storedPath);
         }
 
         /// <summary>Maps the selected Arabic label of employment type to its stored token.</summary>
