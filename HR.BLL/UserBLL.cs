@@ -8,8 +8,9 @@ namespace HR.BLL
 {
     /// <summary>
     /// Authentication and user management (Phase 1 W4 / rule 21, decision D6):
-    /// PasswordHasher-based credentials, failed-attempt lockout from AppSettings,
-    /// effective permissions Default-Deny (BR-19) loaded into AppContext at login.
+    /// PBKDF2-HMAC-SHA256 with legacy SHA-256 verification and automatic upgrade,
+    /// failed-attempt lockout from AppSettings, effective permissions Default-Deny
+    /// (BR-19) loaded into AppContext at login.
     /// </summary>
     public static class UserBLL
     {
@@ -51,6 +52,23 @@ namespace HR.BLL
                     throw new BusinessException("تم قفل الحساب بعد " + failedLogins + " محاولات فاشلة. تواصل مع مسؤول النظام.");
                 }
                 throw new BusinessException("اسم المستخدم أو كلمة المرور غير صحيحة. المحاولات المتبقية: " + (maxAttempts - failedLogins));
+            }
+
+            if (PasswordHasher.RequiresUpgrade(user.PwdHash))
+            {
+                try
+                {
+                    string upgradedSalt = PasswordHasher.NewSalt();
+                    string upgradedHash = PasswordHasher.Hash(password, upgradedSalt);
+                    UserDAL.ChangePassword(user.UserId, upgradedHash, upgradedSalt);
+                    user.PwdHash = upgradedHash;
+                    user.Salt = upgradedSalt;
+                    Logger.LogInfo("UserBLL.Login", "password hash upgraded user=" + username);
+                }
+                catch (Exception upgradeError)
+                {
+                    Logger.LogError(upgradeError, "UserBLL.Login password hash upgrade");
+                }
             }
 
             UserDAL.RecordSuccessfulLogin(user.UserId);

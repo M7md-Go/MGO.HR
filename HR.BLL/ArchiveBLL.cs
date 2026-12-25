@@ -65,10 +65,18 @@ namespace HR.BLL
             }
 
             ArchiveBatch batch = ArchiveDAL.LoadForExport(tableName, dateColumn, cutoff);
-            string folder = Path.Combine(AppContext.DataFolder, "Archive");
+            string folder = AppContext.ArchiveFolder;
             if (!Directory.Exists(folder))
             {
-                Directory.CreateDirectory(folder);
+                try
+                {
+                    Directory.CreateDirectory(folder);
+                }
+                catch (System.UnauthorizedAccessException accessError)
+                {
+                    throw new BusinessException(
+                        "تعذر إنشاء مجلد الأرشيف بسبب رفض الصلاحية: " + folder, accessError);
+                }
             }
             string filePath = Path.Combine(folder,
                 tableName + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".xml");

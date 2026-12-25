@@ -33,6 +33,14 @@ jobs:
         shell: pwsh
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Scripts/Test-FirstRunSetup.ps1
 
+      - name: Test password hasher
+        shell: pwsh
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Scripts/Test-PasswordHasher.ps1
+
+      - name: Benchmark password hasher
+        shell: pwsh
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Scripts/Benchmark-PasswordHasher.ps1
+
       - name: Collect output
         shell: pwsh
         run: |

@@ -14,7 +14,7 @@
 
 ```
 HR.UI → HR.BLL → HR.DAL → HR.Entities
-                 + HR.Helpers + HR.Services + HR.Reports
+                 + HR.Helpers + HR.Services
 ```
 
 ## البناء والتشغيل
@@ -36,5 +36,5 @@ HR.UI → HR.BLL → HR.DAL → HR.Entities
 ## الوثائق
 
 - `Docs/` — حالة المراحل 1–13 وقرارات التصميم
-- `Docs/TEST_SCENARIOS.md` — سيناريوهات اختبار قواعد العمل الـ 15
-- `Database/ModernTime_Schema.sql` — مخطط قاعدة البيانات الكامل (36 جدولًا)
+- `Docs/TEST_SCENARIOS.md` — 15 سيناريو موثّقًا لقواعد العمل (ليست اختبارات آلية منفذة)
+- `Database/ModernTime_Schema.sql` — مخطط قاعدة البيانات الكامل (42 جدولًا)
