@@ -36,6 +36,13 @@ try {
     Assert-True (-not [HR.Helpers.PasswordHasher]::Verify('Wrong@12345', $testSalt, $testHash)) 'PBKDF2 wrong password passed.'
     Assert-True ([HR.Helpers.PasswordHasher]::RequiresUpgrade($testHash)) 'Low-iteration hash was not marked for upgrade.'
 
+    $vectorSaltHex = '3031323334353637383961626364656630313233343536373839616263646566'
+    $vectorHash = [HR.Helpers.PasswordHasher]::Hash('password', $vectorSaltHex, 1)
+    Assert-True ($vectorHash.EndsWith('8B0C2460B2FF29390EC42BF7012D7388E835872F0F41FF9FF9927F49A7220AC4')) 'PBKDF2 iteration-1 vector mismatch.'
+    $vectorHash1000 = [HR.Helpers.PasswordHasher]::Hash('password', $vectorSaltHex, 1000)
+    Assert-True ($vectorHash1000.EndsWith('EB1B67E0D548892524204B977968821AF6950944A45DB7BBA3AFCB001687F30F')) 'PBKDF2 iteration-1000 vector mismatch.'
+    Assert-True ([HR.Helpers.PasswordHasher]::Verify('password', $vectorSaltHex, $vectorHash1000)) 'PBKDF2 vector verification failed.'
+
     $currentIterations = [HR.Helpers.PasswordHasher]::GetConfiguredIterations()
     $currentHash = [HR.Helpers.PasswordHasher]::Hash('Current@123', $testSalt, $currentIterations)
     Assert-True (-not [HR.Helpers.PasswordHasher]::RequiresUpgrade($currentHash)) 'Current hash was marked for upgrade.'
