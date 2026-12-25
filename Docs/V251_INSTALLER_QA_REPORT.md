@@ -19,7 +19,7 @@
 | الفحص | الحالة |
 |---|---|
 | Version consistency in HR.UI AssemblyInfo | Passed — 2.5.1.0 |
-| CI Build Release x86 | Pending |
+| CI Build Release x86 | Passed — [run 51782036627](https://github.com/M7md-Go/MGO.HR/actions/runs/51782036627) |
 | Clean install as Administrator | Blocked — no installer and no Windows runtime |
 | Upgrade over previous version with client data preserved | Blocked |
 | Uninstall/reinstall and backup preservation | Blocked |
