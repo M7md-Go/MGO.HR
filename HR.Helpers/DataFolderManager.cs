@@ -62,6 +62,10 @@ namespace HR.Helpers
             {
                 return FileSystemRights.Modify;
             }
+            if (name == "Logs")
+            {
+                return FileSystemRights.ReadAndExecute | FileSystemRights.Write | FileSystemRights.AppendData;
+            }
             return FileSystemRights.ReadAndExecute | FileSystemRights.Write;
         }
 
@@ -115,7 +119,16 @@ namespace HR.Helpers
             string temporaryPath = currentPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.Copy(legacyPath, temporaryPath, false);
+                using (FileStream source = new FileStream(legacyPath, FileMode.Open, FileAccess.Read, FileShare.None))
+                using (FileStream target = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    byte[] buffer = new byte[81920];
+                    int read;
+                    while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        target.Write(buffer, 0, read);
+                    }
+                }
                 if (new FileInfo(temporaryPath).Length != new FileInfo(legacyPath).Length)
                 {
                     throw new IOException("حجم النسخة المؤقتة لا يطابق ملف قاعدة البيانات الأصلي.");

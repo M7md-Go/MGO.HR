@@ -61,8 +61,11 @@ namespace HR.BLL
             {
                 throw new BusinessException("لم يتم العثور على ملف قاعدة البيانات.");
             }
-            bool useDefaultFolder = string.IsNullOrWhiteSpace(targetFolder);
-            string folder = useDefaultFolder ? DefaultBackupFolder() : targetFolder.Trim();
+            string defaultFolder = DefaultBackupFolder();
+            bool useDefaultFolder = string.IsNullOrWhiteSpace(targetFolder) ||
+                string.Equals(Path.GetFullPath(targetFolder.Trim()), Path.GetFullPath(defaultFolder),
+                    StringComparison.OrdinalIgnoreCase);
+            string folder = useDefaultFolder ? defaultFolder : targetFolder.Trim();
             if (!Directory.Exists(folder))
             {
                 if (!useDefaultFolder)
