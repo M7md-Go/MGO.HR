@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -36,12 +38,15 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<PenaltyView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmPenalties()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "الجزاءات";
             ClientSize = new Size(1050, 600);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -102,21 +107,34 @@ namespace HR.UI.UI
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnAdd = new Button();
             _btnAdd.Text = "جزاء جديد";
             _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
             _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
             _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(_btnDelete);
 
             toolbar.Controls.Add(lblEmployee);
             toolbar.Controls.Add(_txtEmployee);
@@ -127,6 +145,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -136,7 +156,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد جزاءات في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -158,17 +180,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         private void Reload()
@@ -208,8 +220,10 @@ namespace HR.UI.UI
                     row.Cells["Amount"].Value = penalty.Amount == null ? "-" :
                         penalty.Amount.Value.ToString("N2");
                     row.Cells["Reason"].Value = penalty.Reason;
-                    row.Cells["IssuedBy"].Value = penalty.IssuedBy;
+                    row.Cells["IssuedBy"].Value = UserNames.For(penalty.IssuedBy);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

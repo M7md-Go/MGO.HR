@@ -17,12 +17,15 @@ namespace HR.UI.UI
     {
         private DataGridView _grid;
         private List<AlertItem> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmAlerts()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "مركز التنبيهات";
             ClientSize = new Size(860, 520);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -50,8 +53,11 @@ namespace HR.UI.UI
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Width = 90;
+            Theme.StyleSecondaryButton(btnRefresh);
             btnRefresh.Click += delegate { Reload(); };
             toolbar.Controls.Add(btnRefresh);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -86,18 +92,20 @@ namespace HR.UI.UI
                 }
                 if (string.Equals(_rows[args.RowIndex].Severity, "bad", StringComparison.Ordinal))
                 {
-                    args.CellStyle.BackColor = Color.FromArgb(250, 235, 235);
+                    args.CellStyle.BackColor = Theme.RowBadBackground;
                     args.CellStyle.ForeColor = Theme.StatusBad;
                 }
                 else
                 {
-                    args.CellStyle.BackColor = Color.FromArgb(253, 246, 230);
+                    args.CellStyle.BackColor = Theme.RowWarnBackground;
                     args.CellStyle.ForeColor = Theme.StatusWarn;
                 }
             };
             _grid.CellDoubleClick += delegate { OpenAlertModule(); };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد تنبيهات حاليًا — كل المطلوبات متابَّعة أو متكاملة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -117,6 +125,8 @@ namespace HR.UI.UI
                 _grid.Rows.Add(item.Category, item.Message,
                     string.Equals(item.Severity, "bad", StringComparison.Ordinal) ? "عاجل" : "بحاجة لمتابعة");
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
         }
 
         private void OpenAlertModule()

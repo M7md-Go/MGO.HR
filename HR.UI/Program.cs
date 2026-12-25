@@ -25,12 +25,44 @@ namespace HR.UI
                     RunPreviewHost();
                     return;
                 }
+                if (string.Equals(arg, "/uitest", StringComparison.OrdinalIgnoreCase))
+                {
+                    RunVisualTests();
+                    return;
+                }
             }
 #endif
 
             try
             {
-                BootstrapBLL.EnsureDatabase();
+                if (!DatabaseSetupBLL.HasSavedConfiguration())
+                {
+                    using (FrmDatabaseSetup setupForm = new FrmDatabaseSetup())
+                    {
+                        if (setupForm.ShowDialog() != DialogResult.OK)
+                        {
+                            return;
+                        }
+                    }
+                }
+                HR.Entities.DatabaseSetupModel savedSetup = DatabaseSetupBLL.LoadSavedConfiguration();
+                DatabaseSetupBLL.ActivateSavedEngine();
+                if (savedSetup != null && savedSetup.EngineCode != 0)
+                {
+                    DatabaseSetupBLL.SetupResult bootstrap = DatabaseSetupBLL.BootstrapSavedPostgreSql();
+                    if (!bootstrap.Success)
+                    {
+                        Logger.LogError(new InvalidOperationException(bootstrap.Message),
+                            "Program.Main — PostgreSQL bootstrap failed");
+                        Theme.ShowError("تعذّر إعداد قاعدة بيانات PostgreSQL. التفاصيل: "
+                            + bootstrap.Message);
+                        return;
+                    }
+                }
+                else
+                {
+                    BootstrapBLL.EnsureDatabase();
+                }
                 SettingsBLL.Refresh();
                 if (UserBLL.IsFirstRunRequired())
                 {
@@ -99,6 +131,29 @@ namespace HR.UI
                 return;
             }
             Application.Run(new FrmPreviewHost());
+        }
+
+        /// <summary>DEBUG-only visual test loop: DB bootstrap then the automated
+        /// UI test runner (conservative GDI scan + FlaUI UIA3 inspection).</summary>
+        private static void RunVisualTests()
+        {
+            try
+            {
+                BootstrapBLL.EnsureDatabase();
+                if (UserBLL.IsFirstRunRequired())
+                {
+                    string previewPassword = Guid.NewGuid().ToString("N") + "a1";
+                    UserBLL.CreateFirstAdmin("مسؤول المعاينة", previewPassword);
+                }
+                SettingsBLL.Refresh();
+            }
+            catch (Exception initializationError)
+            {
+                Logger.LogError(initializationError, "Program.RunVisualTests — bootstrap failed");
+                Theme.ShowError("تعذر تهيئة قاعدة البيانات للاختبارات البصرية. راجع مجلد السجلات (Logs).");
+                return;
+            }
+            VisualTestRunner.Run();
         }
 #endif
 

@@ -17,8 +17,12 @@ function Assert-Contains {
     }
 }
 
-Assert-Contains (Join-Path $root 'HR.BLL\UserBLL.cs') 'CreateFirstAdmin' 'UserBLL'
-Assert-Contains (Join-Path $root 'HR.BLL\UserBLL.cs') 'IsFirstRunRequired' 'UserBLL'
+$userBllPath = Join-Path $root 'HR.BLL\Permissions\UserBLL.cs'
+if (-not (Test-Path $userBllPath)) {
+    $userBllPath = Join-Path $root 'HR.BLL\UserBLL.cs'
+}
+Assert-Contains $userBllPath 'CreateFirstAdmin' 'UserBLL'
+Assert-Contains $userBllPath 'IsFirstRunRequired' 'UserBLL'
 Assert-Contains (Join-Path $root 'HR.UI\Program.cs') 'FrmFirstRunSetup' 'Program'
 Assert-Contains (Join-Path $root 'HR.UI\Program.cs') 'IsFirstRunRequired' 'Program'
 Assert-Contains (Join-Path $root 'HR.UI\UI\FrmFirstRunSetup.cs') 'CreateFirstAdmin' 'FrmFirstRunSetup'

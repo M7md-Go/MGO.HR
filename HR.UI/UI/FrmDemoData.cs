@@ -26,6 +26,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "\u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629";
             ClientSize = new Size(860, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -52,12 +53,13 @@ namespace HR.UI.UI
             _btnGenerate = new Button();
             _btnGenerate.Text = "\u062a\u0648\u0644\u064a\u062f \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a\u0629";
             _btnGenerate.Height = 30;
+            Theme.StylePrimaryButton(_btnGenerate);
             _btnGenerate.Click += delegate { OnGenerateClick(); };
             toolbar.Controls.Add(_btnGenerate);
 
             _lblStatus = new Label();
             _lblStatus.AutoSize = true;
-            _lblStatus.ForeColor = Color.FromArgb(150, 90, 30);
+            _lblStatus.ForeColor = Theme.StatusDemoText;
             _lblStatus.Font = Theme.Font(9f);
             _lblStatus.Margin = new Padding(12, 10, 6, 0);
             toolbar.Controls.Add(_lblStatus);
@@ -115,6 +117,16 @@ namespace HR.UI.UI
             if (!Theme.Confirm("\u0633\u064a\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u0645\u062c\u0645\u0648\u0639\u0629 \u0643\u0627\u0645\u0644\u0629 \u0645\u0646 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0642\u0627\u0639\u062f\u0629.\n" +
                 "\u0644\u0646 \u064a\u064f\u062d\u0630\u0641 \u0623\u064a \u0634\u064a\u0621\u060c \u0644\u0643\u0646 \u0627\u0644\u0639\u0645\u0644\u064a\u0629 \u062a\u0636\u064a\u0641 \u0645\u0626\u0627\u062a \u0627\u0644\u0633\u062c\u0644\u0627\u062a \u0648\u0644\u0627 \u064a\u0645\u0643\u0646 \u0627\u0644\u062a\u0631\u0627\u062c\u0639 \u0639\u0646\u0647\u0627 \u0627\u0644\u0622\u0646 \u0633\u0648\u0649 \u0645\u0646 \u062e\u0644\u0627\u0644 \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0646\u0633\u062e\u0629 \u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629.\n\n" +
                 "\u0647\u0644 \u0623\u0646\u062a \u0645\u062a\u0623\u0643\u062f \u0623\u0646\u0643 \u062a\u0639\u0645\u0644 \u0639\u0644\u0649 \u0642\u0627\u0639\u062f\u0629 \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0648\u062a\u0631\u064a\u062f \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629\u061f"))
+            {
+                return;
+            }
+
+            // FORM_REDESIGN_MATRIX row FrmDbInfo/Demo: "double confirmation on demo" —
+            // a second, distinct confirmation after the first so a rushed Enter
+            // through the first dialog cannot start generation.
+            if (!Theme.Confirm("\u0627\u0644\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062b\u0627\u0646\u064a \u0648\u0627\u0644\u0623\u062e\u064a\u0631: \u0633\u064a\u064f\u0636\u0627\u0641 \u0645\u0626\u0627\u062a \u0627\u0644\u0633\u062c\u0644\u0627\u062a \u0625\u0644\u0649 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u062d\u0627\u0644\u064a\u064b\u0627.\n\n" +
+                "\u0625\u0630\u0627 \u0643\u0646\u062a \u062a\u0639\u0645\u0644 \u0639\u0644\u0649 \u0642\u0627\u0639\u062f\u0629 \u0628\u064a\u0627\u0646\u0627\u062a \u062d\u0642\u064a\u0642\u064a\u0629 \u0628\u0627\u0644\u062e\u0637\u0623 \u0641\u0627\u0636\u063a\u0637 \u00ab\u0644\u0627\u00bb \u0648\u0627\u0641\u0635\u0644 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0641\u0648\u0631\u064b\u0627.\n" +
+                "\u0647\u0644 \u062a\u064f\u0623\u0643\u062f \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629\u061f"))
             {
                 return;
             }

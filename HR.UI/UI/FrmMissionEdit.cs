@@ -40,22 +40,27 @@ namespace HR.UI.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(470, 470);
+            Theme.ApplyMinimumSize(this);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
             lblEmployee.Location = new Point(20, 22);
             lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
+
+            Theme.StyleInput(_txtEmployee);
             _txtEmployee.Location = new Point(155, 18);
             _txtEmployee.Size = new Size(280, 26);
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.Location = new Point(155, 45);
             _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "تاريخ البداية *:";
             lblStart.Location = new Point(20, 77);
             lblStart.Size = new Size(130, 22);
@@ -66,21 +71,26 @@ namespace HR.UI.UI
             _dtpStart.Size = new Size(280, 26);
 
             Label lblStartTime = new Label();
+            Theme.StyleFieldLabel(lblStartTime);
             lblStartTime.Text = "وقت البداية:";
             lblStartTime.Location = new Point(20, 112);
             lblStartTime.Size = new Size(130, 22);
 
             _txtStartTime = new TextBox();
+
+            Theme.StyleInput(_txtStartTime);
             _txtStartTime.Location = new Point(155, 108);
             _txtStartTime.Size = new Size(120, 26);
             _txtStartTime.RightToLeft = RightToLeft.No;
 
             Label lblTimeHint1 = new Label();
+            Theme.StyleFieldLabel(lblTimeHint1);
             lblTimeHint1.Text = "(HH:mm أو فارغ)";
             lblTimeHint1.Location = new Point(285, 112);
             lblTimeHint1.Size = new Size(150, 22);
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "تاريخ النهاية *:";
             lblEnd.Location = new Point(20, 147);
             lblEnd.Size = new Size(130, 22);
@@ -91,36 +101,46 @@ namespace HR.UI.UI
             _dtpEnd.Size = new Size(280, 26);
 
             Label lblEndTime = new Label();
+            Theme.StyleFieldLabel(lblEndTime);
             lblEndTime.Text = "وقت النهاية:";
             lblEndTime.Location = new Point(20, 182);
             lblEndTime.Size = new Size(130, 22);
 
             _txtEndTime = new TextBox();
+
+            Theme.StyleInput(_txtEndTime);
             _txtEndTime.Location = new Point(155, 178);
             _txtEndTime.Size = new Size(120, 26);
             _txtEndTime.RightToLeft = RightToLeft.No;
 
             Label lblTimeHint2 = new Label();
+            Theme.StyleFieldLabel(lblTimeHint2);
             lblTimeHint2.Text = "(HH:mm أو فارغ)";
             lblTimeHint2.Location = new Point(285, 182);
             lblTimeHint2.Size = new Size(150, 22);
 
             Label lblLocation = new Label();
+            Theme.StyleFieldLabel(lblLocation);
             lblLocation.Text = "المكان:";
             lblLocation.Location = new Point(20, 217);
             lblLocation.Size = new Size(130, 22);
 
             _txtLocation = new TextBox();
+
+            Theme.StyleInput(_txtLocation);
             _txtLocation.Location = new Point(155, 213);
             _txtLocation.Size = new Size(280, 26);
             _txtLocation.MaxLength = 150;
 
             Label lblPurpose = new Label();
+            Theme.StyleFieldLabel(lblPurpose);
             lblPurpose.Text = "السبب:";
             lblPurpose.Location = new Point(20, 252);
             lblPurpose.Size = new Size(130, 22);
 
             _txtPurpose = new TextBox();
+
+            Theme.StyleInput(_txtPurpose);
             _txtPurpose.Location = new Point(155, 248);
             _txtPurpose.Size = new Size(280, 60);
             _txtPurpose.Multiline = true;
@@ -136,12 +156,14 @@ namespace HR.UI.UI
             _btnSave.Location = new Point(305, 410);
             _btnSave.Size = new Size(130, 34);
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             _btnCancel = new Button();
             _btnCancel.Text = "إلغاء";
             _btnCancel.Location = new Point(20, 410);
             _btnCancel.Size = new Size(130, 34);
             _btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(_btnCancel);
 
             Controls.Add(lblEmployee);
             Controls.Add(_txtEmployee);

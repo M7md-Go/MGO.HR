@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -23,12 +25,15 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<PublicHoliday> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmPublicHolidays()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "العطل الرسمية";
             ClientSize = new Size(880, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -76,21 +81,25 @@ namespace HR.UI.UI
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnAdd = new Button();
             _btnAdd.Text = "عطلة جديدة";
             _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
             _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
             _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(_btnDelete);
 
             toolbar.Controls.Add(lblYear);
             toolbar.Controls.Add(_cboYear);
@@ -99,6 +108,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -128,7 +139,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد عطلات رسمية مسجلة للفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -183,6 +196,8 @@ namespace HR.UI.UI
                     row.Cells["DayName"].Value = recurring || holiday.HolidayDate == null ? "—" :
                         DescribeDayName(holiday.HolidayDate.Value.DayOfWeek);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

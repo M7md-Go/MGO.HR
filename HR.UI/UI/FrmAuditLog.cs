@@ -24,12 +24,15 @@ namespace HR.UI.UI
         private Button _btnRefresh;
         private DataGridView _grid;
         private List<AuditLog> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmAuditLog()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "سجل العمليات";
             ClientSize = new Size(1050, 600);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -98,7 +101,27 @@ namespace HR.UI.UI
             _btnRefresh = new Button();
             _btnRefresh.Text = "عرض";
             _btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(_btnRefresh);
             _btnRefresh.Click += delegate { Reload(); };
+            _txtTable.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
+
+            _txtAction.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             toolbar.Controls.Add(lblAction);
             toolbar.Controls.Add(_txtAction);
@@ -109,6 +132,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(lblTo);
             toolbar.Controls.Add(_dtpTo);
             toolbar.Controls.Add(_btnRefresh);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -118,7 +143,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد حركات في السجل للفلترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
             Reload();
@@ -165,6 +192,8 @@ namespace HR.UI.UI
                     row.Cells["MachineName"].Value = audit.MachineName;
                     row.Cells["IpAddress"].Value = audit.IpAddress;
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

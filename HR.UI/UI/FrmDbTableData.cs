@@ -34,6 +34,7 @@ namespace HR.UI.UI
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(900, 560);
+            Theme.ApplyMinimumSize(this);
 
             Panel header = new Panel();
             Label lblTitle = new Label();
@@ -79,21 +80,25 @@ namespace HR.UI.UI
             btnFilter.Text = "تصفية";
             btnFilter.Height = 30;
             btnFilter.Click += delegate { ApplyFilter(); };
+            Theme.StylePrimaryButton(btnFilter);
 
             Button btnClear = new Button();
             btnClear.Text = "إلغاء التصفية";
             btnClear.Height = 30;
             btnClear.Click += delegate { _txtFilter.Text = ""; ApplyFilter(); };
+            Theme.StyleSecondaryButton(btnClear);
 
             Button btnReload = new Button();
             btnReload.Text = "تحديث";
             btnReload.Height = 30;
             btnReload.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnReload);
 
             Button btnExport = new Button();
             btnExport.Text = "تصدير Excel";
             btnExport.Height = 30;
             btnExport.Click += delegate { OnExportClick(); };
+            Theme.StyleSecondaryButton(btnExport);
 
             toolbar.Controls.Add(lblSearch);
             toolbar.Controls.Add(_txtFilter);
@@ -104,7 +109,7 @@ namespace HR.UI.UI
 
             _lblInfo = new Label();
             _lblInfo.AutoSize = true;
-            _lblInfo.ForeColor = Theme.HeaderTextColor;
+            _lblInfo.ForeColor = Theme.BodyTextColor;
             _lblInfo.Margin = new Padding(6, 10, 3, 0);
 
             toolbar.Controls.Add(_lblInfo);

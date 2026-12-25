@@ -7,6 +7,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -24,12 +26,15 @@ namespace HR.UI.UI
         private DataGridView _gridFiles;
         private Button _btnRestore;
         private DataGridView _gridLog;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmBackupRestore()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "النسخ الاحتياطي والاستعادة";
             ClientSize = new Size(980, 660);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -66,21 +71,24 @@ namespace HR.UI.UI
             _btnBrowse = new Button();
             _btnBrowse.Text = "استعراض";
             _btnBrowse.Height = 30;
+            Theme.StyleSecondaryButton(_btnBrowse);
             _btnBrowse.Click += delegate { OnBrowseClick(); };
 
             _btnBackupNow = new Button();
             _btnBackupNow.Text = "نسخ احتياطي الآن";
             _btnBackupNow.Height = 30;
-            _btnBackupNow.Click += delegate { OnBackupNowClick(); };
+            Theme.StylePrimaryButton(_btnBackupNow);
+            _btnBackupNow.Click += delegate { Theme.RunBusy(_btnBackupNow, OnBackupNowClick); };
 
             Button btnCompact = new Button();
             btnCompact.Text = "ضغط قاعدة البيانات";
             btnCompact.Height = 30;
-            btnCompact.Click += delegate { OnCompactClick(); };
+            Theme.StyleSecondaryButton(btnCompact);
+            btnCompact.Click += delegate { Theme.RunBusy(btnCompact, OnCompactClick); };
 
             Label lblDbSize = new Label();
             lblDbSize.AutoSize = true;
-            lblDbSize.ForeColor = Color.FromArgb(60, 72, 90);
+            lblDbSize.ForeColor = Theme.ChartTextColor;
             lblDbSize.Margin = new Padding(12, 10, 12, 0);
             lblDbSize.Text = "حجم قاعدة البيانات: " + (BackupBLL.DatabaseSizeBytes() / 1024.0 / 1024.0).ToString("0.0") + " م.ب";
 
@@ -90,6 +98,8 @@ namespace HR.UI.UI
             backupBar.Controls.Add(_btnBackupNow);
             backupBar.Controls.Add(btnCompact);
             backupBar.Controls.Add(lblDbSize);
+            _lblCount = ListScreens.CreateCountLabel();
+            backupBar.Controls.Add(_lblCount);
 
             Label lblFiles = new Label();
             lblFiles.Text = "ملفات النسخ في المجلد — حدد ملفًا لاستعادته ( سيُنشأ قبل ذلك نسخ أمان تلقائي )";
@@ -106,11 +116,14 @@ namespace HR.UI.UI
             restoreHost.Text = "استعادة المحدد";
             restoreHost.Dock = DockStyle.Top;
             restoreHost.Height = 34;
-            restoreHost.Click += delegate { OnRestoreClick(); };
+            Theme.StylePrimaryButton(restoreHost);
+            restoreHost.Click += delegate { Theme.RunBusy(restoreHost, OnRestoreClick); };
 
             Panel filesPanel = new Panel();
             filesPanel.Dock = DockStyle.Fill;
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد ملفات نسخ في هذا المجلد.");
             filesPanel.Controls.Add(_gridFiles);
+            filesPanel.Controls.Add(_lblEmpty);
             filesPanel.Controls.Add(restoreHost);
             filesPanel.Controls.Add(lblFiles);
 
@@ -242,6 +255,8 @@ namespace HR.UI.UI
                     row.Cells["FileSize"].Value = (file.Length / 1024).ToString("N0") + " KB";
                     row.Cells["Modified"].Value = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss");
                 }
+                ListScreens.UpdateCount(_lblCount, _gridFiles.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _gridFiles, _gridFiles.Rows.Count);
             }
             catch (Exception unexpected)
             {

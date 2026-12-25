@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -18,22 +20,30 @@ namespace HR.UI.UI
     {
         private static readonly string[] TypeCodes = new string[]
         {
-            "", "BadShift", "Absent", "MissingPunch", "ExtraPunch", "Late", "EarlyLeave", "OverContinuous"
+            "", "BadShift", "Absent", "MissingPunch", "ExtraPunch", "Late", "EarlyLeave", "OverContinuous",
+            "LateSettlement", "LateAllowanceExceeded", "LeaveWithPunch"
         };
 
         private ComboBox _cboType;
         private TextBox _txtEmployee;
         private DateTimePicker _dtpFrom;
         private DateTimePicker _dtpTo;
+        private ComboBox _cboSection;
+        private ComboBox _cboJobTitle;
+        private List<Section> _sections;
+        private List<JobTitle> _jobTitles;
         private Button _btnDelete;
         private DataGridView _grid;
         private List<AttendanceExceptionView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmAttendanceExceptions()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "سجل استثناءات الحضور";
             ClientSize = new Size(1040, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -74,6 +84,9 @@ namespace HR.UI.UI
             _cboType.Items.Add("تأخير (دقائق)");
             _cboType.Items.Add("انصراف مبكر (دقائق)");
             _cboType.Items.Add("تجاوز ساعات متواصلة");
+            _cboType.Items.Add("تأخير يستوجب تسوية (إحالة قانونية)");
+            _cboType.Items.Add("تجاوز سقف التأخير الشهري (مجازاة)");
+            _cboType.Items.Add("حضور في يوم إجازة معتمدة");
             _cboType.SelectedIndex = 0;
 
             Label lblEmployee = new Label();
@@ -99,15 +112,64 @@ namespace HR.UI.UI
             _dtpTo.Margin = new Padding(3, 8, 3, 0);
             _dtpTo.Value = DateTime.Now.Date;
 
+            // U2: Section/JobTitle filters over the same Employees join
+            // (ENT4a pattern generalized to an attendance screen)
+            Label lblSection = new Label();
+            lblSection.Text = "القسم/القطاع:";
+            lblSection.AutoSize = true;
+            lblSection.Margin = new Padding(3, 10, 3, 0);
+
+            _cboSection = new ComboBox();
+            _cboSection.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboSection.Width = 130;
+            _cboSection.Margin = new Padding(3, 8, 3, 0);
+            _cboSection.Items.Add("كل الأقسام");
+            _sections = OrganizationBLL.Sections(null, false);
+            foreach (Section section in _sections)
+            {
+                _cboSection.Items.Add(section.SectionName);
+            }
+            _cboSection.SelectedIndex = 0;
+
+            Label lblJobTitle = new Label();
+            lblJobTitle.Text = "المسمى:";
+            lblJobTitle.AutoSize = true;
+            lblJobTitle.Margin = new Padding(3, 10, 3, 0);
+
+            _cboJobTitle = new ComboBox();
+            _cboJobTitle.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboJobTitle.Width = 130;
+            _cboJobTitle.Margin = new Padding(3, 8, 3, 0);
+            _cboJobTitle.Items.Add("كل المسميات");
+            _jobTitles = OrganizationBLL.JobTitles(false);
+            foreach (JobTitle jobTitle in _jobTitles)
+            {
+                _cboJobTitle.Items.Add(jobTitle.TitleName);
+            }
+            _cboJobTitle.SelectedIndex = 0;
+            _cboSection.SelectedIndexChanged += delegate { Reload(); };
+            _cboJobTitle.SelectedIndexChanged += delegate { Reload(); };
+
             Button btnRefresh = new Button();
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnRefresh);
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف الاستثناء";
             _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(_btnDelete);
 
             toolbar.Controls.Add(_cboType);
             toolbar.Controls.Add(lblType);
@@ -115,8 +177,14 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_txtEmployee);
             toolbar.Controls.Add(_dtpFrom);
             toolbar.Controls.Add(_dtpTo);
+            toolbar.Controls.Add(lblSection);
+            toolbar.Controls.Add(_cboSection);
+            toolbar.Controls.Add(lblJobTitle);
+            toolbar.Controls.Add(_cboJobTitle);
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -138,7 +206,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد استثناءات حضور في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -157,17 +227,27 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
+            return EmployeeResolve.ToId(_txtEmployee.Text);
+        }
+
+        private int? SelectedSectionId()
+        {
+            if (_cboSection == null || _cboSection.SelectedIndex <= 0 ||
+                _sections == null || _cboSection.SelectedIndex > _sections.Count)
             {
                 return null;
             }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return _sections[_cboSection.SelectedIndex - 1].SectionId;
+        }
+
+        private int? SelectedJobTitleId()
+        {
+            if (_cboJobTitle == null || _cboJobTitle.SelectedIndex <= 0 ||
+                _jobTitles == null || _cboJobTitle.SelectedIndex > _jobTitles.Count)
+            {
+                return null;
+            }
+            return _jobTitles[_cboJobTitle.SelectedIndex - 1].JobTitleId;
         }
 
         private void Reload()
@@ -178,7 +258,8 @@ namespace HR.UI.UI
                 int? employeeId = ResolveEmployee();
                 DateTime? fromDate = _dtpFrom.Checked ? (DateTime?)_dtpFrom.Value.Date : null;
                 DateTime? toDate = _dtpTo.Checked ? (DateTime?)_dtpTo.Value.Date : null;
-                _rows = AttendanceExceptionBLL.Browse(employeeId, fromDate, toDate, excType);
+                _rows = AttendanceExceptionBLL.Browse(employeeId, fromDate, toDate, excType,
+                    SelectedSectionId(), SelectedJobTitleId());
                 _grid.Columns.Clear();
                 _grid.Rows.Clear();
 
@@ -206,6 +287,8 @@ namespace HR.UI.UI
                     gridRow.Cells["CreatedAt"].Value = row.CreatedAt == null ? "" :
                         row.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

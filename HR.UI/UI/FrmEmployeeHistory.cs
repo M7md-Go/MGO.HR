@@ -21,6 +21,7 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<EmployeeHistory> _rows;
         private int _employeeId;
+        private Label _lblCount;
 
         public FrmEmployeeHistory()
         {
@@ -28,6 +29,7 @@ namespace HR.UI.UI
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "سجل تاريخ الموظف";
             ClientSize = new Size(1000, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -62,18 +64,30 @@ namespace HR.UI.UI
 
             _lblEmployeeName = new Label();
             _lblEmployeeName.AutoSize = true;
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
             _lblEmployeeName.Margin = new Padding(3, 10, 3, 0);
 
             Button btnRefresh = new Button();
             btnRefresh.Text = "عرض السجل";
             btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(btnRefresh);
             btnRefresh.Click += delegate { Reload(); };
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             toolbar.Controls.Add(lblEmployee);
             toolbar.Controls.Add(_txtEmployee);
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(_lblEmployeeName);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -141,9 +155,9 @@ namespace HR.UI.UI
                     gridRow.Cells["FieldName"].Value = row.FieldName ?? "";
                     gridRow.Cells["OldValue"].Value = row.OldValue ?? "";
                     gridRow.Cells["NewValue"].Value = row.NewValue ?? "";
-                    gridRow.Cells["ChangedBy"].Value = row.ChangedBy == null ? "" :
-                        row.ChangedBy.Value.ToString();
+                    gridRow.Cells["ChangedBy"].Value = UserNames.For(row.ChangedBy);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
                 if (_rows.Count == 0)
                 {
                     Theme.ShowInfo("لا توجد تغييرات مسجَّلة لهذا الموظف بعد.");
@@ -160,7 +174,9 @@ namespace HR.UI.UI
             }
         }
 
-        private static string TranslateChangeType(string changeType)
+        /// <summary>Internal so the employee file center (FrmEmployeeFile) renders
+        /// the same change-type vocabulary as this screen - single source of truth.</summary>
+        internal static string TranslateChangeType(string changeType)
         {
             if (changeType == "StatusChange") { return "تغيير حالة"; }
             if (changeType == "Archive") { return "أرشفة"; }

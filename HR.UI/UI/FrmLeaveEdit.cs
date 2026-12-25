@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
 using HR.BLL;
+using HR.BLL.LeaveManagement;
 using HR.Entities;
 using HR.Helpers;
 
@@ -41,101 +43,137 @@ namespace HR.UI.UI
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(470, 400);
+            Theme.ApplyMinimumSize(this);
 
             Label lblEmployee = new Label();
+            Theme.StyleFieldLabel(lblEmployee);
             lblEmployee.Text = "الموظف *:";
-            lblEmployee.Location = new Point(20, 22);
-            lblEmployee.Size = new Size(130, 22);
 
             _txtEmployee = new TextBox();
-            _txtEmployee.Location = new Point(155, 18);
-            _txtEmployee.Size = new Size(280, 26);
+            Theme.StyleInput(_txtEmployee);
+            _txtEmployee.Anchor = AnchorStyles.Left | AnchorStyles.Right;
 
             _lblEmployeeName = new Label();
-            _lblEmployeeName.Location = new Point(155, 45);
-            _lblEmployeeName.Size = new Size(280, 20);
-            _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+            _lblEmployeeName.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            _lblEmployeeName.Height = 20;
+            _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
             Label lblType = new Label();
+            Theme.StyleFieldLabel(lblType);
             lblType.Text = "نوع الإجازة *:";
-            lblType.Location = new Point(20, 77);
-            lblType.Size = new Size(130, 22);
 
             _cboType = new ComboBox();
+            Theme.StyleInput(_cboType);
             _cboType.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboType.Location = new Point(155, 73);
-            _cboType.Size = new Size(280, 26);
+            _cboType.Anchor = AnchorStyles.Left | AnchorStyles.Right;
 
             Label lblStart = new Label();
+            Theme.StyleFieldLabel(lblStart);
             lblStart.Text = "تاريخ البداية *:";
-            lblStart.Location = new Point(20, 112);
-            lblStart.Size = new Size(130, 22);
 
             _dtpStart = new DateTimePicker();
             _dtpStart.Format = DateTimePickerFormat.Short;
-            _dtpStart.Location = new Point(155, 108);
-            _dtpStart.Size = new Size(280, 26);
+            _dtpStart.Anchor = AnchorStyles.Left | AnchorStyles.Right;
 
             Label lblEnd = new Label();
+            Theme.StyleFieldLabel(lblEnd);
             lblEnd.Text = "تاريخ النهاية *:";
-            lblEnd.Location = new Point(20, 147);
-            lblEnd.Size = new Size(130, 22);
 
             _dtpEnd = new DateTimePicker();
             _dtpEnd.Format = DateTimePickerFormat.Short;
-            _dtpEnd.Location = new Point(155, 143);
-            _dtpEnd.Size = new Size(280, 26);
+            _dtpEnd.Anchor = AnchorStyles.Left | AnchorStyles.Right;
 
             Label lblReason = new Label();
+            Theme.StyleFieldLabel(lblReason);
             lblReason.Text = "السبب:";
-            lblReason.Location = new Point(20, 182);
-            lblReason.Size = new Size(130, 22);
 
             _txtReason = new TextBox();
-            _txtReason.Location = new Point(155, 178);
-            _txtReason.Size = new Size(280, 60);
+            Theme.StyleInput(_txtReason);
             _txtReason.Multiline = true;
+            _txtReason.Height = 60;
+            _txtReason.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
 
             _lblBalance = new Label();
-            _lblBalance.Location = new Point(20, 250);
-            _lblBalance.Size = new Size(415, 40);
-            _lblBalance.ForeColor = Theme.HeaderTextColor;
+            _lblBalance.Dock = DockStyle.Fill;
+            _lblBalance.ForeColor = Theme.BodyTextColor;
 
             _lblStatus = new Label();
-            _lblStatus.Location = new Point(20, 295);
-            _lblStatus.Size = new Size(415, 40);
+            _lblStatus.Dock = DockStyle.Fill;
             _lblStatus.ForeColor = Theme.StatusBad;
 
             _btnSave = new Button();
             _btnSave.Text = "حفظ";
-            _btnSave.Location = new Point(305, 340);
-            _btnSave.Size = new Size(130, 34);
+            _btnSave.Width = 130;
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StylePrimaryButton(_btnSave);
 
             _btnCancel = new Button();
             _btnCancel.Text = "إلغاء";
-            _btnCancel.Location = new Point(20, 340);
-            _btnCancel.Size = new Size(130, 34);
+            _btnCancel.Width = 130;
             _btnCancel.DialogResult = DialogResult.Cancel;
+            Theme.StyleSecondaryButton(_btnCancel);
 
             _cboType.SelectedIndexChanged += delegate { RefreshBalance(); };
             _dtpStart.ValueChanged += delegate { RefreshBalance(); };
 
-            Controls.Add(lblEmployee);
-            Controls.Add(_txtEmployee);
-            Controls.Add(_lblEmployeeName);
-            Controls.Add(lblType);
-            Controls.Add(_cboType);
-            Controls.Add(lblStart);
-            Controls.Add(_dtpStart);
-            Controls.Add(lblEnd);
-            Controls.Add(_dtpEnd);
-            Controls.Add(lblReason);
-            Controls.Add(_txtReason);
-            Controls.Add(_lblBalance);
-            Controls.Add(_lblStatus);
-            Controls.Add(_btnSave);
-            Controls.Add(_btnCancel);
+            // phase 08 layout: absolute coordinates replaced by a two-column
+            // table (label 130px / control stretch). Same visual order as the
+            // old coordinates in the mirrored dialog: column zero renders at
+            // the right edge; the cancel button stays at the right and save
+            // at the left, exactly as before. All loading/validation/BLL
+            // behavior is untouched.
+            TableLayoutPanel grid = new TableLayoutPanel();
+            grid.Dock = DockStyle.Fill;
+            grid.ColumnCount = 2;
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            grid.RowCount = 15;
+            int[] rowHeights = new int[] { 16, 30, 20, 8, 30, 8, 30, 8, 30, 8, 62, 8, 40, 40, 40 };
+            for (int i = 0; i < rowHeights.Length; i++)
+            {
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, rowHeights[i]));
+            }
+            grid.Padding = new Padding(20, 14, 20, 10);
+
+            grid.Controls.Add(lblEmployee, 0, 1);
+            grid.Controls.Add(_txtEmployee, 1, 1);
+            grid.Controls.Add(_lblEmployeeName, 1, 2);
+            grid.Controls.Add(lblType, 0, 4);
+            grid.Controls.Add(_cboType, 1, 4);
+            grid.Controls.Add(lblStart, 0, 6);
+            grid.Controls.Add(_dtpStart, 1, 6);
+            grid.Controls.Add(lblEnd, 0, 8);
+            grid.Controls.Add(_dtpEnd, 1, 8);
+            grid.Controls.Add(lblReason, 0, 10);
+            grid.Controls.Add(_txtReason, 1, 10);
+            grid.Controls.Add(_lblBalance, 0, 12);
+            grid.SetColumnSpan(_lblBalance, 2);
+            grid.Controls.Add(_lblStatus, 0, 13);
+            grid.SetColumnSpan(_lblStatus, 2);
+
+            FlowLayoutPanel buttons = new FlowLayoutPanel();
+            // LeftToRight flow + inherited RTL reversal: the first control
+            // lands at the right edge - cancel there, save to its left,
+            // matching the old button coordinates.
+            buttons.FlowDirection = FlowDirection.LeftToRight;
+            buttons.WrapContents = false;
+            buttons.AutoSize = true;
+            buttons.Margin = new Padding(0, 3, 0, 0);
+            buttons.Controls.Add(_btnCancel);
+            buttons.Controls.Add(_btnSave);
+            grid.Controls.Add(buttons, 0, 14);
+            grid.SetColumnSpan(buttons, 2);
+
+            // explicit tab order: employee -> type -> dates -> reason -> actions
+            _txtEmployee.TabIndex = 0;
+            _cboType.TabIndex = 1;
+            _dtpStart.TabIndex = 2;
+            _dtpEnd.TabIndex = 3;
+            _txtReason.TabIndex = 4;
+            _btnSave.TabIndex = 5;
+            _btnCancel.TabIndex = 6;
+
+            Controls.Add(grid);
 
             AcceptButton = _btnSave;
             CancelButton = _btnCancel;
@@ -271,6 +309,35 @@ namespace HR.UI.UI
                 request.StartDate = _dtpStart.Value.Date;
                 request.EndDate = _dtpEnd.Value.Date;
                 request.Reason = (_txtReason.Text ?? string.Empty).Trim();
+
+                // Master-prompt rule 14 - show the REVIEW-severity conflicts
+                // (mission / permission / precondition) BEFORE saving so the
+                // user decides with the facts in front of them. Block-severity
+                // conflicts are enforced again inside LeaveBLL.Create/Update
+                // (the UI check is never the only line of defence).
+                List<LeaveConflict> conflicts = LeaveConflictBLL.Check(
+                    request.EmployeeId ?? 0, request.StartDate ?? DateTime.MinValue,
+                    request.EndDate ?? DateTime.MinValue, _leaveId);
+                List<string> reviews = new List<string>();
+                foreach (LeaveConflict conflict in conflicts)
+                {
+                    if (conflict != null && conflict.Severity == LeaveConflictBLL.SeverityReview)
+                    {
+                        reviews.Add(conflict.Message);
+                    }
+                }
+                if (reviews.Count > 0)
+                {
+                    StringBuilder detail = new StringBuilder();
+                    foreach (string review in reviews)
+                    {
+                        detail.Append("\u2022 ").Append(review).Append("\n");
+                    }
+                    if (!Theme.Confirm("يوجد تعارضات تحتاج مراجعة:\n" + detail.ToString() + "\nهل تريد المتابعة؟"))
+                    {
+                        return;
+                    }
+                }
 
                 if (_leaveId == null)
                 {

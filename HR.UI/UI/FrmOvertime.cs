@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -26,12 +28,15 @@ namespace HR.UI.UI
         private Button _btnReject;
         private DataGridView _grid;
         private List<OvertimeView> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmOvertime()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "الساعات الإضافية";
             ClientSize = new Size(1000, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -92,16 +97,28 @@ namespace HR.UI.UI
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnRefresh);
+            _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    Reload();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnApprove = new Button();
             _btnApprove.Text = "اعتماد";
             _btnApprove.Height = 30;
             _btnApprove.Click += delegate { OnApproveClick(); };
+            Theme.StyleSuccessButton(_btnApprove);
 
             _btnReject = new Button();
             _btnReject.Text = "رفض";
             _btnReject.Height = 30;
             _btnReject.Click += delegate { OnRejectClick(); };
+            Theme.StyleDangerButton(_btnReject);
 
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(lblEmployee);
@@ -111,6 +128,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(btnRefresh);
             toolbar.Controls.Add(_btnApprove);
             toolbar.Controls.Add(_btnReject);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -137,7 +156,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد حركات إضافي في الفترة المحددة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -158,17 +179,7 @@ namespace HR.UI.UI
 
         private int? ResolveEmployee()
         {
-            string text = (_txtEmployee.Text ?? string.Empty).Trim();
-            if (text.Length == 0)
-            {
-                return null;
-            }
-            EmployeeSearchFilter filter = new EmployeeSearchFilter();
-            filter.Text = text;
-            filter.IncludeArchived = true;
-            filter.PageSize = 1;
-            List<Employee> matches = EmployeeBLL.Search(filter);
-            return matches.Count > 0 ? matches[0].EmployeeId : (int?)null;
+            return EmployeeResolve.ToId(_txtEmployee.Text);
         }
 
         private void Reload()
@@ -210,6 +221,8 @@ namespace HR.UI.UI
                     gridRow.Cells["Source"].Value = fromEngine ? "المحرك" : "يدوي";
                     gridRow.Cells["Status"].Value = OvertimeBLL.StatusName(row.Status);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

@@ -58,6 +58,19 @@ namespace HR.Helpers
             }
         }
 
+        /// <summary>
+        /// Absolute path of the read-only program folder (where the executable lives).
+        /// Holds only program assets: executable, libraries, shipped schema SQL.
+        /// </summary>
+        public static string ProgramFolder
+        {
+            get
+            {
+                return AppDomain.CurrentDomain.BaseDirectory;
+            }
+        }
+
+        /// <summary>Read-only program assets folder used for shipped schema and legacy files.</summary>
         public static string ContentFolder
         {
             get { return AppDomain.CurrentDomain.BaseDirectory; }
@@ -65,7 +78,8 @@ namespace HR.Helpers
 
         /// <summary>
         /// Absolute path of the writable application data folder.
-        /// Defaults to the per-machine ProgramData location; override with the DataFolder app setting.
+        /// Defaults to %ProgramData%\MGO.HR; DataFolder can override it with a
+        /// rooted path or a path relative to ContentFolder.
         /// </summary>
         public static string DataFolder
         {
@@ -81,8 +95,31 @@ namespace HR.Helpers
                     return System.IO.Path.Combine(ContentFolder, configured);
                 }
                 return System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MGO.HR");
+                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.CommonApplicationData),
+                    "MGO.HR");
             }
+        }
+
+        /// <summary>
+        /// True when legacy runtime files are present next to the executable;
+        /// used to locate the old MDB during the non-destructive migration.
+        /// </summary>
+        private static bool HasLegacyDataInProgramFolder()
+        {
+            string baseDirectory = ProgramFolder;
+            if (System.IO.Directory.Exists(System.IO.Path.Combine(baseDirectory, "Database")))
+            {
+                return true;
+            }
+            if (System.IO.Directory.Exists(System.IO.Path.Combine(baseDirectory, "Logs")))
+            {
+                return true;
+            }
+            if (System.IO.File.Exists(System.IO.Path.Combine(baseDirectory, "DatabaseSetup.xml")))
+            {
+                return true;
+            }
+            return System.IO.File.Exists(System.IO.Path.Combine(baseDirectory, "license.key"));
         }
 
         /// <summary>Full path of the main database file.</summary>
@@ -103,6 +140,7 @@ namespace HR.Helpers
             }
         }
 
+        /// <summary>Directory containing the Access database file.</summary>
         public static string DatabaseFolder
         {
             get { return System.IO.Path.Combine(DataFolder, "Database"); }
@@ -122,7 +160,17 @@ namespace HR.Helpers
                     }
                     return System.IO.Path.Combine(ContentFolder, configured);
                 }
-                return System.IO.Path.Combine(ContentFolder, "Database", "ModernTime_Schema.sql");
+                string dataCandidate = System.IO.Path.Combine(DataFolder, "Database", "ModernTime_Schema.sql");
+                if (System.IO.File.Exists(dataCandidate))
+                {
+                    return dataCandidate;
+                }
+                string programCandidate = System.IO.Path.Combine(ContentFolder, "Database", "ModernTime_Schema.sql");
+                if (System.IO.File.Exists(programCandidate))
+                {
+                    return programCandidate;
+                }
+                return dataCandidate;
             }
         }
 
@@ -157,12 +205,14 @@ namespace HR.Helpers
             get { return System.IO.Path.Combine(DataFolder, "EmployeeFiles"); }
         }
 
+        /// <summary>Creates the data folders and migrates a legacy MDB without deleting the original.</summary>
         public static void EnsureDataFolders()
         {
             bool secureDefault = string.IsNullOrWhiteSpace(
                 System.Configuration.ConfigurationManager.AppSettings["DataFolder"]);
             DataFolderManager.Ensure(DataFolder, secureDefault);
-            if (string.IsNullOrWhiteSpace(System.Configuration.ConfigurationManager.AppSettings["DatabasePath"]))
+            if (HasLegacyDataInProgramFolder() &&
+                string.IsNullOrWhiteSpace(System.Configuration.ConfigurationManager.AppSettings["DatabasePath"]))
             {
                 DataFolderManager.MigrateLegacyDatabase(
                     System.IO.Path.Combine(ContentFolder, "Database", "ModernTime.mdb"),
@@ -170,6 +220,7 @@ namespace HR.Helpers
             }
         }
 
+        /// <summary>Resolves an existing relative file from data first, then the program folder.</summary>
         public static string ResolveExistingFile(string relativePath)
         {
             if (string.IsNullOrWhiteSpace(relativePath))

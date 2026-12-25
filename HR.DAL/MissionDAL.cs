@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Data.OleDb;
 using HR.Entities;
 
+using System.Data.Common;
 namespace HR.DAL
 {
     /// <summary>Missions CRUD (rule 16): parameterized; searches join employee names; the engine reads approved rows via AttendanceDAL.</summary>
@@ -25,7 +25,7 @@ namespace HR.DAL
                 "SELECT TOP " + maxRows + " m.MissionId, m.EmployeeId, e.EmployeeCode, e.FullNameAr, m.StartDate, m.StartTime, " +
                 "m.EndDate, m.EndTime, m.Location, m.Purpose, m.IsExemptAtt, m.Status, m.ApprovedBy " +
                 "FROM (Missions m INNER JOIN Employees e ON m.EmployeeId = e.EmployeeId) WHERE 1 = 1";
-            List<OleDbParameter> parameters = new List<OleDbParameter>();
+            List<DbParameter> parameters = new List<DbParameter>();
             if (!string.IsNullOrEmpty(status))
             {
                 sql += " AND m.Status = ?";
@@ -50,7 +50,7 @@ namespace HR.DAL
             return Db.ReadList(sql, MapView, parameters.ToArray());
         }
 
-        private static MissionView MapView(OleDbDataReader r)
+        private static MissionView MapView(DbDataReader r)
         {
             MissionView row = new MissionView();
             row.MissionId = r.GetInt32(0);
@@ -74,22 +74,22 @@ namespace HR.DAL
             string sql =
                 "INSERT INTO Missions (EmployeeId, StartDate, StartTime, EndDate, EndTime, Location, Purpose, IsExemptAtt, Status, CreatedAt, CreatedBy) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', Now(), ?)";
-            return Db.ExecuteInTransaction(delegate(OleDbConnection connection, OleDbTransaction transaction)
+            return Db.ExecuteInTransaction(delegate(DbConnection connection, DbTransaction transaction)
             {
-                using (OleDbCommand command = new OleDbCommand(sql, connection, transaction))
+                using (DbCommand command = Db.CreateCommand(sql, connection, transaction))
                 {
-                    command.Parameters.Add(Db.P(mission.EmployeeId ?? 0));
-                    command.Parameters.Add(Db.PDateRequired(mission.StartDate));
-                    command.Parameters.Add(Db.P(mission.StartTime ?? string.Empty));
-                    command.Parameters.Add(Db.PDateRequired(mission.EndDate));
-                    command.Parameters.Add(Db.P(mission.EndTime ?? string.Empty));
-                    command.Parameters.Add(Db.P(mission.Location ?? string.Empty));
-                    command.Parameters.Add(Db.P(mission.Purpose ?? string.Empty));
-                    command.Parameters.Add(Db.PBool(mission.IsExemptAtt));
-                    command.Parameters.Add(Db.PNullableId(createdBy));
+                    Db.Add(command, Db.P(mission.EmployeeId ?? 0));
+                    Db.Add(command, Db.PDateRequired(mission.StartDate));
+                    Db.Add(command, Db.P(mission.StartTime ?? string.Empty));
+                    Db.Add(command, Db.PDateRequired(mission.EndDate));
+                    Db.Add(command, Db.P(mission.EndTime ?? string.Empty));
+                    Db.Add(command, Db.P(mission.Location ?? string.Empty));
+                    Db.Add(command, Db.P(mission.Purpose ?? string.Empty));
+                    Db.Add(command, Db.PBool(mission.IsExemptAtt));
+                    Db.Add(command, Db.PNullableId(createdBy));
                     command.ExecuteNonQuery();
                 }
-                using (OleDbCommand identity = new OleDbCommand("SELECT @@IDENTITY", connection, transaction))
+                using (DbCommand identity = Db.CreateCommand("SELECT @@IDENTITY", connection, transaction))
                 {
                     return Convert.ToInt32(identity.ExecuteScalar());
                 }

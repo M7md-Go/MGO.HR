@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using HR.BLL;
 using HR.Helpers;
 
 namespace HR.UI.UI
@@ -19,6 +20,7 @@ namespace HR.UI.UI
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(520, 430);
+            Theme.ApplyMinimumSize(this);
 
             Panel header = new Panel();
             header.Dock = DockStyle.Top;
@@ -38,7 +40,7 @@ namespace HR.UI.UI
             subtitle.Dock = DockStyle.Bottom;
             subtitle.Height = 26;
             subtitle.TextAlign = ContentAlignment.MiddleCenter;
-            subtitle.ForeColor = Color.FromArgb(214, 226, 244);
+            subtitle.ForeColor = Theme.HeaderTextMuted;
             subtitle.Font = Theme.Font(9.5f);
             header.Controls.Add(subtitle);
 
@@ -50,6 +52,15 @@ namespace HR.UI.UI
             info.BackColor = Color.White;
             info.Font = Theme.Font(9.75f);
             Version version = typeof(FrmMain).Assembly.GetName().Version;
+            string licenseLine;
+            try
+            {
+                licenseLine = LicenseBLL.StatusLine();
+            }
+            catch (Exception)
+            {
+                licenseLine = null; // the About dialog must open even if the licence state cannot be read
+            }
             info.Text =
                 "نظام Modern Time لإدارة الموارد البشرية والحضور والانصراف.\r\n" +
                 "\r\n" +
@@ -64,6 +75,7 @@ namespace HR.UI.UI
                 "\r\n" +
                 "البنية التقنية: C# / WinForms / .NET Framework 4.0\r\n" +
                 "قاعدة البيانات: Microsoft Access (Jet OLEDB 4.0)\r\n" +
+                (licenseLine == null ? "\r\n" : licenseLine + "\r\n\r\n") +
                 "\r\n" +
                 "المطور: M7md-Go\r\n" +
                 "github.com/M7md-Go/MGO.HR";
@@ -80,6 +92,7 @@ namespace HR.UI.UI
             btnClose.Left = 16;
             btnClose.Top = 8;
             btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnClose);
             buttons.Controls.Add(btnClose);
 
             Button btnRepo = new Button();
@@ -101,6 +114,7 @@ namespace HR.UI.UI
                     Theme.ShowError("لم يتم فتح الرابط. افتح المتصفح يدويًا: https://github.com/M7md-Go/MGO.HR");
                 }
             };
+            Theme.StyleSecondaryButton(btnRepo);
             buttons.Controls.Add(btnRepo);
 
             Controls.Add(info);

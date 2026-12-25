@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -21,12 +23,15 @@ namespace HR.UI.UI
         private Button _btnDelete;
         private DataGridView _grid;
         private List<LongLeaveType> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLongLeaveTypes()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "أنواع الإجازات طويلة المدة";
             ClientSize = new Size(940, 540);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -53,27 +58,33 @@ namespace HR.UI.UI
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(_btnRefresh);
             _btnRefresh.Click += delegate { Reload(); };
 
             _btnAdd = new Button();
             _btnAdd.Text = "نوع جديد";
             _btnAdd.Height = 30;
+            Theme.StyleSecondaryButton(_btnAdd);
             _btnAdd.Click += delegate { OnAddClick(); };
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
             _btnEdit.Height = 30;
+            Theme.StyleSecondaryButton(_btnEdit);
             _btnEdit.Click += delegate { OnEditClick(); };
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
             _btnDelete.Height = 30;
+            Theme.StyleDangerButton(_btnDelete);
             _btnDelete.Click += delegate { OnDeleteClick(); };
 
             toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_btnAdd);
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -104,7 +115,9 @@ namespace HR.UI.UI
             gridMenu.Items.Add(miPrint);
             _grid.ContextMenuStrip = gridMenu;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد أنواع إجازات طويلة معرّفة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -152,6 +165,8 @@ namespace HR.UI.UI
                     row.Cells["Active"].Value = type.IsActive == true ? "نشط" : "معطّل";
                     row.Cells["Notes"].Value = type.Notes;
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

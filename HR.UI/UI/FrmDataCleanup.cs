@@ -22,13 +22,14 @@ namespace HR.UI.UI
 
         public FrmDataCleanup()
         {
-            Theme.Apply(this);
+            Theme.Apply(this, false); // MDI child (FrmMain.OpenModule "dbcleanup"): mirrored layout is not applied — RTL flow comes from the containers (fix: screen rendered invisible inside the MDI parent)
             Text = "تنظيف بيانات السجلات القديمة";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MinimizeBox = false;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(520, 430);
+            Theme.ApplyMinimumSize(this);
 
             Label lblTitle = new Label();
             lblTitle.Text = "حذف سجلات العمليات التشغيلية القديمة (بصمات خام / عمليات / دخول)";
@@ -67,7 +68,8 @@ namespace HR.UI.UI
             btnRun.Text = "تنظيف باتَّخاذ نسخة الأمان";
             btnRun.Location = new Point(155, 360);
             btnRun.Size = new Size(200, 36);
-            btnRun.Click += delegate { OnRunClick(); };
+            Theme.StylePrimaryButton(btnRun);
+            btnRun.Click += delegate { Theme.RunBusy(btnRun, OnRunClick); };
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
@@ -75,6 +77,7 @@ namespace HR.UI.UI
             btnCancel.Size = new Size(120, 36);
             btnCancel.DialogResult = DialogResult.Cancel;
 
+            Theme.StyleSecondaryButton(btnCancel);
             Controls.Add(lblTitle);
             Controls.Add(lblTables);
             Controls.Add(_listTables);

@@ -82,8 +82,31 @@ namespace HR.UI.UI
                 string[] cells = new string[visibleColumns.Count];
                 for (int c = 0; c < visibleColumns.Count; c++)
                 {
-                    object value = row.Cells[visibleColumns[c]].Value;
-                    cells[c] = value != null ? value.ToString() : string.Empty;
+                    DataGridViewCell cell = row.Cells[visibleColumns[c]];
+                    // Combo columns (monthly-schedule day cells) carry the
+                    // underlying ShiftId in Value while the grid displays the
+                    // ShiftCode via DisplayMember — printing the raw Value put
+                    // numbers on the A3 sheet. FormattedValue is exactly the
+                    // displayed text for every cell kind; fall back to the raw
+                    // value when formatting is unavailable (virtual rows).
+                    string text;
+                    try
+                    {
+                        object formatted = cell.FormattedValue;
+                        text = formatted != null ? formatted.ToString() : null;
+                    }
+                    catch (Exception)
+                    {
+                        // Display-only fallback: never let formatting edge cases
+                        // abort the print preview; show the raw value instead.
+                        text = null;
+                    }
+                    if (text == null)
+                    {
+                        object raw = cell.Value;
+                        text = raw != null ? raw.ToString() : string.Empty;
+                    }
+                    cells[c] = text;
                 }
                 rows.Add(cells);
             }
@@ -161,7 +184,7 @@ namespace HR.UI.UI
             rtl.Trimming = StringTrimming.EllipsisCharacter;
 
             using (SolidBrush black = new SolidBrush(Color.Black))
-            using (SolidBrush subFore = new SolidBrush(Color.FromArgb(90, 100, 115)))
+            using (SolidBrush subFore = new SolidBrush(Theme.PrintSubHeaderText))
             {
                 // -- header band: logos at both edges, centered title stack --
                 DrawLogoZone(graphics, state.Profile.LogosRight, state, bounds, false);
@@ -230,11 +253,11 @@ namespace HR.UI.UI
                 {
                     float width = widths[c];
                     RectangleF cell = new RectangleF(xRight - width, cursorY, width, state.RowHeight);
-                    using (SolidBrush fore = new SolidBrush(Color.FromArgb(45, 55, 70)))
+                    using (SolidBrush fore = new SolidBrush(Theme.BodyTextColor))
                     {
                         graphics.DrawString(cells[c], state.CellFont, fore, cell, rtl);
                     }
-                    using (Pen line = new Pen(Color.FromArgb(210, 218, 228)))
+                    using (Pen line = new Pen(Theme.RuleLineColor))
                     {
                         graphics.DrawLine(line, cell.Left, cell.Top, cell.Left, cell.Bottom);
                         graphics.DrawLine(line, cell.Left, cell.Bottom, cell.Right, cell.Bottom);
@@ -244,7 +267,7 @@ namespace HR.UI.UI
                 cursorY += state.RowHeight;
             }
 
-            using (SolidBrush footerFore = new SolidBrush(Color.FromArgb(110, 120, 135)))
+            using (SolidBrush footerFore = new SolidBrush(Theme.ChartLabelText))
             {
                 StringFormat center = new StringFormat();
                 center.Alignment = StringAlignment.Center;
@@ -266,8 +289,8 @@ namespace HR.UI.UI
             if (!args.HasMorePages && state.ApprovalBoxes != null && state.ApprovalBoxes.Length > 0)
             {
                 // approval-chain boxes across the bottom of the last page (RTL: first label at the right)
-                using (SolidBrush boxFore = new SolidBrush(Color.FromArgb(60, 70, 85)))
-                using (Pen boxLine = new Pen(Color.FromArgb(140, 150, 165)))
+                using (SolidBrush boxFore = new SolidBrush(Theme.PrintBoxText))
+                using (Pen boxLine = new Pen(Theme.MutedTextColor))
                 {
                     StringFormat boxFormat = new StringFormat();
                     boxFormat.Alignment = StringAlignment.Center;
@@ -286,8 +309,8 @@ namespace HR.UI.UI
             if (!args.HasMorePages && state.Profile.ShowSignature && state.ApprovalBoxes == null)
             {
                 // signature area on the last page only, just above the footer
-                using (SolidBrush sigFore = new SolidBrush(Color.FromArgb(60, 70, 85)))
-                using (Pen sigLine = new Pen(Color.FromArgb(140, 150, 165)))
+                using (SolidBrush sigFore = new SolidBrush(Theme.PrintBoxText))
+                using (Pen sigLine = new Pen(Theme.MutedTextColor))
                 {
                     StringFormat rightAligned = new StringFormat();
                     rightAligned.Alignment = StringAlignment.Near;

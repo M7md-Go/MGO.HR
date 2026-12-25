@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -27,13 +29,15 @@ namespace HR.UI.UI
         private Button _btnExecute;
         private Button _btnItems;
         private DataGridView _grid;
-        private Dictionary<int, string> _userNames;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmScheduleChanges()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "طلبات تعديل الورديات (بعد الاعتماد)";
             ClientSize = new Size(900, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -49,7 +53,7 @@ namespace HR.UI.UI
 
             FlowLayoutPanel toolbar = new FlowLayoutPanel();
             toolbar.Dock = DockStyle.Top;
-            toolbar.Height = 46;
+            toolbar.Height = 52;
             toolbar.BackColor = Theme.ToolbarColor;
             toolbar.FlowDirection = FlowDirection.LeftToRight;
             toolbar.WrapContents = false;
@@ -73,33 +77,33 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnNew = new Button();
             _btnNew.Text = "طلب جديد";
-            _btnNew.Height = 30;
             _btnNew.Click += delegate { OnNewClick(); };
+            Theme.StyleSecondaryButton(_btnNew);
 
             _btnDecideApprove = new Button();
             _btnDecideApprove.Text = "اعتماد الطلب";
-            _btnDecideApprove.Height = 30;
             _btnDecideApprove.Click += delegate { OnDecideClick(true); };
+            Theme.StyleSecondaryButton(_btnDecideApprove);
 
             _btnDecideReject = new Button();
             _btnDecideReject.Text = "رفض الطلب";
-            _btnDecideReject.Height = 30;
             _btnDecideReject.Click += delegate { OnDecideClick(false); };
+            Theme.StyleSecondaryButton(_btnDecideReject);
 
             _btnExecute = new Button();
             _btnExecute.Text = "تنفيذ";
-            _btnExecute.Height = 30;
             _btnExecute.Click += delegate { OnExecuteClick(); };
+            Theme.StyleSecondaryButton(_btnExecute);
 
             _btnItems = new Button();
             _btnItems.Text = "عرض البنود";
-            _btnItems.Height = 30;
             _btnItems.Click += delegate { OnItemsClick(); };
+            Theme.StyleSecondaryButton(_btnItems);
 
             toolbar.Controls.Add(lblStatus);
             toolbar.Controls.Add(_cboStatus);
@@ -109,6 +113,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnDecideReject);
             toolbar.Controls.Add(_btnExecute);
             toolbar.Controls.Add(_btnItems);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -130,7 +136,9 @@ namespace HR.UI.UI
             AddColumn("DecideReason", "سبب القرار", 160);
             AddColumn("CreatedAt", "أُنشئ في", 120);
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد طلبات تغيير للجدول الشهري في هذة الحالة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -164,14 +172,6 @@ namespace HR.UI.UI
         {
             try
             {
-                if (_userNames == null)
-                {
-                    _userNames = new Dictionary<int, string>();
-                    foreach (UserView user in UserBLL.ListUsers())
-                    {
-                        _userNames[user.UserId] = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName;
-                    }
-                }
                 string statusKey = StatusKeyFromIndex(_cboStatus.SelectedIndex < 0 ? 0 : _cboStatus.SelectedIndex);
                 List<ScheduleChangeRequest> requests = ScheduleChangeBLL.List(statusKey);
                 _grid.Rows.Clear();
@@ -184,11 +184,13 @@ namespace HR.UI.UI
                     row.Cells["Month"].Value = request.YearVal + "-" + request.MonthVal.ToString("00");
                     row.Cells["Status"].Value = ScheduleChangeBLL.StatusAr(request.Status);
                     row.Cells["Reason"].Value = request.Reason;
-                    row.Cells["RequestedBy"].Value = UserName(request.RequestedBy);
-                    row.Cells["DecidedBy"].Value = UserName(request.DecidedBy);
+                    row.Cells["RequestedBy"].Value = UserNames.For(request.RequestedBy);
+                    row.Cells["DecidedBy"].Value = UserNames.For(request.DecidedBy);
                     row.Cells["DecideReason"].Value = request.DecideReason;
                     row.Cells["CreatedAt"].Value = request.CreatedAt == null ? "" : request.CreatedAt.Value.ToString("yyyy-MM-dd HH:mm");
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {
@@ -199,15 +201,6 @@ namespace HR.UI.UI
                 Logger.LogError(unexpected, "FrmScheduleChanges.Reload");
                 Theme.ShowError("حدث خطأ أثناء تحميل الطلبات.");
             }
-        }
-
-        private string UserName(int? userId)
-        {
-            if (userId == null || _userNames == null || !_userNames.ContainsKey(userId.Value))
-            {
-                return "";
-            }
-            return _userNames[userId.Value];
         }
 
         private ScheduleChangeRequest SelectedRequest()
@@ -259,7 +252,7 @@ namespace HR.UI.UI
                 string reason = null;
                 if (!approve)
                 {
-                    reason = DecideDialog.Show(this, "سبب رفض الطلب", "سبب الرفض (إلزامي):", "رفض الطلب");
+                    reason = ReasonDialog.Show(this, "سبب رفض الطلب", "سبب الرفض (إلزامي):", "رفض الطلب");
                     if (reason == null)
                     {
                         return;
@@ -387,76 +380,6 @@ namespace HR.UI.UI
             return "#" + shiftId.Value;
         }
 
-        /// <summary>Modal mandatory-reason input used for rejections.</summary>
-        private class DecideDialog : Form
-        {
-            private TextBox _txtReason;
-            private bool _confirmed;
-
-            private DecideDialog(string title, string labelText, string okText)
-            {
-                Theme.Apply(this);
-                Text = title;
-                ClientSize = new Size(440, 155);
-                StartPosition = FormStartPosition.CenterParent;
-                FormBorderStyle = FormBorderStyle.FixedDialog;
-                MinimizeBox = false;
-                MaximizeBox = false;
-                ShowInTaskbar = false;
-
-                Label lblReason = new Label();
-                lblReason.Text = labelText;
-                lblReason.Location = new Point(16, 14);
-                lblReason.Size = new Size(408, 22);
-
-                _txtReason = new TextBox();
-                _txtReason.Location = new Point(16, 44);
-                _txtReason.Size = new Size(408, 26);
-                _txtReason.MaxLength = 300;
-
-                Button btnOk = new Button();
-                btnOk.Text = okText;
-                btnOk.Location = new Point(294, 90);
-                btnOk.Size = new Size(130, 32);
-                btnOk.Click += delegate
-                {
-                    if (string.IsNullOrWhiteSpace(_txtReason.Text))
-                    {
-                        Theme.ShowError("السبب إلزامي.");
-                        return;
-                    }
-                    _confirmed = true;
-                    Close();
-                };
-
-                Button btnCancel = new Button();
-                btnCancel.Text = "إلغاء";
-                btnCancel.Location = new Point(16, 90);
-                btnCancel.Size = new Size(130, 32);
-                btnCancel.DialogResult = DialogResult.Cancel;
-
-                Controls.Add(lblReason);
-                Controls.Add(_txtReason);
-                Controls.Add(btnOk);
-                Controls.Add(btnCancel);
-                AcceptButton = btnOk;
-                CancelButton = btnCancel;
-            }
-
-            public static string Show(IWin32Window owner, string title, string labelText, string okText)
-            {
-                using (DecideDialog dialog = new DecideDialog(title, labelText, okText))
-                {
-                    dialog.ShowDialog(owner);
-                    if (!dialog._confirmed)
-                    {
-                        return null;
-                    }
-                    return dialog._txtReason.Text.Trim();
-                }
-            }
-        }
-
         /// <summary>Modal creator for a balanced group of shift-change items.</summary>
         private class CreateDialog : Form
         {
@@ -481,6 +404,7 @@ namespace HR.UI.UI
                 Theme.Apply(this);
                 Text = "طلب تعديل ورديات — مجموعة بنود متوازنة";
                 ClientSize = new Size(700, 620);
+                Theme.ApplyMinimumSize(this);
                 StartPosition = FormStartPosition.CenterParent;
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MinimizeBox = false;
@@ -519,12 +443,12 @@ namespace HR.UI.UI
                 _txtEmployee = new TextBox();
                 _txtEmployee.Width = 150;
                 _lblEmployeeName = MakeLabel("");
-                _lblEmployeeName.ForeColor = Theme.HeaderTextColor;
+                _lblEmployeeName.ForeColor = Theme.BodyTextColor;
 
                 _btnResolve = new Button();
                 _btnResolve.Text = "تحديد الموظف";
-                _btnResolve.Height = 30;
                 _btnResolve.Click += delegate { ResolveEmployee(); };
+                Theme.StyleSecondaryButton(_btnResolve);
 
                 Label lblDay = MakeLabel("اليوم:");
                 _numDay = new NumericUpDown();
@@ -539,18 +463,18 @@ namespace HR.UI.UI
 
                 _btnAddItem = new Button();
                 _btnAddItem.Text = "إضافة بند";
-                _btnAddItem.Height = 30;
                 _btnAddItem.Click += delegate { OnAddItemClick(); };
+                Theme.StyleSecondaryButton(_btnAddItem);
 
                 _btnRemoveItem = new Button();
                 _btnRemoveItem.Text = "حذف البند المحدد";
-                _btnRemoveItem.Height = 30;
                 _btnRemoveItem.Click += delegate { OnRemoveItemClick(); };
+                Theme.StyleSecondaryButton(_btnRemoveItem);
 
                 _btnOk = new Button();
                 _btnOk.Text = "إرسال الطلب";
-                _btnOk.Height = 30;
                 _btnOk.Click += delegate { OnOkClick(); };
+                Theme.StyleSecondaryButton(_btnOk);
 
                 top.Controls.Add(lblYear);
                 top.Controls.Add(_numYear);
@@ -644,27 +568,30 @@ namespace HR.UI.UI
                 }
             }
 
+            /// <summary>
+            /// Shared EmployeeResolve.FromText (Phase 3, R-01): exact code
+            /// first, unique name, explicit ambiguity error. Shift-change
+            /// requests target active staff only, so an archived match is
+            /// rejected here (preserving this window’s original rule) while
+            /// the shared resolver keeps its own general semantics.
+            /// </summary>
             private void ResolveEmployee()
             {
                 try
                 {
-                    string text = (_txtEmployee.Text ?? string.Empty).Trim();
-                    if (text.Length == 0)
+                    string resolveError;
+                    Employee resolved = EmployeeResolve.FromText(_txtEmployee.Text, out resolveError);
+                    if (resolved == null)
                     {
-                        Theme.ShowInfo("اكتب رقم الموظف أو اسمه أولاً.");
+                        Theme.ShowInfo(resolveError ?? "اكتب رقم الموظف أو اسمه أولاً.");
                         return;
                     }
-                    EmployeeSearchFilter filter = new EmployeeSearchFilter();
-                    filter.Text = text;
-                    filter.IncludeArchived = false;
-                    filter.PageSize = 1;
-                    List<Employee> matches = EmployeeBLL.Search(filter);
-                    if (matches.Count == 0)
+                    if (resolved.IsDeleted == true)
                     {
                         Theme.ShowInfo("لم يتم العثور على موظف مطابق.");
                         return;
                     }
-                    _employee = EmployeeBLL.GetById(matches[0].EmployeeId);
+                    _employee = EmployeeBLL.GetById(resolved.EmployeeId);
                     _lblEmployeeName.Text = _employee.EmployeeCode + " - " + _employee.FullNameAr;
                 }
                 catch (BusinessException expected)
@@ -720,7 +647,7 @@ namespace HR.UI.UI
                     row.Cells[1].Value = day;
                     row.Cells[2].Value = newShift.ShiftCode + " (" + newShift.ShiftName + ")";
                     row.Cells[2].Tag = newShiftId;
-                    row.Cells[3].Value = (newShift.DurationHrs ?? newShift.NormalHours ?? 8f).ToString("0.#");
+                    row.Cells[3].Value = ShiftBLL.EffectiveHours(newShift).ToString("0.#");
                     UpdateBalance();
                 }
                 catch (BusinessException expected)
@@ -774,13 +701,13 @@ namespace HR.UI.UI
                             Shift oldShift;
                             if (_month.Shifts.TryGetValue(oldShiftId, out oldShift))
                             {
-                                oldHours += oldShift.DurationHrs ?? oldShift.NormalHours ?? 8f;
+                                oldHours += ShiftBLL.EffectiveHours(oldShift);
                             }
                         }
                         Shift newShift;
                         if (_month.Shifts.TryGetValue((int)newShiftIdRaw, out newShift))
                         {
-                            newHours += newShift.DurationHrs ?? newShift.NormalHours ?? 8f;
+                            newHours += ShiftBLL.EffectiveHours(newShift);
                         }
                     }
                     _lblBalance.Text = "مجموع القديم: " + oldHours.ToString("0.#") + " ساعة — مجموع الجديد: " +

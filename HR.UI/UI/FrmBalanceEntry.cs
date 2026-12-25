@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -30,12 +32,14 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<LeaveType> _types;
         private List<Employee> _rows;
+        private Label _lblCount;
 
         public FrmBalanceEntry()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "إدخال أرصدة الموظفين (فردي أو جماعي)";
             ClientSize = new Size(900, 580);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -101,21 +105,34 @@ namespace HR.UI.UI
             _btnLoad = new Button();
             _btnLoad.Text = "تحميل الموظفين";
             _btnLoad.Height = 30;
+            Theme.StylePrimaryButton(_btnLoad);
             _btnLoad.Click += delegate { LoadEmployees(); };
+            _txtFilter.KeyDown += delegate(object sender, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    LoadEmployees();
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
+            };
 
             _btnCheckAll = new Button();
             _btnCheckAll.Text = "تحديد الكل";
             _btnCheckAll.Height = 30;
+            Theme.StyleSecondaryButton(_btnCheckAll);
             _btnCheckAll.Click += delegate { SetAllChecks(true); };
 
             _btnClearAll = new Button();
             _btnClearAll.Text = "إلغاء التحديد";
             _btnClearAll.Height = 30;
+            Theme.StyleSecondaryButton(_btnClearAll);
             _btnClearAll.Click += delegate { SetAllChecks(false); };
 
             _btnSave = new Button();
             _btnSave.Text = "حفظ الدفعة";
             _btnSave.Height = 30;
+            Theme.StyleSuccessButton(_btnSave);
             _btnSave.Click += delegate { OnSaveClick(); };
 
             toolbar.Controls.Add(lblYear);
@@ -129,6 +146,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnCheckAll);
             toolbar.Controls.Add(_btnClearAll);
             toolbar.Controls.Add(_btnSave);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -239,6 +258,7 @@ namespace HR.UI.UI
                     _grid.Rows.Add(false, employee.EmployeeCode,
                         employee.FullNameAr, dept, employee.Status);
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
                 if (_rows.Count == 0)
                 {
                     Theme.ShowInfo("لا يوجد موظفون مطابقون لبحثك.");

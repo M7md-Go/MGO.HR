@@ -19,12 +19,15 @@ namespace HR.UI.UI
     {
         private DataGridView _grid;
         private List<Role> _roles;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmRoles()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "إدارة الأدوار";
             ClientSize = new Size(640, 500);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -52,26 +55,32 @@ namespace HR.UI.UI
             btnAdd.Text = "دور جديد";
             btnAdd.Height = 30;
             btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(btnAdd);
 
             Button btnRename = new Button();
             btnRename.Text = "إعادة تسمية";
             btnRename.Height = 30;
             btnRename.Click += delegate { OnRenameClick(); };
+            Theme.StyleSecondaryButton(btnRename);
 
             Button btnDelete = new Button();
             btnDelete.Text = "حذف";
             btnDelete.Height = 30;
             btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(btnDelete);
 
             Button btnPermissions = new Button();
             btnPermissions.Text = "منح الصلاحيات…";
             btnPermissions.Height = 30;
             btnPermissions.Click += delegate { OnPermissionsClick(); };
+            Theme.StyleSecondaryButton(btnPermissions);
 
             toolbar.Controls.Add(btnAdd);
             toolbar.Controls.Add(btnRename);
             toolbar.Controls.Add(btnDelete);
             toolbar.Controls.Add(btnPermissions);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -82,7 +91,9 @@ namespace HR.UI.UI
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _grid.CellDoubleClick += delegate { OnRenameClick(); };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد أدوار معرّفة.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -118,6 +129,8 @@ namespace HR.UI.UI
                     row.Cells["Kind"].Value = role.IsAdmin == true ? "مدمج (مشرف)" : "عادي";
                     row.Cells["Users"].Value = UserBLL.CountUsersInRole(role.RoleId).ToString();
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (BusinessException expected)
             {

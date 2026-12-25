@@ -7,6 +7,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -31,12 +33,15 @@ namespace HR.UI.UI
         private Button _btnDiagnose;
         private DataGridView _grid;
         private List<Device> _rows;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmDevices()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "أجهزة البصمة ZKTeco";
             ClientSize = new Size(1000, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -68,58 +73,58 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnAdd = new Button();
             _btnAdd.Text = "إضافة جهاز";
-            _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnToggle = new Button();
             _btnToggle.Text = "تفعيل / تعطيل";
-            _btnToggle.Height = 30;
             _btnToggle.Click += delegate { OnToggleClick(); };
+            Theme.StyleSecondaryButton(_btnToggle);
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
-            _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleSecondaryButton(_btnDelete);
 
             _btnTest = new Button();
             _btnTest.Text = "اختبار الاتصال";
-            _btnTest.Height = 30;
             _btnTest.Click += delegate { OnTestClick(); };
+            Theme.StyleSecondaryButton(_btnTest);
 
             _btnUsers = new Button();
             _btnUsers.Text = "مستخدمو الجهاز";
-            _btnUsers.Height = 30;
             _btnUsers.Click += delegate { OnUsersClick(); };
+            Theme.StyleSecondaryButton(_btnUsers);
 
             _btnDownload = new Button();
             _btnDownload.Text = "تنزيل السجلات";
-            _btnDownload.Height = 30;
             _btnDownload.Click += delegate { OnDownloadClick(); };
+            Theme.StyleSecondaryButton(_btnDownload);
 
             _btnDownloadAll = new Button();
             _btnDownloadAll.Text = "تنزيل الكل";
-            _btnDownloadAll.Height = 30;
             _btnDownloadAll.Click += delegate { OnDownloadAllClick(); };
+            Theme.StyleSecondaryButton(_btnDownloadAll);
 
             _btnLogs = new Button();
             _btnLogs.Text = "عرض السجلات الخام";
-            _btnLogs.Height = 30;
             _btnLogs.Click += delegate { OnLogsClick(); };
+            Theme.StyleSecondaryButton(_btnLogs);
 
             _btnDiagnose = new Button();
             _btnDiagnose.Text = "فحص الأجهزة";
-            _btnDiagnose.Height = 30;
             _btnDiagnose.Click += delegate { OnDiagnoseClick(); };
+            Theme.StyleSecondaryButton(_btnDiagnose);
 
             toolbar.Controls.Add(_chkIncludeInactive);
             toolbar.Controls.Add(_btnRefresh);
@@ -133,6 +138,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnDownload);
             toolbar.Controls.Add(_btnDownloadAll);
             toolbar.Controls.Add(_btnLogs);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -142,7 +149,9 @@ namespace HR.UI.UI
             _grid.AllowUserToDeleteRows = false;
             _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد أجهزة بصمة مسجلة — أضف جهازًا جديدًا للبدء.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -215,6 +224,8 @@ namespace HR.UI.UI
                     row.Cells["LastStatus"].Value = TranslateStatus(device.LastStatus);
                     row.Cells["IsActive"].Value = device.IsActive == true ? "نعم" : "لا";
                 }
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
             }
             catch (Exception unexpected)
             {

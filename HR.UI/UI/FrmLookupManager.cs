@@ -6,6 +6,8 @@ using HR.BLL;
 using HR.Entities;
 using HR.Helpers;
 
+
+using AppContext = HR.Helpers.AppContext;
 namespace HR.UI.UI
 {
     /// <summary>
@@ -51,12 +53,15 @@ namespace HR.UI.UI
         private DataGridView _grid;
         private List<LookupRow> _rows;
         private Dictionary<int, string> _parentNames;
+        private Label _lblCount;
+        private Label _lblEmpty;
 
         public FrmLookupManager()
         {
             Theme.Apply(this, false); // MDI child: mirrored layout is not applied — RTL flow comes from the containers
             Text = "الهيكل التنظيمي";
             ClientSize = new Size(900, 560);
+            Theme.ApplyMinimumSize(this);
             StartPosition = FormStartPosition.CenterParent;
 
             Panel header = new Panel();
@@ -72,11 +77,11 @@ namespace HR.UI.UI
 
             FlowLayoutPanel toolbar = new FlowLayoutPanel();
             toolbar.Dock = DockStyle.Top;
-            toolbar.Height = 46;
             toolbar.BackColor = Theme.ToolbarColor;
             // FlowLayoutPanel: RTL=Yes (inherited from the form) already reverses the flow;
             // an explicit RightToLeft cancelled that reversal and rendered the bar left-to-right.
             toolbar.FlowDirection = FlowDirection.LeftToRight;
+            toolbar.Height = 52;
             toolbar.Padding = new Padding(6, 8, 6, 4);
 
             Label lblTable = new Label();
@@ -102,28 +107,28 @@ namespace HR.UI.UI
 
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
-            _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnAdd = new Button();
             _btnAdd.Text = "إضافة";
-            _btnAdd.Height = 30;
             _btnAdd.Click += OnAddClick;
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
-            _btnEdit.Height = 30;
             _btnEdit.Click += OnEditClick;
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnToggle = new Button();
             _btnToggle.Text = "تعطيل / تفعيل";
-            _btnToggle.Height = 30;
             _btnToggle.Click += OnToggleClick;
+            Theme.StyleSecondaryButton(_btnToggle);
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
-            _btnDelete.Height = 30;
             _btnDelete.Click += OnDeleteClick;
+            Theme.StyleSecondaryButton(_btnDelete);
 
             toolbar.Controls.Add(lblTable);
             toolbar.Controls.Add(_cboTable);
@@ -133,6 +138,8 @@ namespace HR.UI.UI
             toolbar.Controls.Add(_btnEdit);
             toolbar.Controls.Add(_btnToggle);
             toolbar.Controls.Add(_btnDelete);
+            _lblCount = ListScreens.CreateCountLabel();
+            toolbar.Controls.Add(_lblCount);
 
             _grid = new DataGridView();
             Theme.StyleGrid(_grid);
@@ -145,7 +152,9 @@ namespace HR.UI.UI
                 }
             };
 
+            _lblEmpty = ListScreens.CreateEmptyLabel("لا توجد سجلات في هذا الجدول.");
             Controls.Add(_grid);
+            Controls.Add(_lblEmpty);
             Controls.Add(toolbar);
             Controls.Add(header);
 
@@ -261,6 +270,8 @@ namespace HR.UI.UI
             _grid.Rows.Clear();
             if (_rows == null)
             {
+                ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+                ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
                 return;
             }
             foreach (LookupRow row in _rows)
@@ -282,6 +293,8 @@ namespace HR.UI.UI
                     _grid.Rows[index].Cells[3].Style.ForeColor = Theme.StatusWarn;
                 }
             }
+            ListScreens.UpdateCount(_lblCount, _grid.Rows.Count);
+            ListScreens.UpdateEmpty(_lblEmpty, _grid, _grid.Rows.Count);
         }
 
         private void OnAddClick(object sender, EventArgs args)
@@ -438,37 +451,35 @@ namespace HR.UI.UI
                 MinimizeBox = false;
                 MaximizeBox = false;
                 StartPosition = FormStartPosition.CenterParent;
-                ClientSize = new Size(420, 190);
+                ClientSize = new Size(420, 210);
+                Theme.ApplyMinimumSize(this);
 
                 Label lblCode = new Label();
                 lblCode.Text = "الكود *:";
-                lblCode.Location = new Point(20, 22);
-                lblCode.Size = new Size(110, 22);
+                Theme.StyleFieldLabel(lblCode);
 
                 _txtCode = new TextBox();
-                _txtCode.Location = new Point(135, 18);
-                _txtCode.Size = new Size(260, 26);
+                Theme.StyleInput(_txtCode);
+                _txtCode.Anchor = AnchorStyles.Left | AnchorStyles.Right;
                 _txtCode.RightToLeft = RightToLeft.No;
                 _txtCode.MaxLength = 20;
 
                 Label lblName = new Label();
                 lblName.Text = "الاسم *:";
-                lblName.Location = new Point(20, 57);
-                lblName.Size = new Size(110, 22);
+                Theme.StyleFieldLabel(lblName);
 
                 _txtName = new TextBox();
-                _txtName.Location = new Point(135, 53);
-                _txtName.Size = new Size(260, 26);
+                Theme.StyleInput(_txtName);
+                _txtName.Anchor = AnchorStyles.Left | AnchorStyles.Right;
                 _txtName.MaxLength = 150;
 
                 _lblParent = new Label();
                 _lblParent.Text = "الأصل:";
-                _lblParent.Location = new Point(20, 92);
-                _lblParent.Size = new Size(110, 22);
+                Theme.StyleFieldLabel(_lblParent);
 
                 _cboParent = new ComboBox();
-                _cboParent.Location = new Point(135, 88);
-                _cboParent.Size = new Size(260, 26);
+                Theme.StyleInput(_cboParent);
+                _cboParent.Anchor = AnchorStyles.Left | AnchorStyles.Right;
                 _cboParent.DropDownStyle = ComboBoxStyle.DropDownList;
 
                 if (_hasParent)
@@ -489,30 +500,55 @@ namespace HR.UI.UI
 
                 _chkActive = new CheckBox();
                 _chkActive.Text = "نشط";
-                _chkActive.Location = new Point(135, 123);
                 _chkActive.AutoSize = true;
 
                 Button btnOk = new Button();
                 btnOk.Text = "حفظ";
-                btnOk.Location = new Point(150, 155);
-                btnOk.Size = new Size(110, 28);
+                btnOk.Width = 110;
                 btnOk.Click += OnOkClick;
+                Theme.StylePrimaryButton(btnOk);
 
                 Button btnCancel = new Button();
                 btnCancel.Text = "إلغاء";
-                btnCancel.Location = new Point(270, 155);
-                btnCancel.Size = new Size(110, 28);
+                btnCancel.Width = 110;
                 btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; };
+                Theme.StyleSecondaryButton(btnCancel);
 
-                Controls.Add(lblCode);
-                Controls.Add(_txtCode);
-                Controls.Add(lblName);
-                Controls.Add(_txtName);
-                Controls.Add(_lblParent);
-                Controls.Add(_cboParent);
-                Controls.Add(_chkActive);
-                Controls.Add(btnOk);
-                Controls.Add(btnCancel);
+                // phase 08 layout: absolute coordinates replaced by a two-column
+                // table (label 110px / control stretch), same pattern as
+                // FrmLeaveEdit. Same visual order as the old coordinates in the
+                // mirrored dialog: labels render at the right edge; the save
+                // button stays at the right and cancel at the left, exactly as
+                // before. Validation/BLL behavior is untouched.
+                TableLayoutPanel grid = new TableLayoutPanel();
+                grid.Dock = DockStyle.Fill;
+                grid.ColumnCount = 2;
+                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
+                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+                grid.RowCount = 5;
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+                grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+                grid.Padding = new Padding(20, 14, 20, 10);
+
+                grid.Controls.Add(lblCode, 0, 0);
+                grid.Controls.Add(_txtCode, 1, 0);
+                grid.Controls.Add(lblName, 0, 1);
+                grid.Controls.Add(_txtName, 1, 1);
+                grid.Controls.Add(_lblParent, 0, 2);
+                grid.Controls.Add(_cboParent, 1, 2);
+                grid.Controls.Add(_chkActive, 1, 3);
+
+                FlowLayoutPanel buttons = new FlowLayoutPanel();
+                buttons.AutoSize = true;
+                buttons.Margin = new Padding(0, 6, 0, 0);
+                buttons.Controls.Add(btnOk);
+                buttons.Controls.Add(btnCancel);
+                grid.Controls.Add(buttons, 1, 4);
+
+                Controls.Add(grid);
 
                 if (existing != null)
                 {

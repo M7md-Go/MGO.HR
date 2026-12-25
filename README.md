@@ -38,3 +38,5 @@ HR.UI → HR.BLL → HR.DAL → HR.Entities
 - `Docs/` — حالة المراحل 1–13 وقرارات التصميم
 - `Docs/TEST_SCENARIOS.md` — 15 سيناريو موثّقًا لقواعد العمل (ليست اختبارات آلية منفذة)
 - `Database/ModernTime_Schema.sql` — مخطط قاعدة البيانات الكامل (42 جدولًا)
+- `Docs/UI/FINAL_DOCUMENTATION.md` — التوثيق النهائي لنظام الواجهة
+- `Docs/UI/RELEASE_NOTES_UI.md` — ملاحظات إصدار إعادة تصميم الواجهة
