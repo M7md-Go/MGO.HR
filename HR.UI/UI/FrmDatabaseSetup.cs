@@ -61,18 +61,21 @@ namespace HR.UI.UI
             _btnTest.Location = new Point(20, 480);
             _btnTest.Size = new Size(150, 34);
             _btnTest.Click += OnTestClick;
+            Theme.StyleSecondaryButton(_btnTest);
 
             _btnInit = new Button();
             _btnInit.Text = "تهيئة قاعدة البيانات";
             _btnInit.Location = new Point(180, 480);
             _btnInit.Size = new Size(170, 34);
             _btnInit.Click += OnInitClick;
+            Theme.StylePrimaryButton(_btnInit);
 
             _btnSave = new Button();
             _btnSave.Text = "حفظ الإعداد ومتابعة";
             _btnSave.Location = new Point(340, 480);
             _btnSave.Size = new Size(150, 34);
             _btnSave.Click += OnSaveClick;
+            Theme.StyleSuccessButton(_btnSave);
 
             Button btnCancel = new Button();
             btnCancel.Text = "إلغاء";
@@ -80,6 +83,7 @@ namespace HR.UI.UI
             btnCancel.Size = new Size(64, 34);
             btnCancel.DialogResult = DialogResult.Cancel;
             btnCancel.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnCancel);
 
             Controls.Add(header);
             Controls.Add(_setupPanel);
