@@ -73,12 +73,14 @@ namespace HR.UI.UI
             _btnSave = new Button();
             _btnSave.Text = "\u062d\u0641\u0638 \u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a";
             _btnSave.Height = 30;
+            Theme.StyleSuccessButton(_btnSave);
             _btnSave.Click += delegate { OnSaveClick(); };
             toolbar.Controls.Add(_btnSave);
 
             _btnAdd = new Button();
             _btnAdd.Text = "\u0625\u0636\u0627\u0641\u0629 \u0625\u0639\u062f\u0627\u062f";
             _btnAdd.Height = 30;
+            Theme.StyleSecondaryButton(_btnAdd);
             _btnAdd.Click += delegate { OnAddClick(); };
             toolbar.Controls.Add(_btnAdd);
 

@@ -105,6 +105,7 @@ namespace HR.UI.UI
             _btnLoad = new Button();
             _btnLoad.Text = "تحميل الموظفين";
             _btnLoad.Height = 30;
+            Theme.StylePrimaryButton(_btnLoad);
             _btnLoad.Click += delegate { LoadEmployees(); };
             _txtFilter.KeyDown += delegate(object sender, KeyEventArgs e)
             {
@@ -119,16 +120,19 @@ namespace HR.UI.UI
             _btnCheckAll = new Button();
             _btnCheckAll.Text = "تحديد الكل";
             _btnCheckAll.Height = 30;
+            Theme.StyleSecondaryButton(_btnCheckAll);
             _btnCheckAll.Click += delegate { SetAllChecks(true); };
 
             _btnClearAll = new Button();
             _btnClearAll.Text = "إلغاء التحديد";
             _btnClearAll.Height = 30;
+            Theme.StyleSecondaryButton(_btnClearAll);
             _btnClearAll.Click += delegate { SetAllChecks(false); };
 
             _btnSave = new Button();
             _btnSave.Text = "حفظ الدفعة";
             _btnSave.Height = 30;
+            Theme.StyleSuccessButton(_btnSave);
             _btnSave.Click += delegate { OnSaveClick(); };
 
             toolbar.Controls.Add(lblYear);

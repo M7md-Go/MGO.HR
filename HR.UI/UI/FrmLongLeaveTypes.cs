@@ -58,21 +58,25 @@ namespace HR.UI.UI
             _btnRefresh = new Button();
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(_btnRefresh);
             _btnRefresh.Click += delegate { Reload(); };
 
             _btnAdd = new Button();
             _btnAdd.Text = "نوع جديد";
             _btnAdd.Height = 30;
+            Theme.StyleSecondaryButton(_btnAdd);
             _btnAdd.Click += delegate { OnAddClick(); };
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
             _btnEdit.Height = 30;
+            Theme.StyleSecondaryButton(_btnEdit);
             _btnEdit.Click += delegate { OnEditClick(); };
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
             _btnDelete.Height = 30;
+            Theme.StyleDangerButton(_btnDelete);
             _btnDelete.Click += delegate { OnDeleteClick(); };
 
             toolbar.Controls.Add(_btnRefresh);

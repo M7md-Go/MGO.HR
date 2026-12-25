@@ -68,6 +68,7 @@ namespace HR.UI.UI
             btnRun.Text = "تنظيف باتَّخاذ نسخة الأمان";
             btnRun.Location = new Point(155, 360);
             btnRun.Size = new Size(200, 36);
+            Theme.StylePrimaryButton(btnRun);
             btnRun.Click += delegate { Theme.RunBusy(btnRun, OnRunClick); };
 
             Button btnCancel = new Button();
@@ -76,6 +77,7 @@ namespace HR.UI.UI
             btnCancel.Size = new Size(120, 36);
             btnCancel.DialogResult = DialogResult.Cancel;
 
+            Theme.StyleSecondaryButton(btnCancel);
             Controls.Add(lblTitle);
             Controls.Add(lblTables);
             Controls.Add(_listTables);

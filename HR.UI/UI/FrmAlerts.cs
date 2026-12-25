@@ -53,6 +53,7 @@ namespace HR.UI.UI
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Width = 90;
+            Theme.StyleSecondaryButton(btnRefresh);
             btnRefresh.Click += delegate { Reload(); };
             toolbar.Controls.Add(btnRefresh);
             _lblCount = ListScreens.CreateCountLabel();

@@ -63,6 +63,7 @@ namespace HR.UI.UI
             Button btnView = new Button();
             btnView.Text = "عرض";
             btnView.Height = 30;
+            Theme.StyleSecondaryButton(btnView);
             btnView.Click += delegate { Reload(); };
 
             toolbar.Controls.Add(lblUser);

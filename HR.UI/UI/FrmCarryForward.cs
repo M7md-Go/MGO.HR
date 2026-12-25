@@ -81,12 +81,14 @@ namespace HR.UI.UI
             _btnPreview.Text = "معاينة";
             _btnPreview.Width = 100;
             _btnPreview.Margin = new Padding(3, 8, 3, 0);
+            Theme.StyleSecondaryButton(_btnPreview);
             _btnPreview.Click += delegate { LoadPreview(); };
 
             _btnRun = new Button();
             _btnRun.Text = "تنفيذ الترحيل";
             _btnRun.Width = 130;
             _btnRun.Margin = new Padding(3, 8, 3, 0);
+            Theme.StylePrimaryButton(_btnRun);
             _btnRun.Click += delegate { OnRunClick(); };
 
             toolbar.Controls.Add(lblYear);
@@ -172,6 +174,7 @@ namespace HR.UI.UI
             _btnSaveCaps.Text = "حفظ الحدود";
             _btnSaveCaps.Width = 110;
             _btnSaveCaps.Location = new Point(30, 36);
+            Theme.StyleSecondaryButton(_btnSaveCaps);
             _btnSaveCaps.Click += delegate { OnSaveCapsClick(); };
 
             settings.Controls.Add(_chkCarryOver);

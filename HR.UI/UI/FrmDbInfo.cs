@@ -59,11 +59,13 @@ namespace HR.UI.UI
             Button btnRefresh = new Button();
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(btnRefresh);
             btnRefresh.Click += delegate { Reload(); };
 
             Button btnTest = new Button();
             btnTest.Text = "اختبار الاتصال";
             btnTest.Height = 30;
+            Theme.StyleSecondaryButton(btnTest);
             btnTest.Click += delegate { OnTestClick(); };
 
             factsBar.Controls.Add(btnRefresh);
@@ -101,6 +103,7 @@ namespace HR.UI.UI
             Button btnClearSlow = new Button();
             btnClearSlow.Text = "مسح السجل";
             btnClearSlow.Height = 30;
+            Theme.StyleSecondaryButton(btnClearSlow);
             btnClearSlow.Click += delegate { OnClearSlowClick(); };
 
             slowBar.Controls.Add(lblSlow);

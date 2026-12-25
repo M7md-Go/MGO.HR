@@ -52,16 +52,19 @@ namespace HR.UI.UI
             Button btnRefresh = new Button();
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(btnRefresh);
             btnRefresh.Click += delegate { Reload(); };
 
             Button btnStructure = new Button();
             btnStructure.Text = "هيكل الجدول";
             btnStructure.Height = 30;
+            Theme.StyleSecondaryButton(btnStructure);
             btnStructure.Click += delegate { OnStructureClick(); };
 
             Button btnData = new Button();
             btnData.Text = "استعراض البيانات";
             btnData.Height = 30;
+            Theme.StyleSecondaryButton(btnData);
             btnData.Click += delegate { OnDataClick(); };
 
             toolbar.Controls.Add(btnRefresh);

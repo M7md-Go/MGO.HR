@@ -73,6 +73,7 @@ namespace HR.UI.UI
             _btnLoad = new Button();
             _btnLoad.Text = "عرض الفترات";
             _btnLoad.Height = 30;
+            Theme.StylePrimaryButton(_btnLoad);
             _btnLoad.Click += delegate { LoadPeriods(); };
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
@@ -87,16 +88,19 @@ namespace HR.UI.UI
             _btnAdd = new Button();
             _btnAdd.Text = "إضافة فترة";
             _btnAdd.Height = 30;
+            Theme.StyleSecondaryButton(_btnAdd);
             _btnAdd.Click += delegate { OnAddClick(); };
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
             _btnEdit.Height = 30;
+            Theme.StyleSecondaryButton(_btnEdit);
             _btnEdit.Click += delegate { OnEditClick(); };
 
             _btnPreview = new Button();
             _btnPreview.Text = "معاينة الاستحقاق";
             _btnPreview.Height = 30;
+            Theme.StyleSecondaryButton(_btnPreview);
             _btnPreview.Click += delegate { OnPreviewClick(); };
 
             toolbar.Controls.Add(lblEmployee);

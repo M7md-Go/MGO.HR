@@ -81,6 +81,7 @@ namespace HR.UI.UI
             _btnLoad.Text = "عرض الأرصدة";
             _btnLoad.Location = new Point(270, 51);
             _btnLoad.Size = new Size(130, 30);
+            Theme.StylePrimaryButton(_btnLoad);
             _btnLoad.Click += delegate { LoadBalances(); };
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
@@ -144,6 +145,7 @@ namespace HR.UI.UI
             _btnSaveQuota.Text = "حفظ الحصة";
             _btnSaveQuota.Location = new Point(260, 486);
             _btnSaveQuota.Size = new Size(110, 30);
+            Theme.StyleSuccessButton(_btnSaveQuota);
             _btnSaveQuota.Click += delegate { OnSaveQuotaClick(); };
 
             Button btnClose = new Button();
@@ -152,6 +154,7 @@ namespace HR.UI.UI
             btnClose.Size = new Size(110, 32);
             btnClose.DialogResult = DialogResult.Cancel;
 
+            Theme.StyleSecondaryButton(btnClose);
             Controls.AddRange(new Control[]
             {
                 lblEmployee, _txtEmployee, _lblEmployeeName, lblYear, _numYear, _btnLoad, _lblFiscalRange,

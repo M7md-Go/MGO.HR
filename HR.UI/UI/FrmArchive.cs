@@ -69,6 +69,7 @@ namespace HR.UI.UI
             _btnPreview = new Button();
             _btnPreview.Text = "حساب المتأخر";
             _btnPreview.Height = 30;
+            Theme.StyleSecondaryButton(_btnPreview);
             _btnPreview.Click += delegate { OnPreviewClick(); };
             _btnPreview.Margin = new Padding(8, 7, 3, 0);
 
@@ -80,6 +81,7 @@ namespace HR.UI.UI
             _btnArchive = new Button();
             _btnArchive.Text = "تنفيذ الأرشفة";
             _btnArchive.Height = 30;
+            Theme.StylePrimaryButton(_btnArchive);
             _btnArchive.Click += delegate { Theme.RunBusy(_btnArchive, OnArchiveClick); };
             _btnArchive.Margin = new Padding(8, 7, 3, 0);
 

@@ -71,16 +71,19 @@ namespace HR.UI.UI
             _btnBrowse = new Button();
             _btnBrowse.Text = "استعراض";
             _btnBrowse.Height = 30;
+            Theme.StyleSecondaryButton(_btnBrowse);
             _btnBrowse.Click += delegate { OnBrowseClick(); };
 
             _btnBackupNow = new Button();
             _btnBackupNow.Text = "نسخ احتياطي الآن";
             _btnBackupNow.Height = 30;
+            Theme.StylePrimaryButton(_btnBackupNow);
             _btnBackupNow.Click += delegate { Theme.RunBusy(_btnBackupNow, OnBackupNowClick); };
 
             Button btnCompact = new Button();
             btnCompact.Text = "ضغط قاعدة البيانات";
             btnCompact.Height = 30;
+            Theme.StyleSecondaryButton(btnCompact);
             btnCompact.Click += delegate { Theme.RunBusy(btnCompact, OnCompactClick); };
 
             Label lblDbSize = new Label();
@@ -113,6 +116,7 @@ namespace HR.UI.UI
             restoreHost.Text = "استعادة المحدد";
             restoreHost.Dock = DockStyle.Top;
             restoreHost.Height = 34;
+            Theme.StylePrimaryButton(restoreHost);
             restoreHost.Click += delegate { Theme.RunBusy(restoreHost, OnRestoreClick); };
 
             Panel filesPanel = new Panel();

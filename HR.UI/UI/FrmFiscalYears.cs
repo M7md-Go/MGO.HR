@@ -59,11 +59,13 @@ namespace HR.UI.UI
             Button btnReload = new Button();
             btnReload.Text = "تحديث";
             btnReload.Width = 90;
+            Theme.StyleSecondaryButton(btnReload);
             btnReload.Click += delegate { LoadYears(); };
 
             _btnBalances = new Button();
             _btnBalances.Text = "إدخال أرصدة السنة";
             _btnBalances.Width = 160;
+            Theme.StyleSecondaryButton(_btnBalances);
             _btnBalances.Click += delegate { OnBalancesClick(); };
 
             toolbar.Controls.Add(btnReload);

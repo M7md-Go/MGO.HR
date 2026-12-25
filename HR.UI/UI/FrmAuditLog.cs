@@ -101,6 +101,7 @@ namespace HR.UI.UI
             _btnRefresh = new Button();
             _btnRefresh.Text = "عرض";
             _btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(_btnRefresh);
             _btnRefresh.Click += delegate { Reload(); };
             _txtTable.KeyDown += delegate(object sender, KeyEventArgs e)
             {

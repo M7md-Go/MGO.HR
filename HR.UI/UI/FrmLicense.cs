@@ -71,6 +71,7 @@ namespace HR.UI.UI
             _btnImport.ImageAlign = ContentAlignment.MiddleLeft;
             _btnImport.Enabled = canManage;
             _btnImport.Click += OnImportClick;
+            Theme.StyleSecondaryButton(_btnImport);
             if (!canManage)
             {
                 _tips.SetToolTip(_btnImport, "يتطلب صلاحية: إدارة الإعدادات (Settings.Manage)");
@@ -83,6 +84,7 @@ namespace HR.UI.UI
             _btnRefresh.Height = 32;
             _btnRefresh.Font = Theme.Font(9.5f);
             _btnRefresh.Click += delegate { RefreshState(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
             toolbar.Controls.Add(_btnRefresh);
 
             TableLayoutPanel details = new TableLayoutPanel();
@@ -145,6 +147,7 @@ namespace HR.UI.UI
                     Logger.LogError(clipboardError, "FrmLicense copy machine code");
                 }
             };
+            Theme.StyleSecondaryButton(_btnCopy);
             machinePanel.Controls.Add(_btnCopy);
             details.Controls.Add(machinePanel, 1, 7);
             details.RowCount = 8;

@@ -70,6 +70,7 @@ namespace HR.UI.UI
             Button btnRefresh = new Button();
             btnRefresh.Text = "عرض السجل";
             btnRefresh.Height = 30;
+            Theme.StyleSecondaryButton(btnRefresh);
             btnRefresh.Click += delegate { Reload(); };
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {

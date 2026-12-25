@@ -53,6 +53,7 @@ namespace HR.UI.UI
             _btnGenerate = new Button();
             _btnGenerate.Text = "\u062a\u0648\u0644\u064a\u062f \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a\u0629";
             _btnGenerate.Height = 30;
+            Theme.StylePrimaryButton(_btnGenerate);
             _btnGenerate.Click += delegate { OnGenerateClick(); };
             toolbar.Controls.Add(_btnGenerate);
 

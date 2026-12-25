@@ -76,6 +76,7 @@ namespace HR.UI.UI
             _btnLoad = new Button();
             _btnLoad.Text = "عرض الدورات";
             _btnLoad.Width = 120;
+            Theme.StylePrimaryButton(_btnLoad);
             _btnLoad.Click += delegate { LoadCycles(); };
 
             toolbar.Controls.Add(lblEmployee);
