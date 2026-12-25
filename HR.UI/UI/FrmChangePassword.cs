@@ -42,6 +42,7 @@ namespace HR.UI.UI
             btnSave.Size = new Size(120, 30);
             btnSave.DialogResult = DialogResult.OK;
             btnSave.Click += OnSaveClick;
+            Theme.StyleSuccessButton(btnSave);
             Controls.Add(btnSave);
             AcceptButton = btnSave;
             CancelButton = new Button { Visible = false };

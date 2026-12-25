@@ -117,6 +117,7 @@ namespace HR.UI.UI
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnPrint = new Button();
             _btnPrint.Text = "طباعة";
@@ -126,6 +127,7 @@ namespace HR.UI.UI
                 GridPrintHelper.Print(_grid, "دفتر حركات أرصدة الإجازات" +
                     (string.IsNullOrEmpty(_employeeName) ? "" : " — " + _employeeName));
             };
+            Theme.StyleSecondaryButton(_btnPrint);
 
             toolbar.Controls.Add(lblType);
             toolbar.Controls.Add(_cboType);

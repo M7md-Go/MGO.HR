@@ -78,6 +78,7 @@ namespace HR.UI.UI
             btnClose.Size = new Size(130, 32);
             btnClose.DialogResult = DialogResult.Cancel;
             btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            Theme.StyleSecondaryButton(btnClose);
 
             Controls.Add(lblColumns);
             Controls.Add(_lblColumnsCount);

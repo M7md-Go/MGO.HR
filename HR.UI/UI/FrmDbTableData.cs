@@ -80,21 +80,25 @@ namespace HR.UI.UI
             btnFilter.Text = "تصفية";
             btnFilter.Height = 30;
             btnFilter.Click += delegate { ApplyFilter(); };
+            Theme.StylePrimaryButton(btnFilter);
 
             Button btnClear = new Button();
             btnClear.Text = "إلغاء التصفية";
             btnClear.Height = 30;
             btnClear.Click += delegate { _txtFilter.Text = ""; ApplyFilter(); };
+            Theme.StyleSecondaryButton(btnClear);
 
             Button btnReload = new Button();
             btnReload.Text = "تحديث";
             btnReload.Height = 30;
             btnReload.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnReload);
 
             Button btnExport = new Button();
             btnExport.Text = "تصدير Excel";
             btnExport.Height = 30;
             btnExport.Click += delegate { OnExportClick(); };
+            Theme.StyleSecondaryButton(btnExport);
 
             toolbar.Controls.Add(lblSearch);
             toolbar.Controls.Add(_txtFilter);

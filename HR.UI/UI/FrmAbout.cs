@@ -92,6 +92,7 @@ namespace HR.UI.UI
             btnClose.Left = 16;
             btnClose.Top = 8;
             btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnClose);
             buttons.Controls.Add(btnClose);
 
             Button btnRepo = new Button();
@@ -113,6 +114,7 @@ namespace HR.UI.UI
                     Theme.ShowError("لم يتم فتح الرابط. افتح المتصفح يدويًا: https://github.com/M7md-Go/MGO.HR");
                 }
             };
+            Theme.StyleSecondaryButton(btnRepo);
             buttons.Controls.Add(btnRepo);
 
             Controls.Add(info);

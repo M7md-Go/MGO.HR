@@ -55,11 +55,13 @@ namespace HR.UI.UI
             _btnReload.Text = "إعادة قراءة الجهاز";
             _btnReload.Height = 30;
             _btnReload.Click += delegate { LoadUsers(); };
+            Theme.StylePrimaryButton(_btnReload);
 
             _btnClose = new Button();
             _btnClose.Text = "إغلاق";
             _btnClose.Height = 30;
             _btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(_btnClose);
 
             _lblSummary = new Label();
             _lblSummary.AutoSize = true;

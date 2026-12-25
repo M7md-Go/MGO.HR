@@ -79,6 +79,7 @@ namespace HR.UI.UI
             btnAddRow.Width = 110;
             btnAddRow.Location = new Point(430, 362);
             btnAddRow.Click += delegate { _gridItems.Rows.Add(); };
+            Theme.StyleSecondaryButton(btnAddRow);
 
             Button btnRemoveRow = new Button();
             btnRemoveRow.Text = "\u062d\u0630\u0641 \u0627\u0644\u0635\u0641 \u0627\u0644\u0645\u062d\u062f\u062f";
@@ -91,6 +92,7 @@ namespace HR.UI.UI
                     _gridItems.Rows.Remove(_gridItems.CurrentRow);
                 }
             };
+            Theme.StyleDangerButton(btnRemoveRow);
 
             Label lblNotes = new Label();
             Theme.StyleFieldLabel(lblNotes);

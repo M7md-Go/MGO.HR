@@ -85,6 +85,7 @@ namespace HR.UI.UI
             btnAdd.Width = 110;
             btnAdd.Click += OnAddClick;
             btnAdd.Enabled = _canManage;
+            Theme.StyleSecondaryButton(btnAdd);
 
             Button btnDelete = new Button();
             btnDelete.Text = "حذف";
@@ -92,18 +93,21 @@ namespace HR.UI.UI
             btnDelete.Width = 80;
             btnDelete.Click += OnDeleteClick;
             btnDelete.Enabled = _canManage;
+            Theme.StyleDangerButton(btnDelete);
 
             Button btnOpen = new Button();
             btnOpen.Text = "فتح الملف";
             btnOpen.Height = 30;
             btnOpen.Width = 90;
             btnOpen.Click += OnOpenClick;
+            Theme.StylePrimaryButton(btnOpen);
 
             Button btnClose = new Button();
             btnClose.Text = "إغلاق";
             btnClose.Height = 30;
             btnClose.Width = 80;
             btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnClose);
 
             toolbar.Controls.Add(lblCategory);
             toolbar.Controls.Add(_txtCategory);

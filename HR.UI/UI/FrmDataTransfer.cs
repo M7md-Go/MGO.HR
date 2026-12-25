@@ -64,6 +64,7 @@ namespace HR.UI.UI
             btnBrowse.Size = new Size(88, 30);
             btnBrowse.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnBrowse.Click += delegate { OnBrowseClick(); };
+            Theme.StyleSecondaryButton(btnBrowse);
 
             Label lblNotes = new Label();
             lblNotes.Text = "قواعد النقل:\n"
@@ -89,6 +90,7 @@ namespace HR.UI.UI
             _btnTransfer.Size = new Size(150, 34);
             _btnTransfer.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             _btnTransfer.Click += delegate { Theme.RunBusy(_btnTransfer, OnTransferClick); };
+            Theme.StylePrimaryButton(_btnTransfer);
 
             Button btnClose = new Button();
             btnClose.Text = "إغلاق";
@@ -97,6 +99,7 @@ namespace HR.UI.UI
             btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnClose.DialogResult = DialogResult.Cancel;
             btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnClose);
 
             Controls.Add(header);
             Controls.Add(lblSource);

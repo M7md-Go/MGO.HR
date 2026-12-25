@@ -64,12 +64,14 @@ namespace HR.UI.UI
             btnTest.Location = new Point(20, 496);
             btnTest.Size = new Size(150, 34);
             btnTest.Click += OnTestClick;
+            Theme.StyleSecondaryButton(btnTest);
 
             Button btnSave = new Button();
             btnSave.Text = "حفظ الإعداد";
             btnSave.Location = new Point(340, 496);
             btnSave.Size = new Size(150, 34);
             btnSave.Click += OnSaveClick;
+            Theme.StyleSuccessButton(btnSave);
 
             Button btnClose = new Button();
             btnClose.Text = "إغلاق";
@@ -77,6 +79,7 @@ namespace HR.UI.UI
             btnClose.Size = new Size(64, 34);
             btnClose.DialogResult = DialogResult.Cancel;
             btnClose.Click += delegate { Close(); };
+            Theme.StyleSecondaryButton(btnClose);
 
             Controls.Add(header);
             Controls.Add(_setupPanel);
