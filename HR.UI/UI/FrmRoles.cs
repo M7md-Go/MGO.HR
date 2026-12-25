@@ -55,21 +55,25 @@ namespace HR.UI.UI
             btnAdd.Text = "دور جديد";
             btnAdd.Height = 30;
             btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(btnAdd);
 
             Button btnRename = new Button();
             btnRename.Text = "إعادة تسمية";
             btnRename.Height = 30;
             btnRename.Click += delegate { OnRenameClick(); };
+            Theme.StyleSecondaryButton(btnRename);
 
             Button btnDelete = new Button();
             btnDelete.Text = "حذف";
             btnDelete.Height = 30;
             btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(btnDelete);
 
             Button btnPermissions = new Button();
             btnPermissions.Text = "منح الصلاحيات…";
             btnPermissions.Height = 30;
             btnPermissions.Click += delegate { OnPermissionsClick(); };
+            Theme.StyleSecondaryButton(btnPermissions);
 
             toolbar.Controls.Add(btnAdd);
             toolbar.Controls.Add(btnRename);

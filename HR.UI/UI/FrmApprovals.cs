@@ -122,6 +122,7 @@ namespace HR.UI.UI
             btnRefresh.Height = 30;
             btnRefresh.Width = 90;
             btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnRefresh);
             toolbar.Controls.Add(btnRefresh);
             _lblCount = ListScreens.CreateCountLabel();
             toolbar.Controls.Add(_lblCount);

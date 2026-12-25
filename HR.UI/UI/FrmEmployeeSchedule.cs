@@ -109,6 +109,7 @@ namespace HR.UI.UI
             _btnLoad.Text = "عرض";
             _btnLoad.Height = 30;
             _btnLoad.Click += delegate { Reload(); };
+            Theme.StylePrimaryButton(_btnLoad);
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter)
@@ -123,6 +124,7 @@ namespace HR.UI.UI
             _btnSave.Text = "حفظ التعديلات";
             _btnSave.Height = 30;
             _btnSave.Click += delegate { OnSaveClick(); };
+            Theme.StyleSuccessButton(_btnSave);
 
             toolbar.Controls.Add(lblEmployee);
             toolbar.Controls.Add(_txtEmployee);

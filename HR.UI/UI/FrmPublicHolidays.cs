@@ -81,21 +81,25 @@ namespace HR.UI.UI
             _btnRefresh.Text = "تحديث";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnAdd = new Button();
             _btnAdd.Text = "عطلة جديدة";
             _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "تعديل";
             _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnDelete = new Button();
             _btnDelete.Text = "حذف";
             _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(_btnDelete);
 
             toolbar.Controls.Add(lblYear);
             toolbar.Controls.Add(_cboYear);

@@ -154,6 +154,7 @@ namespace HR.UI.UI
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnRefresh);
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter)
@@ -168,6 +169,7 @@ namespace HR.UI.UI
             _btnDelete.Text = "حذف الاستثناء";
             _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(_btnDelete);
 
             toolbar.Controls.Add(_cboType);
             toolbar.Controls.Add(lblType);

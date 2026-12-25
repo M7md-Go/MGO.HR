@@ -89,6 +89,7 @@ namespace HR.UI.UI
             _btnLock.Height = 30;
             _btnLock.Enabled = AppContext.HasAnyPermission(new string[] { "System.MonthLock", "Schedule.Approve" });
             _btnLock.Click += delegate { Theme.RunBusy(_btnLock, OnLockClick); };
+            Theme.StylePrimaryButton(_btnLock);
 
             Label lblReason = new Label();
             lblReason.Text = "سبب الفتح (إلزامي):";
@@ -104,11 +105,13 @@ namespace HR.UI.UI
             _btnUnlock.Height = 30;
             _btnUnlock.Enabled = _canUnlock;
             _btnUnlock.Click += delegate { Theme.RunBusy(_btnUnlock, OnUnlockClick); };
+            Theme.StyleSecondaryButton(_btnUnlock);
 
             Button btnRefresh = new Button();
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnRefresh);
 
             toolbar.Controls.Add(lblYear);
             toolbar.Controls.Add(_numYear);

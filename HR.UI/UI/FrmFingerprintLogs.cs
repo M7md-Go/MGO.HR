@@ -94,6 +94,7 @@ namespace HR.UI.UI
             _btnSearch.Height = 28;
             _btnSearch.Margin = new Padding(10, 5, 3, 0);
             _btnSearch.Click += delegate { Reload(); };
+            Theme.StylePrimaryButton(_btnSearch);
 
             _btnManual = new Button();
             _btnManual.Text = "إدخال يدوي";
@@ -102,6 +103,7 @@ namespace HR.UI.UI
             _btnManual.Enabled = AppContext.HasAnyPermission(new string[] { "Fingerprint.ManualEntry" }) &&
                 FingerprintBLL.IsManualEntryEnabled();
             _btnManual.Click += delegate { OnManualEntryClick(); };
+            Theme.StyleSecondaryButton(_btnManual);
 
             _chkManualOnly = new CheckBox();
             _chkManualOnly.Text = "اليدوي فقط";

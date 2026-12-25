@@ -58,21 +58,25 @@ namespace HR.UI.UI
             _btnRefresh.Text = "\u062a\u062d\u062f\u064a\u062b";
             _btnRefresh.Height = 30;
             _btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(_btnRefresh);
 
             _btnAdd = new Button();
             _btnAdd.Text = "\u0642\u0627\u0644\u0628 \u062c\u062f\u064a\u062f";
             _btnAdd.Height = 30;
             _btnAdd.Click += delegate { OnAddClick(); };
+            Theme.StyleSecondaryButton(_btnAdd);
 
             _btnEdit = new Button();
             _btnEdit.Text = "\u062a\u0639\u062f\u064a\u0644";
             _btnEdit.Height = 30;
             _btnEdit.Click += delegate { OnEditClick(); };
+            Theme.StyleSecondaryButton(_btnEdit);
 
             _btnDelete = new Button();
             _btnDelete.Text = "\u062d\u0630\u0641";
             _btnDelete.Height = 30;
             _btnDelete.Click += delegate { OnDeleteClick(); };
+            Theme.StyleDangerButton(_btnDelete);
 
             toolbar.Controls.Add(_btnRefresh);
             toolbar.Controls.Add(_btnAdd);

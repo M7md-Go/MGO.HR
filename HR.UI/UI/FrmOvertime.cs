@@ -97,6 +97,7 @@ namespace HR.UI.UI
             btnRefresh.Text = "تحديث";
             btnRefresh.Height = 30;
             btnRefresh.Click += delegate { Reload(); };
+            Theme.StyleSecondaryButton(btnRefresh);
             _txtEmployee.KeyDown += delegate(object sender, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter)
@@ -111,11 +112,13 @@ namespace HR.UI.UI
             _btnApprove.Text = "اعتماد";
             _btnApprove.Height = 30;
             _btnApprove.Click += delegate { OnApproveClick(); };
+            Theme.StyleSuccessButton(_btnApprove);
 
             _btnReject = new Button();
             _btnReject.Text = "رفض";
             _btnReject.Height = 30;
             _btnReject.Click += delegate { OnRejectClick(); };
+            Theme.StyleDangerButton(_btnReject);
 
             toolbar.Controls.Add(_cboStatus);
             toolbar.Controls.Add(lblEmployee);
