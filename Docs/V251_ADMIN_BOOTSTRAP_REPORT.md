@@ -25,7 +25,7 @@ Resolved the hardcoded default-admin credential design by replacing it with a **
 | الفحص | الحالة |
 |---|---|
 | Repository scan for `Admin@123`, `DefaultAdminPassword`, `InitializeFirstAdmin` | Passed — no matches |
-| CI Build and static first-run checks | Pending |
+| CI Build and static first-run checks | Passed — [run 51786043842](https://github.com/M7md-Go/MGO.HR/actions/runs/51786043842) |
 | First-run setup on Windows with a new Access database | Blocked |
 | Cancel setup and verify no user is created | Blocked |
 | Existing database skips setup | Blocked |
