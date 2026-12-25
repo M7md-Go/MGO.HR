@@ -29,6 +29,10 @@ jobs:
       - name: Build solution (Release, x86, full 4.0 profile)
         run: msbuild ModernTime.sln /m /nologo /p:Configuration=Release /p:TargetFrameworkProfile= "/p:FrameworkPathOverride=${{ github.workspace }}\refs\Microsoft.NETFramework.ReferenceAssemblies.net40\build\.NETFramework\v4.0"
 
+      - name: Test first-run setup static checks
+        shell: pwsh
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Scripts/Test-FirstRunSetup.ps1
+
       - name: Test password hasher
         shell: pwsh
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File Scripts/Test-PasswordHasher.ps1

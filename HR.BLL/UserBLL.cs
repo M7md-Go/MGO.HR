@@ -15,7 +15,6 @@ namespace HR.BLL
     public static class UserBLL
     {
         private const string DefaultAdminUsername = "admin";
-        private const string DefaultAdminPassword = "Admin@123";
 
         /// <summary>Login flow: verification, lockout, permission load, session, audit.</summary>
         public static User Login(string username, string password)
@@ -130,16 +129,24 @@ namespace HR.BLL
 
         // ---------------- first admin bootstrap ----------------
 
-        /// <summary>
-        /// Creates the initial admin account only when the Users table is empty.
-        /// Initial credentials: admin / Admin@123 — must be changed at first login.
-        /// </summary>
-        public static bool InitializeFirstAdmin()
+        /// <summary>Returns true when no user exists and first-run setup is required.</summary>
+        public static bool IsFirstRunRequired()
         {
-            if (UserDAL.CountUsers() > 0)
+            return UserDAL.CountUsers() == 0;
+        }
+
+        /// <summary>Creates the first admin only when the Users table is empty, using caller-supplied credentials.</summary>
+        public static int CreateFirstAdmin(string fullName, string password)
+        {
+            if (!IsFirstRunRequired())
             {
-                return false;
+                throw new BusinessException("يوجد مستخدمون بالفعل. لا يمكن إنشاء مسؤول أول تشغيلي.");
             }
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                throw new BusinessException("الاسم الكامل للمسؤول إلزامي.");
+            }
+            ValidatePassword(password);
             Role adminRole = UserDAL.GetRoleByRoleName("Admin");
             if (adminRole == null)
             {
@@ -148,16 +155,16 @@ namespace HR.BLL
             string salt = PasswordHasher.NewSalt();
             User admin = new User();
             admin.Username = DefaultAdminUsername;
-            admin.PwdHash = PasswordHasher.Hash(DefaultAdminPassword, salt);
+            admin.PwdHash = PasswordHasher.Hash(password, salt);
             admin.Salt = salt;
-            admin.FullName = "مسؤول النظام";
+            admin.FullName = fullName.Trim();
             admin.RoleId = adminRole.RoleId;
             admin.IsDisabled = false;
             admin.IsLocked = false;
             admin.CreatedAt = DateTime.Now;
             int userId = UserDAL.Insert(admin);
-            Logger.LogInfo("UserBLL.InitializeFirstAdmin", "bootstrap admin created id=" + userId);
-            return true;
+            Logger.LogInfo("UserBLL.CreateFirstAdmin", "first-run admin created id=" + userId);
+            return userId;
         }
 
         // ---------------- user management ----------------

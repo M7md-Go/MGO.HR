@@ -24,4 +24,4 @@
 
 ## التالي (المرحلة 3)
 شاشات الهيكل التنظيمي + الموظفين (WinForms) مع استدعاء
-`DbInitializer.EnsureInitialized()` و`UserBLL.InitializeFirstAdmin()` عند الإقلاع.
+`DbInitializer.EnsureInitialized()` ثم `FrmFirstRunSetup` لإنشاء `UserBLL.CreateFirstAdmin()` عند الإقلاع.
